@@ -10,6 +10,9 @@
 }:
 let
   platforms = import ../nix/platforms.nix;
+  # a windows build machine skips stage0 and stage1: its seed's clang already targets mingw-w64,
+  # and busybox-w32 and make run the mingw chain's configure scripts
+  windows = builtins.match ".*-windows" system != null;
   pkg = name: ../pkgs + "/${builtins.substring 0 2 name}/${name}";
 
   seedPath =
@@ -60,6 +63,7 @@ let
       inherit json_hpp;
     };
     cc = {
+      shim = pkg "llvm" + "/cc-shim.c";
       crt_interp = pkg "crt-interp" + "/src/crt_interp.c";
       reloc = builtins.path {
         name = "reloc";
@@ -188,7 +192,8 @@ let
         llvm = clang;
         JIG_CC = "${clang}/bin/clang";
       };
-      binPath = ts: builtins.concatStringsSep ":" (map (t: "${t}/bin") ts);
+      sep = if windows then ";" else ":";
+      binPath = ts: builtins.concatStringsSep sep (map (t: "${t}/bin") ts);
       basePath = binPath (tools ++ [ seedPath ]);
     in
     extraTools: recipeName: args:
@@ -204,7 +209,7 @@ let
           "${r.path}/bootstrap/run.nu"
           "${r.path}/${r.rel}"
         ];
-        PATH = if extraTools == [ ] then basePath else "${binPath extraTools}:${basePath}";
+        PATH = if extraTools == [ ] then basePath else "${binPath extraTools}${sep}${basePath}";
       }
       // (recipeInputs.${recipeName} or { })
       // args
@@ -248,7 +253,8 @@ let
         linuxHeaders
       ]
       ++ extraParts;
-      runtimes = if given then null else run [ ] "runtimes" { sysroot = sysroot base; };
+      # libc++ needs cmake and ninja, which a windows seed lacks
+      runtimes = if given || windows then null else run [ ] "runtimes" { sysroot = sysroot base; };
       full = sysroot (base ++ [ runtimes ]);
       cc = run [ ] "cc" ({ sysroot = full; } // ccArgs);
     in
@@ -317,7 +323,11 @@ let
       };
     };
 
-  buildPlatform = platforms.forSystem system "glibc";
+  buildPlatform =
+    if windows then
+      platforms.byName."${builtins.head (builtins.split "-" system)}-windows-gnu"
+    else
+      platforms.forSystem system "glibc";
 
   stage1 =
     let
@@ -348,26 +358,29 @@ let
       sdk ? null, # windows-sdk needs the native set's 7zip, nix/set.nix passes it in
     }:
     let
-      run = mkStage {
-        inherit platform;
-        clang = stage1.llvm;
-        tools = [
-          stage0.jig
-          stage1.llvm
-          stage1.cc
-        ];
-      };
-      ccArgs = {
-        prebuilt = stage0.jig;
-      }
-      // (if platform == buildPlatform then { } else { native = nativeCc; });
+      run =
+        if windows then
+          mkStage { inherit platform; }
+        else
+          mkStage {
+            inherit platform;
+            clang = stage1.llvm;
+            tools = [
+              stage0.jig
+              stage1.llvm
+              stage1.cc
+            ];
+          };
+      ccArgs =
+        (if windows then { } else { prebuilt = stage0.jig; })
+        // (if platform == buildPlatform then { } else { native = nativeCc; });
       given =
         g:
         chain {
           inherit platform run ccArgs;
           libcGiven = g;
         };
-      withLaunch = c: c // { launch = run [ c.cc ] "launch" { }; };
+      withLaunch = c: if windows then c else c // { launch = run [ c.cc ] "launch" { }; };
     in
     {
       glibc = linuxChain platform run ccArgs;

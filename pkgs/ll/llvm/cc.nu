@@ -57,11 +57,33 @@ def smoke-test [out: string]: nothing -> nothing {
   if $env.os == "linux" and $env.cpu == $nu.os-info.arch { note hello $"(x ./hello)(x ./hello++)" }
 }
 
+# A windows build machine has no jig yet: cc-shim.c runs clang with etc/<name>.cfg instead.
+# Without libc++ in the sysroot (no runtimes on windows yet) there is no libunwind either
+def shim-cc [out: string, sysroot: string]: nothing -> nothing {
+  let d = (driver-flags $sysroot)
+  let unwind = (if ($"($sysroot)/lib/libunwind.a" | path exists) { [] } else { [-unwindlib=none] })
+  let flags = ($d.flags | where { $in !~ '^-unwindlib=' }) ++ $unwind
+  for c in [{name: cc, clang: clang, extra: []} {name: "c++", clang: "clang++", extra: $d.cxxflags}] {
+    let cfg = $"($out)/etc/($c.name).cfg"
+    $flags ++ $c.extra | str join "\n" | save $cfg
+    x clang ...(ccflags) -O2 $"-DCLANG=\"(llvm-bin $c.clang).exe\"" $"-DCFG=\"($cfg)\"" $env.shim -o $"($out)/bin/($c.name).exe"
+  }
+  cp $"($out)/bin/cc.exe" $"($out)/bin/gcc.exe"
+  cp $"($out)/bin/c++.exe" $"($out)/bin/g++.exe"
+}
+
 def main []: nothing -> nothing {
   let out = $env.out
   let sysroot = $env.sysroot
   mkdir $"($out)/bin" $"($out)/lib" $"($out)/etc"
   cd $env.NIX_BUILD_TOP
+  if "prebuilt" not-in $env {
+    shim-cc $out $sysroot
+    "#include <stdio.h>\nint main(void) { puts(\"cc ok\"); }\n" | save -f hello.c
+    x $"($out)/bin/cc.exe" hello.c -o hello.exe
+    note hello (x ./hello.exe)
+    return
+  }
 
   # bin/: jig under every name a build system may call. No `clang` alias: that name keeps meaning
   # the raw seed compiler, which bootstrap recipes drive themselves
