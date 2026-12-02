@@ -1,0 +1,11 @@
+[upstream]
+purl = "pkg:generic/socat?url=http://www.dest-unreach.org/socat/download/"
+
+[[source]]
+key = "default"
+url = "http://www.dest-unreach.org/socat/download/socat-{version}.tar.gz"
+hash = "sha256-uLBS4xy1wCHyD9SOicF6yz3Xvq7avMP9NUWKNLQ8qnM="
+
+[pin]
+version = "1.8.1.3"
+date = "2026-06-26"
