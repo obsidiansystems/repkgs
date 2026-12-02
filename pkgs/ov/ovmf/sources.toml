@@ -1,0 +1,10 @@
+[upstream]
+frozen = "Debian's build of EDK2's OVMF, until EDK2 is built here"
+
+[[source]]
+key = "default"
+url = "https://snapshot.debian.org/archive/debian/20261127T023046Z/pool/main/e/edk2/ovmf-generic_{version}_all.deb"
+hash = "sha256-WqUkQzodA1mtXxnot5gI1KBxvTquOHffGjSja20hYPE="
+
+[pin]
+version = "2026.11+ds-1"
