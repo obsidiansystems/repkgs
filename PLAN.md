@@ -22,6 +22,11 @@ lock, read-only `deletePath` and the fetchurl CA bundle on 2026-12-02.
 - repkgs: the `x86_64-windows` seed (`pkgs/se/seed/build.nix`, static mingw-w64 `nu`
   and `bsdtar`), and `tests/windows/fetch.nix`, which fetches the seed and unpacks
   zlib's source. Next: upload the seed and pin it in `pkgs/se/seed/sources.toml`.
+- Now (Nix): the `tmp-*/x` rename sharing violation under "Known open". Also hit when a
+  fixed-output derivation's hash mismatches, where it hides the `hash mismatch` error.
+- Next (Nix): keep the nar `executable` bit on Windows, e.g. in an NTFS alternate data
+  stream. Without it any unpacked tree with executables in it (zlib's `configure`, most
+  sources) hashes differently on Windows than the `sources.toml` pin.
 
 ## Amaan
 
@@ -36,7 +41,7 @@ lock, read-only `deletePath` and the fetchurl CA bundle on 2026-12-02.
 
 - Adding a large tree to the store at eval time (`builtins.fetchTarball` of a 30 MB
   zip) fails renaming `tmp-*/x` into place with a sharing violation. Builds avoid that
-  path. Owner: nobody yet.
+  path. Owner: John.
 - After fetching, the bootstrap assumes a Linux build machine: stage0 and stage1 build
   glibc, musl and Linux headers, jig is written for Linux, and `mkStage` joins `PATH`
   with `:`. Owner: nobody yet.
