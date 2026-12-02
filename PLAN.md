@@ -94,6 +94,17 @@ here not yet under "Now" is free to work-steal: move it to your own section firs
    (it is 2.35.2, from before the Windows work) to build for Windows, and its dev shell
    with it, so that Nix itself can be developed there with repkgs. Not to work on now,
    but nothing on the way should rule it out.
+8. **The store on a Dev Drive** (Nix), as a future direction: a ReFS volume on which
+   Defender scans asynchronously ("performance mode") rather than blocking file
+   operations, which Microsoft offers as "a secure alternative to folder exclusions"
+   for developer workloads (https://learn.microsoft.com/en-us/windows/dev-drive/).
+   What others do about Defender: chocolatey adds no exclusion itself, but its users
+   are told to exclude `C:\ProgramData\chocolatey` when Defender locks files; vcpkg
+   retries renames (`rename_with_retry`) and still gets "Access is denied" extracting;
+   tools such as mise retry renames antivirus blocks for up to ~20 s. So for Nix: keep
+   retrying, document a Dev Drive for the store, leave any exclusion to the machine's
+   owner. Fits the store dir not being fixed on Windows: the store would live wherever
+   the Dev Drive is.
 
 ## John from Windows
 
