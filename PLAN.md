@@ -199,22 +199,29 @@ Found:
   - C only first (zlib as the demo); libc++ (`runtimes.nu`) needs cmake and ninja, later.
   - Plumbing: `mkStage` joins PATH with `;` on Windows, `run.nu` skips `chmod`, and
     `nix/set.nix` gets a Windows build platform (`x86_64-windows-gnu`).
-  - Status: by hand, mingw-w64 headers and crt build on the box (crt: configure 244 s,
-    make 30 s, 938 libs). Through Nix, the headers derivation builds; compiler-rt is
-    next. Pushed: the chain changes, `cc-shim.c` (a `cc.exe` running clang with
-    `--config`, since clang resolves symlinks and ignores a `.cfg` beside one), and
-    the seed's busybox-w32 and GNU make. The seed is not rebuilt or uploaded yet: the
-    box uses John's seed plus the two, added by hand (`5k7xfp2k…-seed`).
+  - Status: the bootstrap reaches a working `cc` on the box, all through Nix: mingw-w64
+    headers, compiler-rt builtins, crt and winpthreads, the sysroot, and `cc`, whose
+    hello world prints `cc ok`. C only: no libc++ (`runtimes.nu` needs cmake and ninja).
+    On the box: `C:\Users\amaanq\proto\boot.nix` (John's seed plus busybox-w32 and
+    GNU make, added by hand as `5k7xfp2k…-seed`; the seed recipe has both but is not
+    rebuilt or uploaded yet).
+  - `cc` is `cc-shim.c`: `cc.exe` runs the seed's `clang.exe -no-canonical-prefixes
+    --config=etc/cc.cfg` with the caller's command line. A `.cfg` beside a symlink is
+    ignored (clang resolves it), and only names with `clang` in them reach clang.
   - Found: busybox-w32 uppercases imported environment names and takes both PATH
-    separators, so `nix/config.site` sets `PATH_SEPARATOR` and
-    `ac_executable_extensions`. Its own make lacks VPATH, hence GNU make. Windows Nix
-    hands recipes backslashed paths, which `bootstrap/run.nu` now flips to `/`.
-- Found, for John (sources): llvm-project's tarball has 2 pairs of paths differing
-  only in case (`clang/test/...`), so on default NTFS its unpack misses the pinned
-  hash. `fsutil file setCaseSensitiveInfo <dir> enable` works on the box without WSL
-  and new subdirectories inherit it; it is now on for `C:\ProgramData\nix\store`
-  and `C:\nix-build` (used as `TMP` for builds). Nix itself should probably set it on
-  the store and its build dirs.
+    separators (`nix/config.site` sets `PATH_SEPARATOR` and `ac_executable_extensions`).
+    Its make lacks VPATH, hence GNU make. Windows Nix hands recipes backslashed paths
+    (`bootstrap/run.nu` flips them). clang.exe re-runs itself for `-cc1` as
+    `clang.exe clang.exe -cc1` (meant for the multicall `llvm.exe`, which Linux reaches
+    through /proc/self/exe) unless given `-no-canonical-prefixes` on its command line:
+    an LLVM bug worth reporting. busybox-w32 `cp -s` makes absolute symlinks Windows
+    cannot follow, so the sysroot is copied on Windows.
+- Found, Nix (pushed, c06aa35 and after): Windows only follows symlink targets with
+  backslashes, so Nix now writes them so and reads them back with slashes, as NARs
+  have them. That is what made llvm-project's unpack miss its pin on Windows (9
+  multi-component relative symlinks), not case: both case variants of its 2 clashing
+  pairs come through. The case-sensitive dirs set on the box earlier did nothing
+  (`fsutil` refuses a non-empty dir, the store) and can be ignored.
 - Found, milestone 6: dynamic derivations already work on Windows (a text-hashed
   `.drv` producer plus `builtins.outputOf` builds the inner derivation). `builder-rpc-v0`
   does not: the Windows builder has no daemon socket (`submitOutput` throws), and the
