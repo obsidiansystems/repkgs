@@ -1,0 +1,53 @@
+diff --git a/Makefile.am b/Makefile.am
+--- a/Makefile.am	2026-12-02 17:42:52.693585870 -0500
++++ b/Makefile.am	2026-12-02 17:42:52.733585905 -0500
+@@ -7,7 +7,6 @@
+ SUBDIRS   = \
+ 	include \
+ 	man \
+-	samples \
+ 	src \
+ 	tests
+ 
+diff --git a/src/swtpm_setup/profile.c b/src/swtpm_setup/profile.c
+--- a/src/swtpm_setup/profile.c	2026-12-02 17:42:52.709585885 -0500
++++ b/src/swtpm_setup/profile.c	2026-12-02 17:42:52.735585907 -0500
+@@ -8,6 +8,7 @@
+  */
+ 
+ #include "config.h"
++#include <reloc.h>
+ 
+ #include <stdio.h>
+ #include <string.h>
+@@ -23,7 +24,8 @@
+ #include "swtpm_setup_utils.h"
+ #include "compiler_dependencies.h"
+ 
+-#define DISTRO_PROFILES_DIR DATAROOTDIR "/swtpm/profiles"
++/* repkgs: relative to swtpm_setup rather than compiled in */
++#define DISTRO_PROFILES_DIR RELOC("../share/swtpm/profiles")
+ 
+ 
+ /* Return the names of the supported profiles */
+diff --git a/src/swtpm_setup/swtpm_setup_utils.c b/src/swtpm_setup/swtpm_setup_utils.c
+--- a/src/swtpm_setup/swtpm_setup_utils.c	2026-12-02 17:42:52.710585886 -0500
++++ b/src/swtpm_setup/swtpm_setup_utils.c	2026-12-02 17:42:52.736585908 -0500
+@@ -8,6 +8,7 @@
+  */
+ 
+ #include "config.h"
++#include <reloc.h>
+ 
+ #include <errno.h>
+ #include <regex.h>
+@@ -128,7 +129,8 @@
+     filedata = g_new0(gchar *, NUM_FILES + 1);
+ 
+     /* setpm_setup.conf */
+-    create_certs_tool = g_build_filename(BINDIR,
++    /* repkgs: beside swtpm_setup rather than at a compiled-in bindir */
++    create_certs_tool = g_build_filename(RELOC("."),
+                                          "swtpm_localca", NULL);
+     filedata[SWTPM_SETUP_CONF] = g_strdup_printf(
+         "create_certs_tool = %s\n"
