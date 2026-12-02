@@ -205,6 +205,10 @@ Found:
     On the box: `C:\Users\amaanq\proto\boot.nix` (John's seed plus busybox-w32 and
     GNU make, added by hand as `5k7xfp2k…-seed`; the seed recipe has both but is not
     rebuilt or uploaded yet).
+  - zlib: `tests/windows/zlib.nix --argstr seed 5k7xfp2k016vk9q605f9awgy4c63g5jp-seed`
+    builds zlib 1.3.2 with that `cc` and GNU make (its `win32/Makefile.gcc`), and its
+    `example.exe` self-test and a minigzip round trip pass. Not through the package set:
+    that wants cmake and the GNU userland built on Windows first.
   - `cc` is `cc-shim.c`: `cc.exe` runs the seed's `clang.exe -no-canonical-prefixes
     --config=etc/cc.cfg` with the caller's command line. A `.cfg` beside a symlink is
     ignored (clang resolves it), and only names with `clang` in them reach clang.
