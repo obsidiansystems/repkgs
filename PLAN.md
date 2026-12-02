@@ -177,8 +177,14 @@ Found:
   resolve. Checked on the box: CA outputs with self references, a CA structured-attrs
   derivation depending on another CA one, and a CA `nu` built by unpacking a FOD.
 - repkgs: `uptrack` unpack skips `chmod` where there is none.
-- Next: run `tests/windows/fetch.nix` on the box against the Nix branch, then look at
-  the first bootstrap stage on a Windows build machine.
+- Now: milestone 5, the bootstrap on a Windows build machine. Design first (what
+  stage0 is, the `x86_64-windows` build platform in `nix/set.nix`), written here
+  before code.
+- Found, milestone 6: dynamic derivations already work on Windows (a text-hashed
+  `.drv` producer plus `builtins.outputOf` builds the inner derivation). `builder-rpc-v0`
+  does not: the Windows builder has no daemon socket (`submitOutput` throws), and the
+  producers in `nix/fetch.nix` also need `jig nix-store`, which is Linux-only. Only
+  the lock-file fetchers need it, so it is off the path to building C packages.
 
 ## Known open
 
