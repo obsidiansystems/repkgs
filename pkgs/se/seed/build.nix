@@ -203,25 +203,89 @@ let
   };
   nuWindows = psWindows.nushell.override { additionalFeatures = _p: [ ]; };
   objdumpWindows = "${psWindows.stdenv.cc.bintools.bintools}/bin/${cpu}-w64-mingw32-objdump";
-  nuWindowsClosure = pkgs.closureInfo { rootPaths = [ nuWindows ]; };
+  binutilsWindows = "${psWindows.stdenv.cc.bintools.bintools}/bin/${cpu}-w64-mingw32";
 
-  # nu and bsdtar, what nix/sources.nix's fetch-and-unpack derivations run (`fetchCommon`).
-  # Then, until nothing is added, every DLL a binary in bin/ imports that nu's closure has
-  # (the system's own, KERNEL32.dll and such, it does not). The executable bits are cleared:
-  # windows has none, so a nix store there cannot keep the nar's `executable` markers, and the
-  # unpacked tree would then no longer match the pinned hash. Windows decides what runs by
-  # extension instead
+  # The linux seeds' multicall llvm, for a windows build machine: from the same pinned source,
+  # cross compiled with nixpkgs' mingw-w64 and linked statically, so it needs no gcc runtime
+  # DLLs. Its default target is mingw-w64 (repkgs' `-windows-gnu`). No zlib or zstd: they are
+  # only for compressed debug sections. tblgen is built for the build machine, as for another
+  # cpu above
+  llvmWindows = psWindows.stdenv.mkDerivation {
+    pname = "seed-llvm";
+    inherit (llvmSource) version;
+    src = llvmSource.default;
+    patches = [ ../../ll/llvm/upstream-x86-vastart-stack-probe.patch ];
+    nativeBuildInputs = [
+      pkgs.cmake
+      pkgs.ninja
+      pkgs.python3
+    ];
+    dontUseCmakeConfigure = true;
+    configurePhase = ''
+      cmake -S llvm -B build -G Ninja \
+        -DCMAKE_BUILD_TYPE=Release -DCMAKE_INSTALL_PREFIX=$out \
+        -DCMAKE_C_COMPILER=$CC -DCMAKE_CXX_COMPILER=$CXX \
+        -DCMAKE_AR=${binutilsWindows}-ar -DCMAKE_RANLIB=${binutilsWindows}-ranlib \
+        -DCMAKE_RC_COMPILER=${binutilsWindows}-windres \
+        -DCMAKE_SYSTEM_NAME=Windows -DCMAKE_SYSTEM_PROCESSOR=${cpu} \
+        -DCROSS_TOOLCHAIN_FLAGS_NATIVE='-DCMAKE_C_COMPILER=${pkgs.stdenv.cc}/bin/cc;-DCMAKE_CXX_COMPILER=${pkgs.stdenv.cc}/bin/c++' \
+        -DLLVM_ENABLE_PROJECTS="clang;lld" \
+        -DLLVM_TARGETS_TO_BUILD="${targets}" \
+        -DLLVM_HOST_TRIPLE=${cpu}-w64-windows-gnu -DLLVM_DEFAULT_TARGET_TRIPLE=${cpu}-w64-windows-gnu \
+        -DLLVM_TOOL_LLVM_DRIVER_BUILD=ON \
+        -DLLVM_BUILD_STATIC=ON -DLLVM_ENABLE_PIC=OFF -DLLVM_PARALLEL_LINK_JOBS=4 \
+        -DLLVM_ENABLE_ZLIB=OFF -DLLVM_ENABLE_ZSTD=OFF \
+        -DLLVM_ENABLE_LIBXML2=OFF -DLLVM_ENABLE_TERMINFO=OFF -DLLVM_ENABLE_LIBEDIT=OFF -DLLVM_ENABLE_LIBPFM=OFF \
+        -DLLVM_ENABLE_PLUGINS=OFF -DCLANG_PLUGIN_SUPPORT=OFF \
+        -DLLVM_INCLUDE_TESTS=OFF -DLLVM_INCLUDE_BENCHMARKS=OFF -DLLVM_INCLUDE_EXAMPLES=OFF -DLLVM_INCLUDE_DOCS=OFF \
+        -DCLANG_INCLUDE_TESTS=OFF -DCLANG_INCLUDE_DOCS=OFF -DCLANG_ENABLE_ARCMT=OFF -DCLANG_ENABLE_STATIC_ANALYZER=OFF \
+        -DCLANG_TOOL_CLANG_REPL_BUILD=OFF -DCLANG_ENABLE_HLSL=OFF \
+        -DCLANG_DEFAULT_LINKER=lld -DCLANG_DEFAULT_RTLIB=compiler-rt -DCLANG_DEFAULT_UNWINDLIB=libunwind \
+        -DCLANG_DEFAULT_CXX_STDLIB=libc++ -DCLANG_DEFAULT_OBJCOPY=llvm-objcopy \
+        -DLLVM_INSTALL_TOOLCHAIN_ONLY=ON \
+        -DLLVM_TOOLCHAIN_TOOLS="llvm-ar;llvm-ranlib;llvm-nm;llvm-objcopy;llvm-strip;llvm-objdump;llvm-readelf;llvm-readobj;llvm-size;llvm-strings;llvm-cxxfilt"
+    '';
+    buildPhase = "ninja -C build -j$NIX_BUILD_CORES llvm-driver clang-resource-headers";
+    # As the linux seeds' llvm installs, with `.exe` names and symlinks to `llvm.exe`
+    installPhase = ''
+      mkdir -p $out/bin $out/lib
+      cp build/bin/llvm.exe $out/bin/llvm.exe
+      ${binutilsWindows}-strip $out/bin/llvm.exe
+      for t in $(sed -n 's/^LLVM_DRIVER_TOOL("\([^"]*\)".*/\1/p' build/tools/llvm-driver/LLVMDriverTools.def); do
+        case $t in clang|clang-*|lld) ln -sfn llvm.exe $out/bin/$t.exe ;; dsymutil) ;; *) ln -sfn llvm.exe $out/bin/llvm-$t.exe ;; esac
+      done
+      for n in clang++ clang-cpp ld.lld lld-link ar ranlib nm objcopy objdump strip readelf size strings c++filt; do
+        case $n in clang*|*lld*) ln -sfn llvm.exe $out/bin/$n.exe ;; *) [ -e $out/bin/llvm-$n.exe ] && ln -sfn llvm.exe $out/bin/$n.exe ;; esac
+      done
+      cp -r build/lib/clang $out/lib/clang
+    '';
+    dontFixup = true;
+  };
+  seedWindowsClosure = pkgs.closureInfo {
+    rootPaths = [
+      nuWindows
+      llvmWindows
+    ];
+  };
+
+  # nu and bsdtar, what nix/sources.nix's fetch-and-unpack derivations run (`fetchCommon`),
+  # and llvm, the compiler. Then, until nothing is added, every DLL a binary in bin/ imports
+  # that their closure has (the system's own, KERNEL32.dll and such, it does not). Executable
+  # bits stay, as in the linux seeds: Nix on Windows keeps them in an NTFS stream, so the nar
+  # round-trips there
   seedWindows = pkgs.runCommand "seed-4-${system}" { } ''
-    mkdir -p $out/bin
+    mkdir -p $out/bin $out/lib
     cp ${nuWindows}/bin/nu.exe ${bsdtar}/bin/bsdtar.exe $out/bin/
-    chmod u+w $out/bin/*
+    cp -a ${llvmWindows}/bin/. $out/bin/
+    cp -a ${llvmWindows}/lib/clang $out/lib/
+    chmod -R u+w $out
     while :; do
       added=
       for f in $out/bin/*; do
         for dll in $(${objdumpWindows} -p $f | sed -n 's/^\s*DLL Name: //p'); do
           [ -e $out/bin/$dll ] && continue
           src=
-          for p in $(cat ${nuWindowsClosure}/store-paths); do
+          for p in $(cat ${seedWindowsClosure}/store-paths); do
             if [ -e $p/bin/$dll ]; then
               src=$p/bin/$dll
               break
@@ -235,7 +299,6 @@ let
       done
       [ -n "$added" ] || break
     done
-    chmod -R a-x $out/bin/*
     ls -l $out/bin
   '';
   seed' = if windows then seedWindows else seed;
