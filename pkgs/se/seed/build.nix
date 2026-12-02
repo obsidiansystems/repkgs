@@ -10,10 +10,13 @@
 let
   cross = system != buildSystem;
   cpu = builtins.head (builtins.split "-" system);
+  # a windows build machine has no unix userland to bootstrap: its seed is static mingw-w64, and
+  # only what fetching and unpacking sources needs, for now (seedWindows below)
+  windows = builtins.elemAt (builtins.split "-" system) 2 == "windows";
   ps = import nixpkgs {
     localSystem = buildSystem;
     crossSystem = {
-      config = "${cpu}-unknown-linux-musl";
+      config = if windows then "${cpu}-w64-mingw32" else "${cpu}-unknown-linux-musl";
       isStatic = true;
     };
   };
@@ -192,11 +195,22 @@ let
     ${pkgs.nukeReferences}/bin/nuke-refs $out/bin/*
   '';
 
-  nar = pkgs.runCommand "${seed.name}.nar.xz" { nativeBuildInputs = [ pkgs.nix ]; } ''
+  # nu and bsdtar, what nix/sources.nix's fetch-and-unpack derivations run (`fetchCommon`). The
+  # executable bits are cleared: windows has none, so a nix store there cannot keep the nar's
+  # `executable` markers, and the unpacked tree would then no longer match the pinned hash.
+  # windows decides what runs by extension instead
+  seedWindows = pkgs.runCommand "seed-4-${system}" { } ''
+    mkdir -p $out/bin
+    cp ${nu}/bin/nu.exe ${bsdtar}/bin/bsdtar.exe $out/bin/
+    chmod -R u+w,a-x $out/bin/*
+  '';
+  seed' = if windows then seedWindows else seed;
+
+  nar = pkgs.runCommand "${seed'.name}.nar.xz" { nativeBuildInputs = [ pkgs.nix ]; } ''
     mkdir $out
-    nix-store --dump ${seed} | ${pkgs.xz}/bin/xz -T$NIX_BUILD_CORES -9e > $out/${seed.name}.nar.xz
+    nix-store --dump ${seed'} | ${pkgs.xz}/bin/xz -T$NIX_BUILD_CORES -9e > $out/${seed'.name}.nar.xz
     # what sources.toml pins: hash of the unpacked tree (fetchurl unpack=true is recursive/NAR-hashed)
-    nix-hash --type sha256 --to-sri $(nix-store --dump ${seed} | sha256sum | cut -d' ' -f1) > $out/nar-hash
+    nix-hash --type sha256 --to-sri $(nix-store --dump ${seed'} | sha256sum | cut -d' ' -f1) > $out/nar-hash
   '';
 in
 {
@@ -208,6 +222,7 @@ in
     dash
     python
     seed
+    seedWindows
     nar
     ;
   inherit (tools)
