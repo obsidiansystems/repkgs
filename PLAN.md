@@ -51,7 +51,8 @@ changed, debug-stripped binaries to `C:\Users\jcericson\nix-dev\bin`, which leav
 `.local\bin` alone. `%APPDATA%\nix\config\nix.conf` for `jcericson` enables
 `nix-command ca-derivations dynamic-derivations recursive-nix`.
 
-Milestones, as we see them, in order, with what each needs from Nix and from repkgs:
+Milestones, as we see them, in order, with what each needs from Nix and from repkgs. Anything
+here not yet under "Now" is free to work-steal: move it to your own section first.
 
 
 1. **Fetch and unpack a source on Windows** (`tests/windows/fetch.nix`).
