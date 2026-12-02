@@ -195,14 +195,42 @@ let
     ${pkgs.nukeReferences}/bin/nuke-refs $out/bin/*
   '';
 
-  # nu and bsdtar, what nix/sources.nix's fetch-and-unpack derivations run (`fetchCommon`). The
-  # executable bits are cleared: windows has none, so a nix store there cannot keep the nar's
-  # `executable` markers, and the unpacked tree would then no longer match the pinned hash.
-  # windows decides what runs by extension instead
+  # rust's std for static mingw-w64 links `-lgcc_s`, which nixpkgs' static gcc lacks, so on
+  # windows nu is linked dynamically and the seed carries its DLLs (windows looks beside the .exe)
+  psWindows = import nixpkgs {
+    localSystem = buildSystem;
+    crossSystem.config = "${cpu}-w64-mingw32";
+  };
+  nuWindows = psWindows.nushell.override { additionalFeatures = _p: [ ]; };
+  objdumpWindows = "${psWindows.stdenv.cc.bintools.bintools}/bin/${cpu}-w64-mingw32-objdump";
+  nuWindowsClosure = pkgs.closureInfo { rootPaths = [ nuWindows ]; };
+
+  # nu and bsdtar, what nix/sources.nix's fetch-and-unpack derivations run (`fetchCommon`).
+  # Then, until nothing is added, every DLL a binary in bin/ imports that nu's closure has
+  # (the system's own, KERNEL32.dll and such, it does not). The executable bits are cleared:
+  # windows has none, so a nix store there cannot keep the nar's `executable` markers, and the
+  # unpacked tree would then no longer match the pinned hash. Windows decides what runs by
+  # extension instead
   seedWindows = pkgs.runCommand "seed-4-${system}" { } ''
     mkdir -p $out/bin
-    cp ${nu}/bin/nu.exe ${bsdtar}/bin/bsdtar.exe $out/bin/
-    chmod -R u+w,a-x $out/bin/*
+    cp ${nuWindows}/bin/nu.exe ${bsdtar}/bin/bsdtar.exe $out/bin/
+    chmod u+w $out/bin/*
+    while :; do
+      added=
+      for f in $out/bin/*; do
+        for dll in $(${objdumpWindows} -p $f | sed -n 's/^\s*DLL Name: //p'); do
+          [ -e $out/bin/$dll ] && continue
+          src=$(sed 's|$|/bin/'"$dll"'|' ${nuWindowsClosure}/store-paths | xargs ls 2>/dev/null | head -1)
+          [ -n "$src" ] || continue
+          cp $src $out/bin/
+          chmod u+w $out/bin/$dll
+          added=1
+        done
+      done
+      [ -n "$added" ] || break
+    done
+    chmod -R a-x $out/bin/*
+    ls -l $out/bin
   '';
   seed' = if windows then seedWindows else seed;
 
