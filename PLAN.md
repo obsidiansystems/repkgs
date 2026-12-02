@@ -27,6 +27,14 @@ Done:
 
 Now:
 
+- repkgs + wfvm: milestone 7, WFVM on repkgs, on a `repkgs` branch of
+  `obsidiansystems/wfvm`. Of what WFVM uses from nixpkgs, repkgs has `qemu`, `7zip`,
+  `libxml2`, `go`; missing are OVMF (EDK2), `swtpm`, `wimlib`, `cdrkit` (or `xorriso`),
+  `openssh`, `sshpass`, `socat`, `expect`. Steps: package those (OVMF first from
+  Debian's prebuilt `.deb`, which `unpack.nu` takes, building EDK2 later); rewrite
+  WFVM's derivations (`runCommand`, `writeScript`, layers, `wfvm-run`) as repkgs
+  derivations with nu builders; then running on Windows itself (QEMU for Windows, no
+  KVM). Started with `socat`.
 - repkgs: milestone 4, `llvm.exe` (clang, lld, object tools) in the Windows seed,
   cross compiled like the linux seeds' multicall `llvm`, so a Windows build machine
   has a compiler. Alongside Amaan's look at the first bootstrap stage, not instead.
