@@ -221,6 +221,10 @@ Found:
   sharing writes (smuyutto). With that fix the 30 s rename retry never fires, so the
   retry and the handle-scanning diagnostic can probably go. Defender's real-time
   protection is now off on the box anyway, to speed up builds.
+- Since e53bbcd (bootstrap: build the mingw chain on a Windows build machine), the
+  linux `cc` fails: `pkgs/ll/llvm/cc.nu`'s `if "prebuilt" not-in $env` branch, meant for
+  Windows, is taken on Linux too, and `note hello (x ./hello.exe)` errors ("expected
+  string, found nothing"). Every linux build stops at `cc`. Noticed by John.
 - After fetching, the bootstrap assumes a Linux build machine: stage0 and stage1 build
   glibc, musl and Linux headers, jig is written for Linux, and `mkStage` joins `PATH`
   with `:`. Owner: nobody yet.
