@@ -1,0 +1,35 @@
+--- a/bootstrap
++++ b/bootstrap
+@@ -51,6 +51,8 @@
+ 
+ # Detect system and directory information.
+ cmake_system=`uname`
++# busybox-w32's sh reports the bare Windows_NT, with no MSYS path conversion
++case "${cmake_system}" in Windows_NT*) cmake_system=MINGW-busybox-w32 ;; esac
+ cmake_source_dir=`cd "\`dirname \"$0\"\`";pwd`
+ cmake_binary_dir=`pwd`
+ 
+@@ -188,6 +190,12 @@
+ 
+ # Helper function to fix windows paths.
+ case "${cmake_system}" in
++MINGW-busybox-w32)
++  cmake_fix_slashes()
++  {
++    echo "$1" | sed 's/\\/\//g'
++  }
++  ;;
+ *MINGW*)
+   cmake_fix_slashes()
+   {
+@@ -1639,8 +1647,8 @@
+ cmake_report cmConfigure.h${_tmp} "${cmake_compiler_settings_comment}"
+ 
+ # When bootstrapping on MinGW with MSYS we must convert the source
+-# directory to a windows path.
+-if ${cmake_system_mingw}; then
++# directory to a windows path. busybox-w32's pwd already prints one.
++if ${cmake_system_mingw} && test "${cmake_system}" != MINGW-busybox-w32; then
+     CMAKE_BOOTSTRAP_SOURCE_DIR=`cd "${cmake_source_dir}"; pwd -W`
+     CMAKE_BOOTSTRAP_BINARY_DIR=`cd "${cmake_binary_dir}"; pwd -W`
+ else
