@@ -100,11 +100,27 @@ here not yet under "Now" is free to work-steal: move it to your own section firs
    clang can already target mingw-w64.
 6. **Dynamic derivations and recursive Nix on Windows** (Nix), which the lock-file
    fetchers (`nix/fetch.nix`, cargo/npm/…) need.
-7. **Developing Nix on Windows** (repkgs), eventually: `pkgs/ni/nix` bumped far enough
+7. Port WFVM over to repkgs instead of nixpkgs.
+
+   On John's machine that's
+   ```shell-session
+   $ git -C ~/src/wfvm remote -v
+   obsidian	git@github.com:obsidiansystems/wfvm.git (fetch)
+   obsidian	git@github.com:obsidiansystems/wfvm.git (push)
+   origin	https://git.m-labs.hk/m-labs/wfvm.git (fetch)
+   origin	https://git.m-labs.hk/m-labs/wfvm.git (push)
+   ```
+   We can push a `repkgs` branch to the Obsidian remote.
+
+   Ideally this will both work on Linux today, and work on Windows itself (!)
+
+Maybe a bit later
+
+-  **Developing Nix on Windows** (repkgs), eventually: `pkgs/ni/nix` bumped far enough
    (it is 2.35.2, from before the Windows work) to build for Windows, and its dev shell
    with it, so that Nix itself can be developed there with repkgs. Not to work on now,
    but nothing on the way should rule it out.
-8. **The store on a Dev Drive** (Nix), as a future direction: a ReFS volume on which
+-  **The store on a Dev Drive** (Nix), as a future direction: a ReFS volume on which
    Defender scans asynchronously ("performance mode") rather than blocking file
    operations, which Microsoft offers as "a secure alternative to folder exclusions"
    for developer workloads (https://learn.microsoft.com/en-us/windows/dev-drive/).
@@ -115,7 +131,7 @@ here not yet under "Now" is free to work-steal: move it to your own section firs
    retrying, document a Dev Drive for the store, leave any exclusion to the machine's
    owner. Fits the store dir not being fixed on Windows: the store would live wherever
    the Dev Drive is.
-9. **Share modes in Nix's open abstractions, and as locks** (Nix), for later. Unix has
+-  **Share modes in Nix's open abstractions, and as locks** (Nix), for later. Unix has
    no share modes, so each portable open function bakes one in (`openFileReadonly`
    keeps writers out, `openDirectory` does not), and the store's accessor got the wrong
    one. Callers should say what they want: read-only for themselves only (others may
