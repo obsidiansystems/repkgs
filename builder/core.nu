@@ -118,6 +118,21 @@ export def write-launcher [name: string, program: string, args: list<string>, va
   note launcher $"bin/($name) -> ($program)"
 }
 
+# every entry under `root`, as `find -printf` lists it: type (f, l, d), size, path, rel and a link's
+# target. busybox's find, a windows build machine's, has no -printf
+export def walk [root: path]: nothing -> table {
+  let n = (($root | str length) + 1)
+  if $nu.os-info.name != "windows" {
+    return ([f l d] | each {|t|
+      ^find $root -mindepth 1 -type $t -printf '%s\t%p\t%l\n' | from tsv --noheaders --no-infer
+      | rename size path target | insert type $t
+    } | flatten | update size { into int } | insert rel { $in.path | str substring $n.. })
+  }
+  ls -la --full-paths ($"($root)/**/*" | into glob)
+  | each {|e| {size: ($e.size | into int), path: ($e.name | str replace -a '\' '/'), target: ($e.target? | default "" | str replace -a '\' '/'), type: ({file: f, symlink: l, dir: d} | get $e.type)} }
+  | insert rel { $in.path | str substring $n.. }
+}
+
 # The sandbox only has /bin/sh, so #! lines naming `/usr/bin/env X` or an absolute interpreter are
 # rewritten to the program found on PATH, arguments kept. env lines are matched anywhere in the
 # file (`ruby -x` stubs), absolute ones only on the first line. The original of each rewritten
@@ -139,7 +154,11 @@ export def fix-shebangs [dir: path, njobs: int = 4, --undo]: nothing -> nothing 
     return
   }
   mkdir $ledger
-  let hits = (^find ...$hits -printf '%T@\t%p\n' | lines | split column "\t" mtime f)
+  let hits = (if $nu.os-info.name == "windows" {
+    $hits | each {|f| {mtime: (ls -l $f | get 0.modified | format date '%s'), f: $f} }
+  } else {
+    ^find ...$hits -printf '%T@\t%p\n' | lines | split column "\t" mtime f
+  })
   ^chmod u+w ...$hits.f
   let rewrite = {|line: string, first: bool|
     let m = ($line | parse -r '^#! ?(?:/usr/bin/env (?<e>\S+)|(?:/usr(?:/local)?)?/bin/(?!sh\b|env\b)(?<a>[a-z][a-z0-9.]*))(?<args>.*)$')

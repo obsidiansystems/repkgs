@@ -78,7 +78,9 @@ export def compiler-caches []: nothing -> record {
 }
 
 export def --env main [a: record, deps: list<record>, out: string]: nothing -> nothing {
-  load-env (sandbox-dirs $a $out)
+  # windows spells it Path, and nu drops a PATH set in a def --env beside it on return
+  let path = ($env | columns | where { ($in | str lowercase) == path } | get -o 0 | default PATH)
+  load-env (sandbox-dirs $a $out | rename -c {PATH: $path})
   load-env (reproducible $a)
   load-env (toolchain $a $deps)
   load-env (package-cc $a $deps)

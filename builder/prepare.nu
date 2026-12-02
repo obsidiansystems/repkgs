@@ -48,7 +48,9 @@ def --env unpack [a: record, src: path, njobs: int]: nothing -> nothing {
   ^chmod -R u+w $src
   cd $src
   # -F0: a hunk whose context does not match is an error, not applied somewhere similar
-  for p in $a.patches { note patch $p; ^patch -p1 -F0 -i $p }
+  # busybox's patch, a windows build machine's, never fuzzes and has no -F
+  let fuzz = (if $nu.os-info.name == "windows" { [] } else { [-F0] })
+  for p in $a.patches { note patch $p; ^patch -p1 ...$fuzz -i $p }
   fix-shebangs . $njobs
 }
 
@@ -65,6 +67,10 @@ export def --env main [
   systems: record # build system name -> its OPTIONS table, from the generated script
   --from-tree: string = ""  # tests derivation: restore the package's tree instead of unpacking
 ]: nothing -> nothing {
+  # windows Nix hands over the build dir with backslashes, which make and sh take as escapes
+  if $nu.os-info.name == "windows" {
+    [NIX_BUILD_TOP TMP TEMP TMPDIR] | where { $in in $env } | each {|k| {$k: ($env | get $k | str replace -a '\' '/')} } | into record | load-env
+  }
   let a = (attrs)
   let spec = ($systems | transpose bs table | reduce -f $a.spec {|it, acc| $acc | upsert $it.bs (merge-options $it.bs $it.table ($acc | get -o $it.bs | default {})) })
   # the build installs outside the store, finish moves it (docs/design.md, Relocatable). In the

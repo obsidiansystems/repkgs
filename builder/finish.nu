@@ -29,12 +29,17 @@ export def --env main [
   cache-summary
 }
 
+# in nu: a .cmake file list overflows windows' 32767-character command line
+def naming [prefix: string, files: list<string>]: nothing -> list<string> {
+  $files | where { open --raw $in | into binary | bytes index-of ($prefix | into binary) | $in >= 0 }
+}
+
 # Rewrite the absolute prefix in `files` as `<var>/../..`, i.e. relative to the file itself:
 # ${pcfiledir} for .pc files, ${CMAKE_CURRENT_LIST_DIR} for autoconf-substituted FooConfig.cmake
 # (fftw), which is what cmake-generated ones use
 def relativize-text [prefix: string, var: string, files: list<string>]: nothing -> nothing {
   if ($files | is-empty) { return }
-  for f in (^grep -lF $prefix ...$files | complete | get stdout | lines) {
+  for f in (naming $prefix $files) {
     let up = ($f | path dirname | path relative-to $prefix | path split | each { ".." } | str join "/")
     let text = (open --raw $f | str replace -a $prefix $"${($var)}/($up)")
     $text | save -f $f
@@ -44,7 +49,7 @@ def relativize-text [prefix: string, var: string, files: list<string>]: nothing 
 # documentation quoting the configured prefix has no relative form
 def generic-man-prefix [prefix: string, pages: list<string>]: nothing -> nothing {
   if ($pages | is-empty) { return }
-  let hits = (^grep -lF $prefix ...$pages | complete | get stdout | lines)
+  let hits = (naming $prefix $pages)
   for f in $hits {
     let text = (open --raw $f | str replace -a $prefix "/usr")
     $text | save -f $f
@@ -58,7 +63,7 @@ def relativize-scripts [prefix: string]: nothing -> nothing {
   let scripts = (if ($"($prefix)/bin" | path exists) { ^find $"($prefix)/bin" -maxdepth 1 -type f | lines } else { [] })
   if ($scripts | is-empty) { return }
   const FROM_0 = 'prefix=$(cd "$(dirname "$0")/.." && pwd -P)'
-  for f in (^grep -lF $prefix ...$scripts | complete | get stdout | lines) {
+  for f in (naming $prefix $scripts) {
     let lines = (open --raw $f | lines)
     if ($lines.0 !~ '^#!.*sh$') or not ($lines | any { ($in | str replace -ar `["']` "") == $"prefix=($prefix)" }) { continue }
     ($lines
@@ -138,13 +143,7 @@ def bins [c: record]: nothing -> list<string> {
 }
 
 # the tree walked once, later steps filter it (toybox find has no %y)
-export def inventory [out: path]: nothing -> table {
-  let n = (($out | str length) + 1)
-  [f l d] | each {|t|
-    ^find $out -mindepth 1 -type $t -printf '%s\t%p\t%l\n' | from tsv --noheaders --no-infer
-    | rename size path target | insert type $t
-  } | flatten | update size { into int } | insert rel { $in.path | str substring $n.. }
-}
+export def inventory [out: path]: nothing -> table { walk $out }
 
 # docs, junk with absolute paths or timestamps. Returns the inventory minus what it removed.
 # x.dSYM is what `clang -g a.c -o x` leaves on Darwin. split-debug-macho makes its own
@@ -172,7 +171,7 @@ export def layout-check [out: path]: nothing -> nothing {
 # absolute links become relative to their place in the store, none may dangle
 def relativize-links [prefix: string, dest: string]: nothing -> nothing {
   # listed afresh: launchers added links
-  for l in (^find $prefix -type l -printf '%P\t%l\n' | from tsv --noheaders --no-infer | rename rel target) {
+  for l in (walk $prefix | where type == l | select rel target) {
     # where it points once the tree is at dest
     let target = (if ($l.target | str starts-with $"($prefix)/") { $"($dest)/($l.target | path relative-to $prefix)" } else { $"($dest)/($l.rel)" | path dirname | path join $l.target | path expand -n })
     if not ($target | str starts-with $"($env.NIX_STORE)/") { error make {msg: $"symlink ($l.rel) -> ($l.target) leaves the store"} }
@@ -218,7 +217,10 @@ def relocate [c: record, inv: table]: nothing -> nothing {
   let a = (attrs)
   let deny = (if $c.platform.cross { $a.buildDependencies | where { $in not-in $a.dependencies } | each { [--deny $in] } | flatten } else { [] })
   let sdk = (if $c.platform.binfmt == "macho" { [--sdk $c.platform.sysroot] } else { [] })
-  if $c.spec.prebuilt? != "ldso" { x reloc-fixup $c.out --dest $c.dest ...$sdk ...$deny }
+  # jig, which reloc-fixup is, does not run on a windows build machine yet. It would only check
+  # --deny there: it rewrites ELF and Mach-O, and a native windows build makes neither
+  let jig = ($nu.os-info.name != "windows")
+  if $c.spec.prebuilt? != "ldso" and $jig { x reloc-fixup $c.out --dest $c.dest ...$sdk ...$deny }
 }
 
 # tests.version: a command whose output must contain the pinned version (true = --version), its
