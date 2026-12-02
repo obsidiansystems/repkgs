@@ -61,7 +61,7 @@ def smoke-test [out: string]: nothing -> nothing {
 # Without libc++ in the sysroot (no runtimes on windows yet) there is no libunwind either
 def shim-cc [out: string, sysroot: string]: nothing -> nothing {
   let d = (driver-flags $sysroot)
-  let unwind = (if ($"($sysroot)/lib/libunwind.a" | path exists) { [] } else { [-unwindlib=none] })
+  let unwind = (if ($"($sysroot)/lib/libunwind.a" | path exists) { [-unwindlib=libunwind] } else { [-unwindlib=none] })
   let flags = ($d.flags | where { $in !~ '^-unwindlib=' }) ++ $unwind
   for c in [{name: cc, clang: clang, extra: []} {name: "c++", clang: "clang++", extra: $d.cxxflags}] {
     let cfg = $"($out)/etc/($c.name).cfg"

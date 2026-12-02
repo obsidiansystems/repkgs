@@ -253,8 +253,7 @@ let
         linuxHeaders
       ]
       ++ extraParts;
-      # libc++ needs cmake and ninja, which a windows seed lacks
-      runtimes = if given || windows then null else run [ ] "runtimes" { sysroot = sysroot base; };
+      runtimes = if given then null else run [ ] "runtimes" { sysroot = sysroot base; };
       full = sysroot (base ++ [ runtimes ]);
       cc = run [ ] "cc" ({ sysroot = full; } // ccArgs);
     in

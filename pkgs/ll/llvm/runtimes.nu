@@ -84,7 +84,7 @@ def lib-items [l: record, obj: string, posix: bool]: nothing -> list<record> {
   let globs = [$l.glob] ++ (if $posix { [] } else { [$l.globWindows?] | compact })
   let skip = $l.skip ++ (if $posix { [] } else { $l.skipWindows? | default [] })
   $globs | each {|g| files $"($l.dir)/($g)" } | flatten | each { path relative-to $env.PWD }
-  | where {|f| ($f | path relative-to $l.dir) not-in $skip }
+  | where {|f| ($f | path relative-to $l.dir | str replace -a '\' /) not-in $skip }
   | append ($l.extra? | default [])
   | each {|f| {src: $f, obj: $"($obj)/($l.name)/($f).o", flags: (do $std $f)} }
 }
