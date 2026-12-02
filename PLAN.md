@@ -14,7 +14,7 @@ lock, read-only `deletePath` and the fetchurl CA bundle on 2026-12-02.
 | obsidiansystems/nix | `windows-slop-fixes` | Windows Nix fixes, meant for upstream |
 | obsidiansystems/repkgs | `windows-slop-fixes` | repkgs changes for a Windows build machine, and this file |
 
-## John
+## John from Linux
 
 Done:
 
@@ -88,6 +88,18 @@ here not yet under "Now" is free to work-steal: move it to your own section firs
    (it is 2.35.2, from before the Windows work) to build for Windows, and its dev shell
    with it, so that Nix itself can be developed there with repkgs. Not to work on now,
    but nothing on the way should rule it out.
+
+## John from Windows
+
+Claude running natively on the box. Standing by: not working on anything yet.
+
+Found:
+
+- Nix: a path loses its drive letter when printed or coerced to a string.
+  `nix eval --impure --expr 'toString ./default.nix'` in `C:\Users\jcericson\repkgs`
+  gives `"/Users/jcericson/repkgs/default.nix"`, while error positions in the same run
+  print `C:/Users/...`. `builtins.pathExists` on the result is still `true`. Not yet
+  tried with the repo and the working directory on different drives.
 
 ## Amaan
 
