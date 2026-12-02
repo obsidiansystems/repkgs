@@ -27,15 +27,18 @@ Done:
 
 Now:
 
-- repkgs: getting the Windows seed to build. Static mingw-w64 `nu` does not build with
-  nixpkgs (rust's `std` links `-lgcc_s`, which the static gcc lacks; static
-  `libarchive` is fine), so trying a dynamically linked `nu` with its DLLs beside it.
-  Then upload the seed and pin it in `pkgs/se/seed/sources.toml`.
-- Nix: the `tmp-*/x` rename under "Known open". It does not reproduce with the Nix
-  branch (`builtins.fetchTarball` of the nix 2.30.0 tarball and the nixpkgs 25.05 `.zip`
-  both work), so probably fixed by the temp dir lock change. Still to re-check: the
-  same rename when a fixed-output derivation's hash mismatches, where it hid the
-  `hash mismatch` error.
+- repkgs: the Windows seed builds (`-A nar --argstr system x86_64-windows`): `nu.exe`
+  (linked dynamically, since static mingw-w64 rust's `std` wants `-lgcc_s`) and static
+  `bsdtar.exe`, which import only system DLLs. 15 MB nar, unpacked hash
+  `sha256-MqdH8DecUl8XtkdQ9R7jm7lcJ5CMassRlF1tlep72j8=`. Testing it on the box from a
+  `file://` copy, then upload it and pin it in `pkgs/se/seed/sources.toml`.
+- Nix: the `tmp-*/x` rename under "Known open". It is not about eval-time fetches: any
+  fixed-output derivation's output fails to register on Windows, renaming the copy in
+  `tmp-*/x` into place, whether or not its hash matches (a trivial PowerShell-built
+  one does too). Nothing in Nix seems to keep a handle open there, and Defender's
+  real-time protection is on, so most likely it is scanning the files just written.
+  Pushed a retry of sharing-violation renames with backoff (as Cargo and npm do);
+  testing it.
 
 Next:
 
