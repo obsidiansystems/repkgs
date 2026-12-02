@@ -193,8 +193,22 @@ Found:
   - C only first (zlib as the demo); libc++ (`runtimes.nu`) needs cmake and ninja, later.
   - Plumbing: `mkStage` joins PATH with `;` on Windows, `run.nu` skips `chmod`, and
     `nix/set.nix` gets a Windows build platform (`x86_64-windows-gnu`).
-  - First: prototype on the box with prebuilt busybox-w32 and make, to see whether
-    mingw-w64's `configure` runs under busybox's ash at all, before packaging them.
+  - Status: by hand, mingw-w64 headers and crt build on the box (crt: configure 244 s,
+    make 30 s, 938 libs). Through Nix, the headers derivation builds; compiler-rt is
+    next. Pushed: the chain changes, `cc-shim.c` (a `cc.exe` running clang with
+    `--config`, since clang resolves symlinks and ignores a `.cfg` beside one), and
+    the seed's busybox-w32 and GNU make. The seed is not rebuilt or uploaded yet: the
+    box uses John's seed plus the two, added by hand (`5k7xfp2k…-seed`).
+  - Found: busybox-w32 uppercases imported environment names and takes both PATH
+    separators, so `nix/config.site` sets `PATH_SEPARATOR` and
+    `ac_executable_extensions`. Its own make lacks VPATH, hence GNU make. Windows Nix
+    hands recipes backslashed paths, which `bootstrap/run.nu` now flips to `/`.
+- Found, for John (sources): llvm-project's tarball has 2 pairs of paths differing
+  only in case (`clang/test/...`), so on default NTFS its unpack misses the pinned
+  hash. `fsutil file setCaseSensitiveInfo <dir> enable` works on the box without WSL
+  and new subdirectories inherit it; it is now on for `C:\ProgramData\nix\store`
+  and `C:\nix-build` (used as `TMP` for builds). Nix itself should probably set it on
+  the store and its build dirs.
 - Found, milestone 6: dynamic derivations already work on Windows (a text-hashed
   `.drv` producer plus `builtins.outputOf` builds the inner derivation). `builder-rpc-v0`
   does not: the Windows builder has no daemon socket (`submitOutput` throws), and the
