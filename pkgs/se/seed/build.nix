@@ -220,7 +220,13 @@ let
       for f in $out/bin/*; do
         for dll in $(${objdumpWindows} -p $f | sed -n 's/^\s*DLL Name: //p'); do
           [ -e $out/bin/$dll ] && continue
-          src=$(sed 's|$|/bin/'"$dll"'|' ${nuWindowsClosure}/store-paths | xargs ls 2>/dev/null | head -1)
+          src=
+          for p in $(cat ${nuWindowsClosure}/store-paths); do
+            if [ -e $p/bin/$dll ]; then
+              src=$p/bin/$dll
+              break
+            fi
+          done
           [ -n "$src" ] || continue
           cp $src $out/bin/
           chmod u+w $out/bin/$dll
