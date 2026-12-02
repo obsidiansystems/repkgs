@@ -32,13 +32,19 @@ Now:
   `bsdtar.exe`, which import only system DLLs. 15 MB nar, unpacked hash
   `sha256-MqdH8DecUl8XtkdQ9R7jm7lcJ5CMassRlF1tlep72j8=`. Testing it on the box from a
   `file://` copy, then upload it and pin it in `pkgs/se/seed/sources.toml`.
-- Nix: the `tmp-*/x` rename under "Known open". It is not about eval-time fetches: any
-  fixed-output derivation's output fails to register on Windows, renaming the copy in
-  `tmp-*/x` into place, whether or not its hash matches (a trivial PowerShell-built
-  one does too). Nothing in Nix seems to keep a handle open there, and Defender's
-  real-time protection is on, so most likely it is scanning the files just written.
-  Pushed a retry of sharing-violation renames with backoff (as Cargo and npm do);
-  testing it.
+- Nix + repkgs: freshly written directory trees in the store cannot be renamed. Any
+  fixed-output derivation's output failed to register (renaming `tmp-*/x` into place),
+  even a two-byte one, and now `unpack.nu`'s `mv` of what `bsdtar` just extracted
+  fails the same way (`os error 32`). Not our handles: nothing in Nix's process is
+  inside the tree and every entry in it opens exclusively, yet the rename fails for
+  30 s straight. Suspect Defender's real-time protection (on, no exclusions) holding
+  attribute-only handles. Nix's `movePath` now falls back to copying, which got the
+  seed fetched and verified on Windows; that does not help builders. Next: retest with
+  `C:\ProgramData\nix` excluded from Defender (needs admin; asked the user).
+- Done along the way: the Windows seed fetches and verifies on the box, and
+  `tests/windows/fetch.nix` runs the seed's `nu.exe` there (it fails at the `mv`
+  above). `builtins.storePathBaseName` (Nix branch) names a store path without the
+  store dir, which on Windows is not fixed; the test takes the seed that way.
 
 Next:
 
