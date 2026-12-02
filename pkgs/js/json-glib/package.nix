@@ -8,6 +8,7 @@ package {
     introspection = "disabled";
     documentation = "disabled";
     man = false;
+    nls = "disabled";
     installed_tests = false; # .test files naming their own paths
   };
   dependencies = [ pkgs.glib ];
