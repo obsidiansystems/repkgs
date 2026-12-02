@@ -268,7 +268,13 @@ let
     inherit (busyboxSource) version;
     src = busyboxSource.default;
     depsBuildBuild = [ psWindows.buildPackages.stdenv.cc ];
-    configurePhase = "make HOSTCC=cc mingw64_defconfig";
+    # busybox's sh runs its own applets ahead of PATH, so without this a script's `make` would be
+    # pdpmake, which lacks the VPATH automake's Makefiles need, and not GNU make
+    configurePhase = ''
+      make HOSTCC=cc mingw64_defconfig
+      sed -i 's/^CONFIG_MAKE=y/# CONFIG_MAKE is not set/; s/^CONFIG_PDPMAKE=y/# CONFIG_PDPMAKE is not set/' .config
+      make HOSTCC=cc oldconfig </dev/null
+    '';
     makeFlags = [
       "HOSTCC=cc"
       "CROSS_COMPILE=${cpu}-w64-mingw32-"
