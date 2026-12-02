@@ -21,14 +21,28 @@ def download [urls: list<string>]: nothing -> nothing {
   if not $ok { error make {msg: $"no url answered: ($urls | str join ' ')"} }
 }
 
+# Windows has no executable bit, so bsdtar drops it, and the unpacked tree would not match its
+# hash. Nix on Windows keeps the bit in an empty `nix-executable` stream beside a file's data
+# (`file:nix-executable`) and reads it back when hashing, so give every executable regular
+# file in `archive`'s listing one
+def mark-executables [archive: path, stage: path]: nothing -> nothing {
+  ^bsdtar -tvf $archive | lines
+  | parse -r '^-..x\S*\s+\d+\s+\S+\s+\S+\s+\d+\s+\S+\s+\d+\s+\S+\s+(?<name>.+)$'
+  | each {|e| "" | save -f $"($stage)/($e.name):nix-executable" }
+  | ignore
+}
+
 def unpack [archive: path, dest: path]: nothing -> nothing {
   let stage = $"($dest).unpack"
+  let windows = $nu.os-info.name == "windows"
   mkdir $stage
   ^bsdtar -xf $archive -C $stage --no-same-owner --no-same-permissions
+  if $windows { mark-executables $archive $stage }
   # a .deb: the tree is the data.tar member
   let data = (ls $stage | where name =~ '/data\.tar\.[a-z0-9]+$')
   if ($data | length) == 1 and ($"($stage)/debian-binary" | path exists) {
     ^bsdtar -xf $data.0.name -C $stage --no-same-owner --no-same-permissions
+    if $windows { mark-executables $data.0.name $stage }
     rm -f $data.0.name $"($stage)/debian-binary" ...(ls $stage | where name =~ '/control\.tar' | get name)
   }
   if (which chmod | is-not-empty) { ^chmod -R u+w,a-st $stage }
