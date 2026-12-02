@@ -36,10 +36,16 @@ Now:
   relocatable like `autoconf`, for GitHub archives without a generated configure.
   Instead of packaging: `p7zip` → repkgs' `7zz`; `guestfs-tools`, used only for
   `virt-make-fs --partition --type=fat` → `mtools` plus `sfdisk`. Deferred: `cdrkit`, only
-  for legacy BIOS installs; `expect`, only for the MSYS2 layer. Now: the port itself, a
-  `repkgs` branch of `~/src/wfvm` building its derivations from repkgs, then later on
-  Windows itself (QEMU for Windows, no KVM). These were built in a local worktree with
-  e53bbcd reverted (see "Known open"); nothing of that revert is pushed.
+  for legacy BIOS installs; `expect`, only for the MSYS2 layer. The port: branch `repkgs`
+  of `obsidiansystems/wfvm`, where `wfvm/repkgs.nix` gives the rest of WFVM, unchanged, a
+  nixpkgs-shaped `pkgs` from repkgs (trivial builders and the bits of `lib` written out;
+  `7z` is `7zz`; `virt-make-fs` an mtools + sfdisk script; `OVMF` repkgs' `ovmf`). The
+  image build evaluates, and everything up to the Windows ISO builds: `autounattend.xml`,
+  and `bootstrap-win-pkgs.img` (repkgs' qemu, the bundle installer cross compiled with
+  repkgs' go, the virtio drivers). Next: a full image build, which needs a Windows 11 ISO
+  added to the store and a KVM machine; then WFVM on Windows itself (QEMU for Windows, no
+  KVM). Built in a local worktree with e53bbcd reverted (see "Known open"); nothing of
+  that revert is pushed.
 - Done: milestone 4, `llvm.exe` (clang 23.1.1, lld, object tools) in the Windows
   seed, static mingw-w64, defaulting to `x86_64-w64-windows-gnu`; tool names are
   symlinks to it; executable bits kept (Nix's NTFS stream round-trips them). 48 MB nar,
