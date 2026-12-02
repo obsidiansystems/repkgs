@@ -1,0 +1,11 @@
+[upstream]
+purl = "pkg:generic/wimlib?url=https://wimlib.net/downloads/"
+
+[[source]]
+key = "default"
+url = "https://wimlib.net/downloads/wimlib-{version}.tar.gz"
+hash = "sha256-lo+9oaKjt26eJ89EoGgPCld9oVlpQzPXk3TSB5FOAuI="
+
+[pin]
+version = "1.14.5"
+date = "2026-01-30"
