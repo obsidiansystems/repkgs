@@ -51,6 +51,36 @@ changed, debug-stripped binaries to `C:\Users\jcericson\nix-dev\bin`, which leav
 `.local\bin` alone. `%APPDATA%\nix\config\nix.conf` for `jcericson` enables
 `nix-command ca-derivations dynamic-derivations recursive-nix`.
 
+Milestones, as we see them, in order, with what each needs from Nix and from repkgs:
+
+
+1. **Fetch and unpack a source on Windows** (`tests/windows/fetch.nix`).
+   - Nix: builtin builders and fixed-output derivations in the Windows builder; the
+     system CA store for `builtin:fetchurl`; NARs unpacked into the store (temp dir
+     locks, read-only `deletePath`). Done, on the Nix branch. Still needed: the nar
+     `executable` bit (step 2).
+   - repkgs: a `x86_64-windows` seed with `nu.exe` and `bsdtar.exe`
+     (`pkgs/se/seed/build.nix`), built, uploaded and pinned in
+     `pkgs/se/seed/sources.toml`; `uptrack` unpack without `chmod`.
+2. **The `executable` bit on Windows** (Nix). NARs made on Unix mark files executable;
+   Windows has no such bit, so the unpacked tree re-serialises without the markers and
+   misses its pinned hash. Plan: record it in an NTFS alternate data stream when
+   restoring, and report it from `lstat`/the source accessor when dumping. Seeds made
+   for Windows avoid it by clearing the bits (`build.nix` does), sources cannot.
+3. **Floating content-addressed derivations in the Windows builder** (Nix). Every
+   package and bootstrap stage is one.
+4. **A Windows toolchain in the seed** (repkgs): add the multicall `llvm.exe` (clang,
+   lld, the object tools) targeting `x86_64-w64-windows-gnu`, cross compiled like the
+   linux seeds' `llvm`.
+5. **The bootstrap on a Windows build machine** (repkgs): `bootstrap/` builds glibc,
+   musl and Linux headers in stage0/stage1, `jig` is Linux-only, `mkStage` joins `PATH`
+   with `:`, and `nix/set.nix` takes the build machine to be `forSystem system "glibc"`
+   and `buildPkgs` to be `platform = system` (there is no `x86_64-windows` platform,
+   only `x86_64-windows-gnu`/`-msvc`). Needs a design: what stage0 is when the seed's
+   clang can already target mingw-w64.
+6. **Dynamic derivations and recursive Nix on Windows** (Nix), which the lock-file
+   fetchers (`nix/fetch.nix`, cargo/npm/…) need.
+
 ## Amaan
 
 - Nix: floating content-addressed derivations in the Windows builder (fallback
