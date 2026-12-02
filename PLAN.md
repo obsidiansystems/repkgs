@@ -35,9 +35,13 @@ Now:
   WFVM's derivations (`runCommand`, `writeScript`, layers, `wfvm-run`) as repkgs
   derivations with nu builders; then running on Windows itself (QEMU for Windows, no
   KVM). Started with `socat`.
-- repkgs: milestone 4, `llvm.exe` (clang, lld, object tools) in the Windows seed,
-  cross compiled like the linux seeds' multicall `llvm`, so a Windows build machine
-  has a compiler. Alongside Amaan's look at the first bootstrap stage, not instead.
+- Done: milestone 4, `llvm.exe` (clang 23.1.1, lld, object tools) in the Windows
+  seed, static mingw-w64, defaulting to `x86_64-w64-windows-gnu`; tool names are
+  symlinks to it; executable bits kept (Nix's NTFS stream round-trips them). 48 MB nar,
+  unpacked hash `sha256-qFnPxXQejQiEDlrO7nweRSeIyjDH9gIW18AfhBvP7GE=`, verified on the
+  box. With only the seed there: `clang -c` makes a COFF object, `llvm-dlltool` a
+  kernel32 import lib, `ld.lld` links them, and the exe runs. No libc headers or CRT
+  yet, as in the linux seeds: the bootstrap's job.
 - repkgs: the Windows seed builds (`-A nar --argstr system x86_64-windows`): `nu.exe`
   (linked dynamically, since static mingw-w64 rust's `std` wants `-lgcc_s`) and static
   `bsdtar.exe`, which import only system DLLs. 15 MB nar, unpacked hash
