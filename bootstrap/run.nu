@@ -10,7 +10,11 @@ def main [
   if $nu.os-info.name == "windows" {
     [NIX_BUILD_TOP TMP TEMP TMPDIR] | where { $in in $env } | each {|k| {$k: (do $slash ($env | get $k))} } | into record | load-env
   }
-  $attrs | reject -o outputs args builder | transpose k v | update v {|e| do $slash (if ($e.v | describe) =~ '^list' { $e.v | str join " " } else { $e.v | into string }) } | transpose -rd | load-env
+  # windows names compare without case: each attribute replaces an inherited OS or Path under the
+  # inherited spelling, as one beside it would leave the recipe seeing either
+  let names = ($env | columns)
+  let spell = {|k| $names | where { ($in | str lowercase) == ($k | str lowercase) } | get -o 0 | default $k }
+  $attrs | reject -o outputs args builder | transpose k v | update k {|e| do $spell $e.k } | update v {|e| do $slash (if ($e.v | describe) =~ '^list' { $e.v | str join " " } else { $e.v | into string }) } | transpose -rd | load-env
   load-env {out: (do $slash $attrs.outputs.out), JIG_LOG: $"($env.NIX_BUILD_TOP)/jig.log"}
   ^nu --no-config-file $recipe
   if ($env.JIG_LOG | path exists) {
