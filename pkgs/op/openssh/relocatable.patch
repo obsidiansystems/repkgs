@@ -1,0 +1,56 @@
+diff --git a/includes.h b/includes.h
+--- a/includes.h	2026-12-02 17:14:51.753292242 -0500
++++ b/includes.h	2026-12-02 17:14:51.813292308 -0500
+@@ -182,3 +182,6 @@
+ #include "entropy.h"
+ 
+ #endif /* INCLUDES_H */
++
++/* repkgs: install paths relative to the binary (RELOC, in _PATH_* from Makefile.in) */
++#include <reloc.h>
+diff --git a/Makefile.in b/Makefile.in
+--- a/Makefile.in	2026-12-02 17:14:51.727292213 -0500
++++ b/Makefile.in	2026-12-02 17:14:51.812292307 -0500
+@@ -36,14 +36,14 @@
+ COMPATINCLUDES="$(BUILDDIR)/@COMPATINCLUDES@"
+ 
+ PATHS= -DSSHDIR=\"$(sysconfdir)\" \
+-	-D_PATH_SSH_PROGRAM=\"$(SSH_PROGRAM)\" \
+-	-D_PATH_SSH_ASKPASS_DEFAULT=\"$(ASKPASS_PROGRAM)\" \
+-	-D_PATH_SFTP_SERVER=\"$(SFTP_SERVER)\" \
+-	-D_PATH_SSH_KEY_SIGN=\"$(SSH_KEYSIGN)\" \
+-	-D_PATH_SSHD_SESSION=\"$(SSHD_SESSION)\" \
+-	-D_PATH_SSHD_AUTH=\"$(SSHD_AUTH)\" \
+-	-D_PATH_SSH_PKCS11_HELPER=\"$(SSH_PKCS11_HELPER)\" \
+-	-D_PATH_SSH_SK_HELPER=\"$(SSH_SK_HELPER)\" \
++	-D_PATH_SSH_PROGRAM='RELOC("../bin/ssh")' \
++	-D_PATH_SSH_ASKPASS_DEFAULT='RELOC("../libexec/ssh-askpass")' \
++	-D_PATH_SFTP_SERVER='RELOC("../libexec/sftp-server")' \
++	-D_PATH_SSH_KEY_SIGN='RELOC("../libexec/ssh-keysign")' \
++	-D_PATH_SSHD_SESSION='RELOC("../libexec/sshd-session")' \
++	-D_PATH_SSHD_AUTH='RELOC("../libexec/sshd-auth")' \
++	-D_PATH_SSH_PKCS11_HELPER='RELOC("../libexec/ssh-pkcs11-helper")' \
++	-D_PATH_SSH_SK_HELPER='RELOC("../libexec/ssh-sk-helper")' \
+ 	-D_PATH_SSH_PIDDIR=\"$(piddir)\" \
+ 	-D_PATH_PRIVSEP_CHROOT_DIR=\"$(PRIVSEP_PATH)\"
+ 
+diff --git a/scp.c b/scp.c
+--- a/scp.c	2026-12-02 17:14:51.769292259 -0500
++++ b/scp.c	2026-12-02 17:15:48.417350584 -0500
+@@ -153,7 +153,7 @@
+ int sshport = -1;
+ 
+ /* This is the program to execute for the secure connection. ("ssh" or -S) */
+-char *ssh_program = _PATH_SSH_PROGRAM;
++char *ssh_program = NULL; /* _PATH_SSH_PROGRAM, set in main: not a constant with RELOC */
+ 
+ /* This is used to store the pid of ssh_program */
+ pid_t do_cmd_pid = -1;
+@@ -472,6 +472,7 @@
+ 	argv = newargv;
+ 
+ 	__progname = ssh_get_progname(argv[0]);
++	ssh_program = (char *)_PATH_SSH_PROGRAM;
+ 
+ 	log_init(argv0, log_level, SYSLOG_FACILITY_USER, 2);
+ 
