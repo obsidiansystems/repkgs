@@ -122,18 +122,21 @@ Found:
 
 ## Amaan
 
-- Nix: floating content-addressed derivations in the Windows builder (fallback
-  scratch path plus `inputRewrites` in args, env and structured-attrs files). Every
-  repkgs package and bootstrap stage needs this.
+- Nix: floating content-addressed derivations in the Windows builder, pushed
+  (a10119b). Also `Derivation::applyRewrites` and the builder's `.attrs.json` now
+  JSON-escape rewritten paths, since `C:\ProgramData\...` broke structured attrs on
+  resolve. Checked on the box: CA outputs with self references, a CA structured-attrs
+  derivation depending on another CA one, and a CA `nu` built by unpacking a FOD.
 - repkgs: `uptrack` unpack skips `chmod` where there is none.
 - Next: run `tests/windows/fetch.nix` on the box against the Nix branch, then look at
   the first bootstrap stage on a Windows build machine.
 
 ## Known open
 
-- Adding a large tree to the store at eval time (`builtins.fetchTarball` of a 30 MB
-  zip) fails renaming `tmp-*/x` into place with a sharing violation. Builds avoid that
-  path. Owner: John.
+- The `tmp-*/x` rename was the store accessor's handle, fixed by `openFileReadonly`
+  sharing writes (smuyutto). With that fix the 30 s rename retry never fires, so the
+  retry and the handle-scanning diagnostic can probably go. Defender's real-time
+  protection is now off on the box anyway, to speed up builds.
 - After fetching, the bootstrap assumes a Linux build machine: stage0 and stage1 build
   glibc, musl and Linux headers, jig is written for Linux, and `mkStage` joins `PATH`
   with `:`. Owner: nobody yet.
