@@ -1,0 +1,34 @@
+diff --git a/json-glib/json-glib-format.c b/json-glib/json-glib-format.c
+--- a/json-glib/json-glib-format.c	2026-12-02 17:34:25.449893174 -0500
++++ b/json-glib/json-glib-format.c	2026-12-02 17:34:25.504893286 -0500
+@@ -41,6 +41,7 @@
+ 
+ #include <glib.h>
+ #include <glib/gi18n.h>
++#include <reloc.h> /* repkgs: JSON_LOCALEDIR is RELOC("../share/locale") */
+ #include <glib/gstdio.h>
+ #include <json-glib/json-glib.h>
+ 
+diff --git a/json-glib/json-glib-validate.c b/json-glib/json-glib-validate.c
+--- a/json-glib/json-glib-validate.c	2026-12-02 17:34:25.449893174 -0500
++++ b/json-glib/json-glib-validate.c	2026-12-02 17:34:25.506893290 -0500
+@@ -34,6 +34,7 @@
+ 
+ #include <glib.h>
+ #include <glib/gi18n.h>
++#include <reloc.h> /* repkgs: JSON_LOCALEDIR is RELOC("../share/locale") */
+ #include <json-glib/json-glib.h>
+ 
+ static char **opt_files = NULL;
+diff --git a/json-glib/meson.build b/json-glib/meson.build
+--- a/json-glib/meson.build	2026-12-02 17:34:25.451893177 -0500
++++ b/json-glib/meson.build	2026-12-02 17:34:25.502893282 -0500
+@@ -74,7 +74,7 @@
+   '-DG_LOG_DOMAIN="Json"',
+   '-DG_LOG_USE_STRUCTURED=1',
+   '-DJSON_COMPILATION',
+-  '-DJSON_LOCALEDIR="@0@"'.format(json_localedir)
++  '-DJSON_LOCALEDIR=RELOC("../share/locale")'
+ ]
+ 
+ json_lib = library(
