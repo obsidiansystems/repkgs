@@ -41,7 +41,8 @@ export def unpack [name: string, ...only: string]: nothing -> path {
 # Copy the files under `from` matching `pattern` to `to`, keeping relative paths. open|save, not
 # cp: 4x faster in nu for many small files, and modes from the store are not wanted anyway
 export def copy-tree [from: path, to: path, pattern: string = "**/*"]: nothing -> nothing {
-  let from = ($from | path expand)
+  # windows tools print paths with backslashes, which glob reads as escapes
+  let from = ($from | path expand | str replace -a '\' '/')
   let files = (files --no-symlink $"($from)/($pattern)" | each {|f| {src: $f, dest: $"($to)/($f | path relative-to $from)"} })
   # directories first and once each: concurrent mkdir and cp of one dir raced (repkgs#2)
   mkdir ...($files | get dest | path dirname | uniq)
@@ -97,8 +98,13 @@ export def target-profile []: nothing -> record {
   }
 }
 
-# --target plus the platform's -march/hardening flags (nix/platforms.nix).
-export def target []: nothing -> list<string> { [$"--target=($env.clangTarget)"] ++ ($env.flags | split row " ") }
+# --target plus the platform's -march/hardening flags (nix/platforms.nix). On windows clang.exe is a
+# symlink windows does not resolve for clang, which then re-runs itself for -cc1 as `clang.exe clang.exe`
+# as though it were llvm.exe; -no-canonical-prefixes keeps it to `clang.exe -cc1`
+export def target []: nothing -> list<string> {
+  let host = (if $nu.os-info.name == "windows" { [-no-canonical-prefixes] } else { [] })
+  [$"--target=($env.clangTarget)"] ++ ($env.flags | split row " ") ++ $host
+}
 
 # Compile/link against $env.sysroot with the raw clang (recipes that run before `cc` exists,
 # or that build the things `cc` is made of). -unwindlib=none because our clang defaults to

@@ -9,7 +9,9 @@ def configure-make [src: string, sub: string, args: list<string>, vars: record]:
   mkdir $build
   cd $build
   let sh = (tool sh)
-  with-env ({CONFIG_SHELL: $sh} | merge $BINUTILS | merge $vars) {
+  # a windows seed has ld.lld but no bare `ld` for libtool to find
+  let ld = (if $nu.os-info.name == "windows" { {LD: ld.lld} } else { {} })
+  with-env ({CONFIG_SHELL: $sh} | merge $BINUTILS | merge $ld | merge $vars) {
     x sh $"($src)/($sub)/configure" $"--prefix=($env.out)" $"--host=($env.clangTarget)" --build=x86_64-build-linux-gnu --disable-dependency-tracking ...$args
     x make -j (cores | into string) $"SHELL=($sh)"
     x make install $"SHELL=($sh)"

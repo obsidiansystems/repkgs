@@ -15,7 +15,8 @@ int main(void) {
     while (*rest && *rest != L' ' && *rest != L'\t') rest++;
   }
 
-  static const wchar_t head[] = L"\"" WIDE(CLANG) L"\" \"--config=" WIDE(CFG) L"\"";
+  // clang reads -no-canonical-prefixes from its own command line only, not from the config file
+  static const wchar_t head[] = L"\"" WIDE(CLANG) L"\" -no-canonical-prefixes \"--config=" WIDE(CFG) L"\"";
   static wchar_t cmd[32768];
   if (lstrlenW(rest) >= (int)(sizeof cmd / sizeof *cmd - sizeof head / sizeof *head)) return 1;
   lstrcpyW(cmd, head);

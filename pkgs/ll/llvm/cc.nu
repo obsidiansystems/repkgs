@@ -81,7 +81,7 @@ def main []: nothing -> nothing {
     shim-cc $out $sysroot
     "#include <stdio.h>\nint main(void) { puts(\"cc ok\"); }\n" | save -f hello.c
     x $"($out)/bin/cc.exe" hello.c -o hello.exe
-    note hello (x ./hello.exe)
+    note hello (^./hello.exe | str trim)
     return
   }
 
