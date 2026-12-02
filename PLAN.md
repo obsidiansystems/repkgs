@@ -32,11 +32,14 @@ Now:
   `bsdtar.exe`, which import only system DLLs. 15 MB nar, unpacked hash
   `sha256-MqdH8DecUl8XtkdQ9R7jm7lcJ5CMassRlF1tlep72j8=`. Testing it on the box from a
   `file://` copy, then upload it and pin it in `pkgs/se/seed/sources.toml`.
-- Nix: the executable bit on Windows. `tests/windows/fetch.nix` now fetches, extracts
-  and registers zlib's source on the box, and fails only with a hash mismatch (`got:
-  sha256-z2QWI5Fz…`), from the `executable` markers lost on restore (`configure` etc.).
-  Helpers for an NTFS `file:nix-executable` stream are on the Nix branch; wiring them
-  into `RestoreSink`, `lstat` and `fstat` next.
+- Done: `tests/windows/fetch.nix` builds zlib's source on the box, matching its pinned
+  hash (`v60p456c…-zlib-1.3.2`): the Windows seed's `nu.exe` downloads, `bsdtar.exe`
+  extracts, Nix registers and verifies. With a locally built seed for now (`--argstr seed
+  h8sg58lk…-seed`); next is uploading the seed and pinning it in `sources.toml`.
+- Done: the executable bit on Windows. Nix keeps it as an empty `file:nix-executable`
+  NTFS stream: `RestoreSink` writes it, `lstat`/`fstat` report it (Nix branch), so NARs
+  round-trip (repkgs' linux seed now verifies on Windows too). `unpack.nu` gives
+  executables in what `bsdtar` extracts the same stream, from the archive's listing.
 - Done: renames into the store failing during builds (the "Known open" item, and every
   builder's `mv` into the store, e.g. `unpack.nu`'s). Not Defender (still failed with it
   off): Sysinternals Handle showed `nix-build.exe` itself holding the store directory.
