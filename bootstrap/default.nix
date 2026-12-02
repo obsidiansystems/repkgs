@@ -379,7 +379,7 @@ let
           inherit platform run ccArgs;
           libcGiven = g;
         };
-      withLaunch = c: if windows then c else c // { launch = run [ c.cc ] "launch" { }; };
+      withLaunch = c: c // { launch = run [ c.cc ] "launch" { }; };
     in
     {
       glibc = linuxChain platform run ccArgs;

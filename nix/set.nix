@@ -15,7 +15,16 @@ let
   bootstrap = import ../bootstrap { inherit seed system; };
 
   platforms = import ./platforms.nix;
-  target = platforms.byName.${platform} or (throw "no platform ${platform}");
+  # the platform the build machine itself is: a windows one builds with mingw-w64 (bootstrap/)
+  native =
+    if builtins.match ".*-windows" system != null then
+      platforms.byName."${builtins.head (builtins.split "-" system)}-windows-gnu"
+    else
+      platforms.forSystem system "glibc";
+  nativeName = if native.os == "windows" then native.name else system;
+  target =
+    platforms.byName.${if platform == system then nativeName else platform}
+      or (throw "no platform ${platform}");
   stage = bootstrap.toolchain.${target.name} (
     lib.on (target.libc == "msvc") {
       sdk = fetch.windowsSdk {
@@ -27,9 +36,9 @@ let
   inherit (target) os;
   plat = stage.platform // rec {
     inherit system;
-    cross = platform != system;
-    buildRustTriple = (platforms.forSystem system "glibc").rustTriple;
-    buildTriple = (platforms.forSystem system "glibc").gnuTriple;
+    cross = target.name != native.name;
+    buildRustTriple = native.rustTriple;
+    buildTriple = native.gnuTriple;
     # its address cap is $QEMU_RESERVED_VA (builder/prepare.nu), build systems want one word here
     emulator =
       if cross && os == "linux" then
@@ -45,7 +54,7 @@ let
   buildPkgs =
     if plat.cross then
       (import ./set.nix {
-        platform = system;
+        platform = nativeName;
         inherit
           seed
           system
@@ -68,7 +77,17 @@ let
   # On PATH after the toolchain and the build systems' tools. GNU userland precedes the seed because
   # build scripts in the wild need more than toybox. llvm brings the object tools, the seed bsdtar,
   # nu, sh. `bootstrap` is what the base userland itself is built with (`bootstrapTools = true`).
-  baseTools = {
+  # a windows build machine has no GNU userland (it needs posix): the seed's busybox-w32, GNU make
+  # and llvm stand in for it
+  baseTools =
+    if native.os == "windows" then
+      {
+        full = [ bootstrap.seed ];
+        bootstrap = [ bootstrap.seed ];
+      }
+    else
+      baseTools';
+  baseTools' = {
     full =
       (with buildPkgs; [
         coreutils
