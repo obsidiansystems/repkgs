@@ -1,0 +1,11 @@
+[upstream]
+purl = "pkg:generic/sshpass?url=https://sourceforge.net/projects/sshpass/files/sshpass/"
+
+[[source]]
+key = "default"
+url = "https://downloads.sourceforge.net/project/sshpass/sshpass/{version}/sshpass-{version}.tar.gz"
+hash = "sha256-cdT0X6vzEyZ1KyvRT2R3+e2yQoG48I6whyvyd9JUCSI="
+
+[pin]
+version = "1.10"
+date = "2023-02-12"
