@@ -30,15 +30,16 @@ Now:
 - repkgs + wfvm: milestone 7, WFVM on repkgs, on a `repkgs` branch of
   `obsidiansystems/wfvm`. Packaged so far (built with repkgs' own Nix, `nix/nix`, on a
   private local store, as the dev machine's daemon lacks repkgs' features): `socat`,
-  `sshpass`, `openssh` (made relocatable). Still to package: `cdrkit` (WFVM's ISO is
-  `mkisofs -udf`, which `xorriso` cannot do), `wimlib`, `mtools`, `swtpm` (with
-  `libtpms`, `json-glib`, `gnutls` and its deps), OVMF with secure boot (first from
+  `sshpass`, `openssh` (made relocatable), `mtools`, `wimlib`. Still to package: `swtpm`
+  and `libtpms` (GitHub archives only, so they need `autoreconf`: packaging `automake` and
+  `libtool` first, relocatable like `autoconf`), `json-glib`, OVMF with secure boot (first from
   Debian's prebuilt `.deb`, which `unpack.nu` takes; building EDK2 later). Instead of
   packaging: `p7zip` → repkgs' `7zz`; `guestfs-tools`, used only for `virt-make-fs
   --partition --type=fat` → `mtools` plus `sfdisk`, no libguestfs appliance. Later:
   `expect`, only for the MSYS2 layer. Then rewrite WFVM's derivations (`runCommand`,
   `writeScript`, layers, `wfvm-run`) as repkgs derivations with nu builders, and later
-  run on Windows itself (QEMU for Windows, no KVM).
+  run on Windows itself (QEMU for Windows, no KVM). Deferred: `cdrkit`, only for legacy
+  BIOS installs (`mkisofs -udf`, which `xorriso` cannot do); EFI makes a FAT image instead.
 - Done: milestone 4, `llvm.exe` (clang 23.1.1, lld, object tools) in the Windows
   seed, static mingw-w64, defaulting to `x86_64-w64-windows-gnu`; tool names are
   symlinks to it; executable bits kept (Nix's NTFS stream round-trips them). 48 MB nar,
