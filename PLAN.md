@@ -84,6 +84,10 @@ here not yet under "Now" is free to work-steal: move it to your own section firs
    clang can already target mingw-w64.
 6. **Dynamic derivations and recursive Nix on Windows** (Nix), which the lock-file
    fetchers (`nix/fetch.nix`, cargo/npm/…) need.
+7. **Developing Nix on Windows** (repkgs), eventually: `pkgs/ni/nix` bumped far enough
+   (it is 2.35.2, from before the Windows work) to build for Windows, and its dev shell
+   with it, so that Nix itself can be developed there with repkgs. Not to work on now,
+   but nothing on the way should rule it out.
 
 ## Amaan
 
