@@ -27,6 +27,9 @@ Done:
 
 Now:
 
+- repkgs: milestone 4, `llvm.exe` (clang, lld, object tools) in the Windows seed,
+  cross compiled like the linux seeds' multicall `llvm`, so a Windows build machine
+  has a compiler. Alongside Amaan's look at the first bootstrap stage, not instead.
 - repkgs: the Windows seed builds (`-A nar --argstr system x86_64-windows`): `nu.exe`
   (linked dynamically, since static mingw-w64 rust's `std` wants `-lgcc_s`) and static
   `bsdtar.exe`, which import only system DLLs. 15 MB nar, unpacked hash
