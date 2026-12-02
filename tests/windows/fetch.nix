@@ -19,9 +19,10 @@ let
     else
       builtins.storePath seed;
 in
-((import ../../nix/sources.nix {
-  unpacker = seedPath;
-  inherit system;
-})
-  source
+(
+  (import ../../nix/sources.nix {
+    unpacker = seedPath;
+    inherit system;
+  })
+    source
 ).default
