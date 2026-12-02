@@ -1,0 +1,11 @@
+[upstream]
+purl = "pkg:gnu/mtools"
+
+[[source]]
+key = "default"
+url = "https://ftp.gnu.org/gnu/mtools/mtools-{version}.tar.gz"
+hash = "sha256-XynZ+YfWViL67E3lPSbxfWPaoPbP/oTyQjsaf4EZ4kI="
+
+[pin]
+version = "4.0.50"
+date = "2026-10-30"
