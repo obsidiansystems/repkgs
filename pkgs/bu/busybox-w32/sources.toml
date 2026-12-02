@@ -1,0 +1,10 @@
+[upstream]
+purl = "pkg:github/rmyorston/busybox-w32"
+
+[[source]]
+key = "default"
+url = "https://frippery.org/files/busybox/busybox-w32-{version}.tgz"
+hash = "sha256-BJn8x8Z6kGtUP++SLVrnf125yfxvYy6Gj0e1SZUnFZw="
+
+[pin]
+version = "FRP-6354-g5f09fb446"

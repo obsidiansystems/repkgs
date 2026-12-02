@@ -261,10 +261,31 @@ let
     '';
     dontFixup = true;
   };
+  # sh, coreutils, sed, awk and grep in one exe: what the bootstrap's configure scripts run under
+  busyboxSource = source "busybox-w32";
+  busyboxWindows = psWindows.stdenv.mkDerivation {
+    pname = "seed-busybox-w32";
+    inherit (busyboxSource) version;
+    src = busyboxSource.default;
+    depsBuildBuild = [ psWindows.buildPackages.stdenv.cc ];
+    configurePhase = "make HOSTCC=cc mingw64_defconfig";
+    makeFlags = [
+      "HOSTCC=cc"
+      "CROSS_COMPILE=${cpu}-w64-mingw32-"
+    ];
+    enableParallelBuilding = true;
+    installPhase = "install -Dm755 busybox.exe $out/bin/busybox.exe";
+    dontFixup = true;
+  };
+  # busybox's own make lacks VPATH, which automake's Makefiles need
+  makeWindows = (psWindows.gnumake.override { guileSupport = false; }).overrideAttrs (_o: {
+    hardeningDisable = [ "format" ];
+  });
   seedWindowsClosure = pkgs.closureInfo {
     rootPaths = [
       nuWindows
       llvmWindows
+      makeWindows
     ];
   };
 
@@ -278,7 +299,13 @@ let
     cp ${nuWindows}/bin/nu.exe ${bsdtar}/bin/bsdtar.exe $out/bin/
     cp -a ${llvmWindows}/bin/. $out/bin/
     cp -a ${llvmWindows}/lib/clang $out/lib/
+    cp ${busyboxWindows}/bin/busybox.exe ${makeWindows}/bin/make.exe $out/bin/
     chmod -R u+w $out
+    for a in sh awk sed grep egrep fgrep cat cp mv rm mkdir rmdir ls ln chmod test '[' expr tr \
+      sort uniq head tail cut wc basename dirname env printf echo touch find xargs install uname \
+      cmp diff tee sleep true false date od mktemp pwd realpath readlink which patch gzip xz; do
+      ln -s busybox.exe "$out/bin/$a.exe"
+    done
     while :; do
       added=
       for f in $out/bin/*; do
@@ -320,6 +347,8 @@ in
     python
     seed
     seedWindows
+    busyboxWindows
+    makeWindows
     nar
     ;
   inherit (tools)
