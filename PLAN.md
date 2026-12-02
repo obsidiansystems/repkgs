@@ -32,19 +32,23 @@ Now:
   `bsdtar.exe`, which import only system DLLs. 15 MB nar, unpacked hash
   `sha256-MqdH8DecUl8XtkdQ9R7jm7lcJ5CMassRlF1tlep72j8=`. Testing it on the box from a
   `file://` copy, then upload it and pin it in `pkgs/se/seed/sources.toml`.
-- Nix + repkgs: freshly written directory trees in the store cannot be renamed. Any
-  fixed-output derivation's output failed to register (renaming `tmp-*/x` into place),
-  even a two-byte one, and now `unpack.nu`'s `mv` of what `bsdtar` just extracted
-  fails the same way (`os error 32`). Not our handles: nothing in Nix's process is
-  inside the tree and every entry in it opens exclusively, yet the rename fails for
-  30 s straight. Suspect Defender's real-time protection (on, no exclusions) holding
-  attribute-only handles. Nix's `movePath` now falls back to copying, which got the
-  seed fetched and verified on Windows; that does not help builders. Next: retest with
-  `C:\ProgramData\nix` excluded from Defender (needs admin; asked the user).
+- Nix: the executable bit on Windows. `tests/windows/fetch.nix` now fetches, extracts
+  and registers zlib's source on the box, and fails only with a hash mismatch (`got:
+  sha256-z2QWI5Fz…`), from the `executable` markers lost on restore (`configure` etc.).
+  Helpers for an NTFS `file:nix-executable` stream are on the Nix branch; wiring them
+  into `RestoreSink`, `lstat` and `fstat` next.
+- Done: renames into the store failing during builds (the "Known open" item, and every
+  builder's `mv` into the store, e.g. `unpack.nu`'s). Not Defender (still failed with it
+  off): Sysinternals Handle showed `nix-build.exe` itself holding the store directory.
+  The store's source accessor opened its root with `openFileReadonly`, which on Windows
+  keeps others from writing, and renaming into a directory opens it for writing. Fixed by
+  reopening a directory accessor's root as directories are opened (`3dac11621f`). The
+  `movePath` copy fallback that papered over it can go.
 - Done along the way: the Windows seed fetches and verifies on the box, and
-  `tests/windows/fetch.nix` runs the seed's `nu.exe` there (it fails at the `mv`
-  above). `builtins.storePathBaseName` (Nix branch) names a store path without the
-  store dir, which on Windows is not fixed; the test takes the seed that way.
+  `builtins.storePathBaseName` (Nix branch) names a store path without the store dir,
+  which on Windows is not fixed; `tests/windows/fetch.nix` takes the seed that way.
+- Note: Defender's real-time protection is off on the box now, so "works on the box"
+  does not yet mean "works with Defender on".
 
 Next:
 
@@ -105,6 +109,17 @@ here not yet under "Now" is free to work-steal: move it to your own section firs
    retrying, document a Dev Drive for the store, leave any exclusion to the machine's
    owner. Fits the store dir not being fixed on Windows: the store would live wherever
    the Dev Drive is.
+9. **Share modes in Nix's open abstractions, and as locks** (Nix), for later. Unix has
+   no share modes, so each portable open function bakes one in (`openFileReadonly`
+   keeps writers out, `openDirectory` does not), and the store's accessor got the wrong
+   one. Callers should say what they want: read-only for themselves only (others may
+   write, like Unix `O_RDONLY`), or read-only with writers kept out. Share modes can also
+   be the locks: an exclusive open is held until closed, released when the process dies,
+   and works on directories, unlike `LockFileEx`. So `PathLocks` could use them, and
+   `createTempDirInStore` could keep its directory open without delete sharing for the
+   GC to find in use, so the GC can delete stale `tmp-*` on Windows again. Costs: no
+   blocking wait (poll with backoff), mandatory rather than advisory (so keep `.lock`
+   files rather than locking paths themselves).
 
 ## John from Windows
 
