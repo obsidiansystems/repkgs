@@ -101,6 +101,8 @@ Found:
   print `C:/Users/...`. `builtins.pathExists` on the result is still `true`. Not yet
   tried with the repo and the working directory on different drives.
 
+  John says this is fine for now, because the Nix language only knows about Unix paths. It is a drive-local path on Windows and htat's fine.
+
 ## Amaan
 
 - Nix: floating content-addressed derivations in the Windows builder (fallback
