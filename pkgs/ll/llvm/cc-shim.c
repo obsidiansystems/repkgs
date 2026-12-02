@@ -1,11 +1,12 @@
-// `cc` on a windows build machine until jig runs there (cc.nu): CLANG with --config=CFG and the
+// `cc` on a windows build machine until jig runs there (cc.nu): TOOL, then ARGS, then the
 // caller's own command line after argv[0], passed through unparsed so no quoting is redone.
-// The multicall llvm.exe picks clang by the name in argv[0], so CLANG names clang.exe or clang++.exe.
+// The multicall llvm.exe picks its tool by the name in argv[0], so TOOL names clang.exe,
+// clang++.exe or another tool (llvm-windres.exe).
 #include <windows.h>
 
 // Narrow, as Nix rewrites a content-addressed output's own path byte for byte and would miss it
-// in UTF-16. -no-canonical-prefixes counts only on clang's command line, not in the config file.
-static const char head[] = "\"" CLANG "\" -no-canonical-prefixes \"--config=" CFG "\"";
+// in UTF-16
+static const char head[] = "\"" TOOL "\" " ARGS;
 
 int main(void) {
   const wchar_t *rest = GetCommandLineW();
