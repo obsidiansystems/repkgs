@@ -177,9 +177,19 @@ Found:
   resolve. Checked on the box: CA outputs with self references, a CA structured-attrs
   derivation depending on another CA one, and a CA `nu` built by unpacking a FOD.
 - repkgs: `uptrack` unpack skips `chmod` where there is none.
-- Now: milestone 5, the bootstrap on a Windows build machine. Design first (what
-  stage0 is, the `x86_64-windows` build platform in `nix/set.nix`), written here
-  before code.
+- Now: milestone 5, the bootstrap on a Windows build machine, natively from source
+  (the user's choice over shipping a Linux-built mingw sysroot in the seed). Design:
+  - Seed: add busybox-w32 (sh, coreutils, sed, awk, grep) and GNU make, so the
+    mingw-w64 recipe's `configure`/`make` run as they do on Linux.
+  - No stage0/stage1 on Windows: no musl, glibc or Linux headers, and no jig yet.
+    The existing mingw chain (headers, compiler-rt, crt and winpthreads, sysroot, cc)
+    runs straight on the seed's clang.
+  - cc: a clang config file beside `x86_64-w64-mingw32-clang` until jig is ported.
+  - C only first (zlib as the demo); libc++ (`runtimes.nu`) needs cmake and ninja, later.
+  - Plumbing: `mkStage` joins PATH with `;` on Windows, `run.nu` skips `chmod`, and
+    `nix/set.nix` gets a Windows build platform (`x86_64-windows-gnu`).
+  - First: prototype on the box with prebuilt busybox-w32 and make, to see whether
+    mingw-w64's `configure` runs under busybox's ash at all, before packaging them.
 - Found, milestone 6: dynamic derivations already work on Windows (a text-hashed
   `.drv` producer plus `builtins.outputOf` builds the inner derivation). `builder-rpc-v0`
   does not: the Windows builder has no daemon socket (`submitOutput` throws), and the
