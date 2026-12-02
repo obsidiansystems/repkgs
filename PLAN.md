@@ -14,71 +14,42 @@ lock, read-only `deletePath` and the fetchurl CA bundle on 2026-12-02.
 | obsidiansystems/nix | `windows-slop-fixes` | Windows Nix fixes, meant for upstream |
 | obsidiansystems/repkgs | `windows-slop-fixes` | repkgs changes for a Windows build machine, and this file |
 
-## Plan
-
-Milestones in order. Each lists what it needs from Nix and from repkgs.
-
-1. **Fetch and unpack a source on Windows** (`tests/windows/fetch.nix`).
-   - Nix: builtin builders and fixed-output derivations in the Windows builder; the
-     system CA store for `builtin:fetchurl`; NARs unpacked into the store (temp dir
-     locks, read-only `deletePath`). Done, on the Nix branch. Still needed: the nar
-     `executable` bit (step 2).
-   - repkgs: a `x86_64-windows` seed with `nu.exe` and `bsdtar.exe`
-     (`pkgs/se/seed/build.nix`), built, uploaded and pinned in
-     `pkgs/se/seed/sources.toml`; `uptrack` unpack without `chmod`.
-2. **The `executable` bit on Windows** (Nix). NARs made on Unix mark files executable;
-   Windows has no such bit, so the unpacked tree re-serialises without the markers and
-   misses its pinned hash. Plan: record it in an NTFS alternate data stream when
-   restoring, and report it from `lstat`/the source accessor when dumping. Seeds made
-   for Windows avoid it by clearing the bits (`build.nix` does), sources cannot.
-3. **Floating content-addressed derivations in the Windows builder** (Nix). Every
-   package and bootstrap stage is one.
-4. **A Windows toolchain in the seed** (repkgs): add the multicall `llvm.exe` (clang,
-   lld, the object tools) targeting `x86_64-w64-windows-gnu`, cross compiled like the
-   linux seeds' `llvm`.
-5. **The bootstrap on a Windows build machine** (repkgs): `bootstrap/` builds glibc,
-   musl and Linux headers in stage0/stage1, `jig` is Linux-only, `mkStage` joins `PATH`
-   with `:`, and `nix/set.nix` takes the build machine to be `forSystem system "glibc"`
-   and `buildPkgs` to be `platform = system` (there is no `x86_64-windows` platform,
-   only `x86_64-windows-gnu`/`-msvc`). Needs a design: what stage0 is when the seed's
-   clang can already target mingw-w64.
-6. **Dynamic derivations and recursive Nix on Windows** (Nix), which the lock-file
-   fetchers (`nix/fetch.nix`, cargo/npm/…) need.
-
-## Dev loop for Nix (John's)
-
-- Incremental cross build in the Nix worktree: `nix print-dev-env
-  .#cross-x86_64-w64-mingw32` once, then configure `build-windows/` with
-  `mesonBuildDir=build-windows` and `-Doptimization=0`, and `ninja` from then on.
-- Copy only the changed, debug-stripped `nix.exe`/`libnix*.dll` to
-  `C:\Users\jcericson\nix-dev\bin` (third-party DLLs copied once). A separate directory
-  from `.local\bin`, so it does not replace anyone's Nix.
-- `%APPDATA%\nix\config\nix.conf` on the box enables `nix-command ca-derivations
-  dynamic-derivations recursive-nix`, what repkgs wants.
-
-## Findings
-
-- Static mingw-w64 `nu` does not build with nixpkgs: rust's `std` links `-lgcc_s`,
-  which the static gcc lacks. Static `libarchive` builds. Trying a dynamically linked
-  `nu` with its DLLs beside it in the seed.
-- The `tmp-*/x` rename (below) does not reproduce with the Nix branch:
-  `builtins.fetchTarball` of the nix 2.30.0 tarball and the nixpkgs 25.05 `.zip` both
-  work. Probably the temp dir lock fix. Not yet re-checked: the same rename on a
-  fixed-output hash mismatch.
-
 ## John
+
+Done:
 
 - Nix: builtin builders on a thread, fixed-output derivations, system CA store for
   `builtin:fetchurl`, no directory locks for store temp dirs, read-only and symlink
   aware `deletePath`.
-- repkgs: the `x86_64-windows` seed (`pkgs/se/seed/build.nix`, static mingw-w64 `nu`
-  and `bsdtar`), and `tests/windows/fetch.nix`, which fetches the seed and unpacks
-  zlib's source. Next: upload the seed and pin it in `pkgs/se/seed/sources.toml`.
-- Now (Nix): the `tmp-*/x` rename sharing violation under "Known open". Also hit when a
-  fixed-output derivation's hash mismatches, where it hides the `hash mismatch` error.
-- Next (Nix): keep the nar `executable` bit on Windows, e.g. in an NTFS alternate data
-  stream. Without it any unpacked tree with executables in it (zlib's `configure`, most
-  sources) hashes differently on Windows than the `sources.toml` pin.
+- repkgs: the `x86_64-windows` seed (`pkgs/se/seed/build.nix`: `nu` and `bsdtar` for
+  mingw-w64, executable bits cleared so the nar round-trips on Windows), and
+  `tests/windows/fetch.nix`, which fetches the seed and unpacks zlib's source.
+
+Now:
+
+- repkgs: getting the Windows seed to build. Static mingw-w64 `nu` does not build with
+  nixpkgs (rust's `std` links `-lgcc_s`, which the static gcc lacks; static
+  `libarchive` is fine), so trying a dynamically linked `nu` with its DLLs beside it.
+  Then upload the seed and pin it in `pkgs/se/seed/sources.toml`.
+- Nix: the `tmp-*/x` rename under "Known open". It does not reproduce with the Nix
+  branch (`builtins.fetchTarball` of the nix 2.30.0 tarball and the nixpkgs 25.05 `.zip`
+  both work), so probably fixed by the temp dir lock change. Still to re-check: the
+  same rename when a fixed-output derivation's hash mismatches, where it hid the
+  `hash mismatch` error.
+
+Next:
+
+- Nix: keep the nar `executable` bit on Windows, in an NTFS alternate data stream
+  written when restoring and read back when dumping. Without it any unpacked tree with
+  executables in it (zlib's `configure`, most sources) hashes differently on Windows
+  than its `sources.toml` pin.
+- repkgs: the multicall `llvm.exe` (clang, lld, object tools) in the Windows seed.
+
+Dev loop for Nix: an incremental cross build (`nix print-dev-env
+.#cross-x86_64-w64-mingw32`, `build-windows/` with `-Doptimization=0`), copying only
+changed, debug-stripped binaries to `C:\Users\jcericson\nix-dev\bin`, which leaves
+`.local\bin` alone. `%APPDATA%\nix\config\nix.conf` for `jcericson` enables
+`nix-command ca-derivations dynamic-derivations recursive-nix`.
 
 ## Amaan
 
