@@ -373,7 +373,9 @@ auto CompileAndStore(CacheClient& cache, const std::string& compiler, const Requ
 
   const std::optional<std::string> object = ReadFile(inv.output);
   ForwardStdout(inv, object);
-  if (!dep_text || !object || (links && !link_dep_text)) {
+  // the key masks $NIX_BUILD_TOP, but an object naming it (cmake's bootstrap -D's its source
+  // dir) would hand another build this one's directory
+  if (!dep_text || !object || (links && !link_dep_text) || store.MaskBuild(*object) != *object) {
     LogOutcome("cc", Outcome::kMissUnstored, subject, clock);
     return 0;
   }
