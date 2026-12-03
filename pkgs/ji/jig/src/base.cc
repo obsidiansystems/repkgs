@@ -277,7 +277,12 @@ void SetEnv(const char* name, const std::optional<std::string>& value) {
 
 auto OnPath(const std::string& name) -> std::string {
   if (!name.contains('/')) {
-    for (const std::string& dir : Split(Env("PATH"), ':')) {
+#ifdef _WIN32
+    constexpr char kPathSep = ';';
+#else
+    constexpr char kPathSep = ':';
+#endif
+    for (const std::string& dir : Split(Env("PATH"), kPathSep)) {
       std::error_code ignored;
       if (fs::exists(fs::path(dir) / name, ignored)) {
         return (fs::path(dir) / name).string();
@@ -355,6 +360,33 @@ auto ExpandResponseFiles(std::span<const std::string> args) -> std::vector<std::
     out.insert(out.end(), std::make_move_iterator(words.begin()), std::make_move_iterator(words.end()));
   }
   return out;
+}
+
+auto SplitPathList(std::string_view text) -> std::vector<std::string> {
+#ifdef _WIN32
+  std::vector<std::string> out;
+  std::string entry;
+  for (size_t i = 0; i < text.size(); ++i) {
+    const char chr = text.at(i);
+    const bool drive = chr == ':' && !entry.empty() &&
+                       std::isalpha(static_cast<unsigned char>(entry.back())) != 0 &&
+                       (entry.size() == 1 || entry.at(entry.size() - 2) == '=') && i + 1 < text.size() &&
+                       (text.at(i + 1) == '/' || text.at(i + 1) == '\\');
+    if (chr == ':' && !drive) {
+      if (!entry.empty()) {
+        out.push_back(std::exchange(entry, {}));
+      }
+      continue;
+    }
+    entry += chr;
+  }
+  if (!entry.empty()) {
+    out.push_back(entry);
+  }
+  return out;
+#else
+  return Split(text, ':');
+#endif
 }
 
 auto Split(std::string_view text, char sep, bool keep_empty) -> std::vector<std::string> {

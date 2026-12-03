@@ -8,6 +8,11 @@
 //   JIG_LOG_ARGS  "<kind>\t<user args>" for every uncached invocation (what to teach the cache next)
 //   JIG_STORE_IDENTITY, JIG_STORE_ROOTS  see store.h
 
+#ifdef _WIN32
+#include <fcntl.h>
+#include <io.h>
+#endif
+
 #include <cstddef>
 #include <cstdio>
 #include <filesystem>
@@ -88,6 +93,11 @@ constexpr const char* kUsage =
 }  // namespace
 
 auto main(int argc, char** argv) -> int {
+#ifdef _WIN32
+  // what jig relays from the compiler already has its CRLFs: text mode would make them CRCRLF
+  ::_setmode(::_fileno(stdout), _O_BINARY);
+  ::_setmode(::_fileno(stderr), _O_BINARY);
+#endif
   const std::span<char*> raw(argv, static_cast<size_t>(argc));
   const std::vector<std::string> all(raw.begin(), raw.end());
   const std::string socket_path = jig::Env("JIG_SOCK", jig::Store::Get().StateDir() + "/jigd/socket");

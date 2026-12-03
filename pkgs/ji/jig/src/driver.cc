@@ -504,7 +504,7 @@ auto BuildDriverArgs(const DriverConf& conf, Language lang, std::span<const std:
   for (const std::string& mapping : fortran ? std::vector<std::string>{} : conf.prefix_map) {
     out.push_back("-ffile-prefix-map=" + mapping);
   }
-  for (const std::string& mapping : fortran ? std::vector<std::string>{} : Split(Env("PKGS_PREFIX_MAP"), ':')) {
+  for (const std::string& mapping : fortran ? std::vector<std::string>{} : SplitPathList(Env("PKGS_PREFIX_MAP"))) {
     out.push_back("-ffile-prefix-map=" + mapping);
   }
   policy.always(out);

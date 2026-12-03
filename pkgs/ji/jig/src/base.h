@@ -90,6 +90,9 @@ auto SplitWhitespace(std::string_view text) -> std::vector<std::string>;
 // file stays as it is, like gcc and clang do
 auto ExpandResponseFiles(std::span<const std::string> args) -> std::vector<std::string>;
 auto Split(std::string_view text, char sep, bool keep_empty = false) -> std::vector<std::string>;
+// a `:`-joined list of paths or `old=new` path mappings ($PKGS_PREFIX_MAP). On Windows the colon of
+// a drive (`C:/x=/build`) does not separate, where it starts an entry or follows `=`
+auto SplitPathList(std::string_view text) -> std::vector<std::string>;
 auto Join(std::span<const std::string> parts, std::string_view sep) -> std::string;
 auto Trim(std::string_view text) -> std::string_view;
 auto ReplaceAll(std::string text, std::string_view from, std::string_view replacement) -> std::string;
