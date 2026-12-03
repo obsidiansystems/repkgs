@@ -108,6 +108,8 @@ Anything here not yet under "Now" is free to work-steal: move it to your own sec
    there was no native Nix on Windows to do the latter. First step: factor the
    configuration out of the QEMU steps it is now written as. Install-time-only parts
    (`autounattend.xml`) are skipped, or mapped to in-place equivalents, in situ.
+   Fresh images stay the default and preferred way, for "cattle not pets" reasons; in
+   situ is for machines that already exist, not a replacement.
 
 Maybe a bit later
 
