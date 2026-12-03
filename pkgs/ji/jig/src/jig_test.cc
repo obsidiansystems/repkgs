@@ -1,6 +1,5 @@
 // Plain-assert unit tests for the pure parts of jig. Built and run by pkgs/ji/jig/bootstrap.nu
 // before the binary is installed; also: c++ -std=c++26 ... jig_test.cc <srcs> && ./a.out
-#include <stdlib.h>  // NOLINT(modernize-deprecated-headers): setenv is POSIX
 #include <unistd.h>
 
 #include <algorithm>
@@ -657,9 +656,9 @@ void TestNixStore() {
 
 // NOLINTNEXTLINE(bugprone-exception-escape): a throwing test is a failing test
 auto main() -> int {
-  setenv("JIG_STORE_IDENTITY", "content", 1);  // NOLINT(concurrency-mt-unsafe): before any Store::Get
-  setenv("JIG_STORE_ROOTS", VENDOR_ROOT, 1);   // NOLINT(concurrency-mt-unsafe)
-  setenv("out", OUT_ROOT, 1);                  // NOLINT(concurrency-mt-unsafe)
+  jig::SetEnv("JIG_STORE_IDENTITY", "content");  // before any Store::Get
+  jig::SetEnv("JIG_STORE_ROOTS", VENDOR_ROOT);
+  jig::SetEnv("out", OUT_ROOT);
   TestBase();
   TestStoreMask();
   TestStoreKey();

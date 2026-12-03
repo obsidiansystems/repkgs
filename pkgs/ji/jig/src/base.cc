@@ -6,7 +6,6 @@
 #include <sys/types.h>
 #ifdef _WIN32
 #include <io.h>
-#include <process.h>
 #include <winsock2.h>
 // after winsock2.h, which defines what it uses
 #include <afunix.h>
@@ -165,11 +164,11 @@ auto UniqueSocket::operator=(UniqueSocket&& other) noexcept -> UniqueSocket& {
 }
 
 namespace {
-auto ProcessId() -> int {
+auto ProcessId() -> unsigned long {
 #ifdef _WIN32
-  return ::_getpid();
+  return ::GetCurrentProcessId();
 #else
-  return ::getpid();
+  return static_cast<unsigned long>(::getpid());
 #endif
 }
 }  // namespace
