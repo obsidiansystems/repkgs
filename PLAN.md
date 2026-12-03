@@ -295,7 +295,8 @@ Found:
   `C:/Users/jcericson/AppData/Local/Temp/nix-build-2868-.../source`, so every cmake package
   fails. Its bootstrap compiles the source dir in through a `-D`, which the mask makes equal
   in the key but not in the object. Linux builds always run in `/build`, so the two agree
-  there. Noticed by Amaan, not fixed.
+  there. jig now stores no object naming its build dir (Amaan), but the entries already in
+  the box's jigd cache stay poisoned until that cache is cleared.
 - git (Amaan): after jig as `cc`, `AR=llvm-ar` (pushed) and a `strings`-free relocatability
   report, git builds and installs on the box, then `finish.nu` says files name the install
   prefix. Which files is next, once cmake-bootstrap builds again.
