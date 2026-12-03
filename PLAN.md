@@ -15,6 +15,12 @@ lock, read-only `deletePath` and the fetchurl CA bundle on 2026-12-02.
 | obsidiansystems/repkgs | `windows-slop-fixes` | repkgs changes for a Windows build machine, and this file |
 | obsidiansystems/wfvm | `repkgs` | WFVM built from repkgs only (nixpkgs dropped), and configuring a Windows machine in situ |
 
+The box's own configuration (WFVM in situ) is a git repo at `C:\ProgramData\wfvm-config`, shared:
+both of us, and our agents, are welcome to change it when we change the machine (a nix.conf
+setting, a PATH entry, a service such as jigd), so it stays the record of how the box is set
+up. No remote; commit there directly. Administrators have full control, and system git trusts it
+(`safe.directory`).
+
 ## John from Linux
 
 Done:
@@ -79,7 +85,7 @@ Done:
   busybox-w32), applied by `<out>\bin\wfvm-activate.cmd`. `wfvm/demo-insitu.nix`, one
   harmless layer, builds and applies on the box. And repkgs is mandatory on the fork:
   entry points take `repkgs`, the flake's input is repkgs, nixpkgs is gone.
-- Milestone 7, dogfooding in situ on the box: `C:\Users\jcericson\wfvm-config\configuration.nix`
+- Milestone 7, dogfooding in situ on the box: `C:\ProgramData\wfvm-config\configuration.nix`
   on the box (our machine, not WFVM's, so not in its repository, like /etc/nixos) is its
   configuration, applied from inside it, with WFVM from a checkout of its `repkgs` branch
   at `C:\Users\jcericson\wfvm`. So far, the harmless parts: its `nix.conf`
