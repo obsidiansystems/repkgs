@@ -25,6 +25,12 @@ package {
     CURL_CA_NATIVE = true;
     CURL_CA_BUNDLE = "none";
     CURL_CA_PATH = "none";
+  }
+  # Windows' own TLS, as Git for Windows uses: no OpenSSL, whose build needs perl, which a
+  # Windows build machine does not have yet
+  // on (platform.os == "windows" && !platform.cross) {
+    CURL_USE_OPENSSL = false;
+    CURL_USE_SCHANNEL = true;
   };
   tests.run = false; # needs perl + python impacket + minutes
   phases.after."cmake.install" = [
@@ -39,9 +45,10 @@ package {
     }
   ];
   dependencies = [
-    pkgs.openssl
     pkgs.zlib
     pkgs.zstd
-  ];
-  buildDependencies = [ buildPkgs.perl ];
+  ]
+  ++ on (!(platform.os == "windows" && !platform.cross)) [ pkgs.openssl ];
+  # for curl's generated docs, which are off on a Windows build machine, without perl
+  buildDependencies = on (!(platform.os == "windows" && !platform.cross)) [ buildPkgs.perl ];
 }
