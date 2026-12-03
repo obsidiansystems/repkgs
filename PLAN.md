@@ -100,7 +100,9 @@ Now:
   `C:\nix\var\nix\jigd\socket`), and `jig_test` on Windows. PE fixup (`reloc-fixup` for
   DLL paths) and Windows to POSIX cross are lower priority. Git itself
   meanwhile builds as far as its own derivation, which spawns a command line over Windows'
-  32767 limit right after unpacking.
+  32767 limit right after unpacking. (Amaan: that was `fix-shebangs` passing git's ~1000 scripts to one
+  `chmod` and `touch`, now in chunks. git then compiles and stops at `iconv.h`, libiconv's
+  headers not on its include path.)
 - Milestone 5, taken over from Amaan while he is not working on it (his section has where
   it stands: a native mingw-w64 `cc` and the package set building zlib, with cmake and
   ninja, on the box). Building on that, towards git.
