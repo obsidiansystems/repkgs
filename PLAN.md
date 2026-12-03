@@ -90,6 +90,10 @@ Done:
 
 Now:
 
+- repkgs: git built natively on Windows (`nix-build -A git` on the box), for installing
+  into a profile with `nix-env` instead of winget's git, which can then be uninstalled.
+  First a rebuilt and re-published Windows seed (`seed-4-windows-provisional-2`), without
+  busybox-w32's `make` and `pdpmake` applets, so native builds work from the branch.
 - Milestone 7: dogfood WFVM in situ on the box, which is a pet: its setup, done by hand so
   far (`nix.conf`, PATHs, the dev Nix), as an in-situ configuration, harmless parts first.
   Then what a profile cannot do: users, OpenSSH server (`sshd_config`, `authorized_keys`,
