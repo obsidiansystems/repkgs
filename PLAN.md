@@ -301,8 +301,8 @@ Found:
 - git (Amaan): builds on the box, then init, commit and a local clone work. Fixed for it:
   `AR=llvm-ar`, the Linux variant's `relocatable.patch` (the fallback prefix was the build
   prefix), git finding its prefix from `bin/.real`, and launchers deeper than `bin/` (launch
-  `depth`, for `libexec/git-core`). Checked with a test variant without curl, expat and
-  pcre2, which need cmake and so the poisoned cache above. git runs some commands through
+  `depth`, for `libexec/git-core`). The full git (curl, expat, pcre2) builds since the
+  cache was cleared, and clones GitHub over HTTPS. git runs some commands through
   `sh` (clone's `unset GIT_DIR; git-upload-pack`), so it depends on a new `busybox-w32`
   package (built natively, from GitHub as frippery.org refuses AWS), whose `sh.exe` its
   launchers put on PATH, as Git for Windows ships its own. The clone works without any `sh`
@@ -319,6 +319,3 @@ Found:
 - Fixed. Since e53bbcd, `unpack.nu` ran `chmod` on every non-Windows machine, which broke
   building the windows seed on Linux. The `which chmod` check is back. The linux `cc`
   failure noticed then no longer reproduces, as `stage0.cc` builds and its hello worlds run.
-- After fetching, the bootstrap assumes a Linux build machine: stage0 and stage1 build
-  glibc, musl and Linux headers, jig is written for Linux, and `mkStage` joins `PATH`
-  with `:`. Owner: nobody yet.
