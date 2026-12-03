@@ -9,7 +9,11 @@
 package {
   name = "netcdf-c";
   # no install prefix compiled in: the default plugin path and the settings text named it
-  patches = [ ./relocatable.patch ];
+  patches = [
+    ./relocatable.patch
+  ]
+  # NCstat passed its `struct stat` straight to _stat64/_wstat64, another type on mingw
+  ++ on (platform.os == "windows") [ ./windows-stat.patch ];
   uses = [ "cmake" ];
   cmake.defs = {
     NETCDF_ENABLE_HDF5 = true;
@@ -22,7 +26,7 @@ package {
     NETCDF_ENABLE_DOXYGEN = false;
     BUILD_TESTING = false;
   }
-  # NCstat passes its `struct stat` to _wstat64: mingw makes them the same type with 64-bit offsets
+  # 64-bit st_size in `struct stat` on Windows, which windows-stat.patch fills from _stat64
   // on (platform.os == "windows") { CMAKE_C_FLAGS = "-D_FILE_OFFSET_BITS=64"; };
   dependencies = [
     pkgs.hdf5

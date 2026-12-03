@@ -1,0 +1,36 @@
+--- a/libdispatch/dpathmgr.c
++++ b/libdispatch/dpathmgr.c
+@@ -692,19 +692,31 @@
+     char* cvtpath = NULL;
+     char* path8 = NULL;
+     wchar_t* wpath = NULL;
++    struct _stat64 st64; /* `struct stat` is another type on mingw: stat into this and copy */
+ 
+     if((status = ansi2utf8(path,&path8))) goto done;
+ 
+     if((cvtpath = NCpathcvt(path8)) == NULL) {status=ENOMEM; goto done;}
+ #ifdef WINUTF8
+     if(acp == CP_UTF8) {
+-        if(_stat64(cvtpath,buf) < 0) {status = errno; goto done;}
++        if(_stat64(cvtpath,&st64) < 0) {status = errno; goto done;}
+     } else
+ #endif
+     {
+         if((status = utf82wide(cvtpath,&wpath))) {status = ENOENT; goto done;}
+-        if(_wstat64(wpath,buf) < 0) {status = errno; goto done;}
++        if(_wstat64(wpath,&st64) < 0) {status = errno; goto done;}
+     }
++    buf->st_dev = st64.st_dev;
++    buf->st_ino = st64.st_ino;
++    buf->st_mode = st64.st_mode;
++    buf->st_nlink = st64.st_nlink;
++    buf->st_uid = st64.st_uid;
++    buf->st_gid = st64.st_gid;
++    buf->st_rdev = st64.st_rdev;
++    buf->st_size = st64.st_size;
++    buf->st_atime = st64.st_atime;
++    buf->st_mtime = st64.st_mtime;
++    buf->st_ctime = st64.st_ctime;
+ 
+ done:
+     nullfree(cvtpath);
