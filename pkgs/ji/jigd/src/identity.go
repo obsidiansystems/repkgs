@@ -13,7 +13,6 @@ import (
 	"path/filepath"
 	"strings"
 	"sync"
-	"syscall"
 
 	"lukechampine.com/blake3"
 )
@@ -41,11 +40,6 @@ func NewIdentities(storeDir string) *Identities {
 		real = storeDir
 	}
 	return &Identities{store: filepath.Clean(storeDir) + "/", realStore: filepath.Clean(real) + "/", known: make(map[string]identEntry)}
-}
-
-func stampOf(info os.FileInfo) fileStamp {
-	st := info.Sys().(*syscall.Stat_t)
-	return fileStamp{ino: st.Ino, size: info.Size(), mtime: info.ModTime().UnixNano()}
 }
 
 // Of returns the identity of a regular file under the store, "" otherwise.
