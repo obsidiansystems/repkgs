@@ -242,9 +242,9 @@ Found:
   - Status: the bootstrap reaches a working `cc` on the box, all through Nix: mingw-w64
     headers, compiler-rt builtins, crt and winpthreads, the sysroot, and `cc`, whose
     hello world prints `cc ok`. C only: no libc++ (`runtimes.nu` needs cmake and ninja).
-    On the box: `C:\Users\amaanq\proto\boot.nix` (John's seed plus busybox-w32 and
-    GNU make, added by hand as `5k7xfp2k…-seed`; the seed recipe has both but is not
-    rebuilt or uploaded yet).
+    That used a hand-made seed (John's plus busybox-w32 and GNU make). The branch now
+    builds with the pinned seed 2, and Amaan's scratch dir (`~\proto`) and the MSYS2
+    install on the box are gone. Defender stays off while builds run there.
   - zlib builds through the package set. `nix-build -A zlib` on the box (`nix/set.nix` with a
     Windows build platform) builds ninja and cmake-bootstrap natively, then zlib with
     cmake, and its 16 ctest tests pass. The builder needed Windows fixes (`builder/`),
