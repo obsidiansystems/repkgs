@@ -13,6 +13,7 @@ lock, read-only `deletePath` and the fetchurl CA bundle on 2026-12-02.
 |---|---|---|
 | obsidiansystems/nix | `windows-slop-fixes` | Windows Nix fixes, meant for upstream |
 | obsidiansystems/repkgs | `windows-slop-fixes` | repkgs changes for a Windows build machine, and this file |
+| obsidiansystems/wfvm | `repkgs` | WFVM built from repkgs only (nixpkgs dropped), and configuring a Windows machine in situ |
 
 ## John from Linux
 
@@ -63,15 +64,28 @@ Done:
   `autounattend.xml`, and `bootstrap-win-pkgs.img` (repkgs' qemu, the bundle installer
   cross compiled with repkgs' go, the virtio drivers). Built in a local worktree with
   e53bbcd reverted (see "Known open"); nothing of that revert is pushed.
+- Milestone 7, WFVM in situ: `inSitu` (`wfvm/insitu.nix`) configures the Windows machine
+  Nix runs on, from inside it, with the same layers as `makeWindowsImage`, unchanged:
+  `win-put`, `win-get`, `win-exec` act on this machine, in a directory, instead of over ssh
+  into a VM. Built by Nix on Windows (repkgs.nix's Windows mode, with the seed's
+  busybox-w32), applied by `<out>\bin\wfvm-activate.cmd`. `wfvm/demo-insitu.nix`, one
+  harmless layer, builds and applies on the box. And repkgs is mandatory on the fork:
+  entry points take `repkgs`, the flake's input is repkgs, nixpkgs is gone.
 
 Now:
 
-- Milestone 7: a full WFVM image build on repkgs, which needs a Windows 11 ISO added to
-  the store and a KVM machine.
+- Milestone 7: dogfood WFVM in situ on the box, which is a pet: its setup, done by hand so
+  far (`nix.conf`, PATHs, the dev Nix), as an in-situ configuration, harmless parts first.
+  Then what a profile cannot do: users, OpenSSH server (`sshd_config`, `authorized_keys`,
+  `sshd`'s PATH), Defender settings, Windows features. Users and ssh can lock us out, so
+  only with the user in the loop. Software itself (e.g. git instead of winget's) belongs in
+  a Nix profile (`nix-env`), once repkgs builds it for Windows.
 - Milestone 6: starting on dynamic derivations on Windows.
 
 Next:
 
+- Milestone 7: a full WFVM image build on repkgs, which needs a Windows 11 ISO added to the
+  store and a KVM machine. Not now.
 - Milestone 7: WFVM on Windows itself (QEMU for Windows, no KVM). Later, `cdrkit` (only
   for legacy BIOS installs), `expect` (only for the MSYS2 layer), and EDK2 built here
   rather than Debian's OVMF.
