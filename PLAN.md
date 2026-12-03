@@ -90,6 +90,11 @@ Done:
 
 Now:
 
+- repkgs: porting jig to Windows (`pkgs/ji/jig`), for its compile cache on a Windows build
+  machine (none there now: `cc` is a shim around clang), and later `jig nix-store` for the
+  lock-file fetchers. Ahead of the native git, as it speeds up every rebuild. Git itself
+  meanwhile builds as far as its own derivation, which spawns a command line over Windows'
+  32767 limit right after unpacking.
 - Milestone 5, taken over from Amaan while he is not working on it (his section has where
   it stands: a native mingw-w64 `cc` and the package set building zlib, with cmake and
   ninja, on the box). Building on that, towards git.
