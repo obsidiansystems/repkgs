@@ -571,7 +571,7 @@ auto RunCcMode(std::string_view argv0, std::span<const std::string> raw_args, co
     std::println(stderr, "jig: no etc/jig.json next to the binary and JIG_CC unset");
     return 1;
   }
-  const std::string name = fs::path(argv0).filename().string();
+  const std::string name = ProgramName(argv0);
   Language lang = Language::kC;
   if (name.contains("++")) {
     lang = Language::kCxx;

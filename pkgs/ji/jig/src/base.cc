@@ -232,6 +232,37 @@ auto Env(const char* name, std::string_view fallback) -> std::string {
   return value != nullptr ? std::string(value) : std::string(fallback);
 }
 
+auto SelfPath() -> std::optional<fs::path> {
+#ifdef _WIN32
+  std::wstring buf(MAX_PATH, L'\0');
+  for (;;) {
+    const DWORD got = ::GetModuleFileNameW(nullptr, buf.data(), static_cast<DWORD>(buf.size()));
+    if (got == 0) {
+      return std::nullopt;
+    }
+    if (got < buf.size()) {
+      buf.resize(got);
+      return fs::path(buf);
+    }
+    buf.resize(buf.size() * 2);
+  }
+#else
+  std::error_code error;
+  fs::path self = fs::read_symlink("/proc/self/exe", error);
+  return error ? std::nullopt : std::optional(std::move(self));
+#endif
+}
+
+auto ProgramName(std::string_view argv0) -> std::string {
+  std::string name = fs::path(argv0).filename().string();
+#ifdef _WIN32
+  if (name.size() > 4 && (name.ends_with(".exe") || name.ends_with(".EXE"))) {
+    name.resize(name.size() - 4);
+  }
+#endif
+  return name;
+}
+
 void SetEnv(const char* name, const std::optional<std::string>& value) {
 #ifdef _WIN32
   // an empty value removes it; as POSIX, the C runtime and the process environment both see it

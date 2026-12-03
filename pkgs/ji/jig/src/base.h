@@ -76,6 +76,10 @@ auto ReadFile(const fs::path& path) -> std::optional<std::string>;
 auto WriteFile(const fs::path& path, std::string_view data) -> bool;
 
 auto Env(const char* name, std::string_view fallback = {}) -> std::string;
+// this executable, as /proc/self/exe or GetModuleFileNameW names it; nullopt if unknown
+auto SelfPath() -> std::optional<fs::path>;
+// the name a multicall binary was run as: argv[0]'s file name, without Windows' .exe
+auto ProgramName(std::string_view argv0) -> std::string;
 // for the children started next; nullopt unsets
 void SetEnv(const char* name, const std::optional<std::string>& value);
 // first `name` on PATH (name itself if it has a directory part or is not found)

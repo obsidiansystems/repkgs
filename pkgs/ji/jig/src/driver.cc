@@ -413,10 +413,8 @@ auto ParseDriverConf(std::string_view text, std::string_view root) -> DriverConf
 }
 
 auto LoadDriverConf() -> std::optional<DriverConf> {
-  std::error_code error;
-  const fs::path self = fs::read_symlink("/proc/self/exe", error);
-  if (!error) {
-    const fs::path root = self.parent_path().parent_path();
+  if (const std::optional<fs::path> self = SelfPath()) {
+    const fs::path root = self->parent_path().parent_path();
     if (const std::optional<std::string> text = ReadFile(root / "etc/jig.json")) {
       DriverConf conf = ParseDriverConf(*text, root.string());
       if (conf.cc.empty()) {

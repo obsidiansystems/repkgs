@@ -91,7 +91,7 @@ auto main(int argc, char** argv) -> int {
   const std::span<char*> raw(argv, static_cast<size_t>(argc));
   const std::vector<std::string> all(raw.begin(), raw.end());
   const std::string socket_path = jig::Env("JIG_SOCK", jig::Store::Get().StateDir() + "/jigd/socket");
-  std::string mode = all.empty() ? "" : std::filesystem::path(all.at(0)).filename().string();
+  std::string mode = all.empty() ? "" : jig::ProgramName(all.at(0));
   std::span<const std::string> args = std::span(all).subspan(all.empty() ? 0 : 1);
   if (mode == "jig") {
     if (args.empty() || args.front() == "--help" || args.front() == "-h") {
