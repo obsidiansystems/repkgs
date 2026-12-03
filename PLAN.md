@@ -96,6 +96,18 @@ changed, debug-stripped binaries to `C:\Users\jcericson\nix-dev\bin`, which leav
 John's milestones, in order, with what each needs from Nix and from repkgs. Anything
 here not yet under "Now" is free to work-steal: move it to your own section first.
 
+Where they stand (2026-12-02):
+
+| # | Milestone | Status |
+|---|---|---|
+| 1 | Fetch and unpack a source on Windows | Done, but for publishing the Windows seed (48 MB nar with llvm) and pinning it in `pkgs/se/seed/sources.toml`; where to publish is undecided. |
+| 2 | The executable bit on Windows | Done (NTFS `file:nix-executable` stream; `unpack.nu` marks `bsdtar`'s). |
+| 3 | Floating CA derivations on Windows | Done (Amaan). |
+| 4 | `llvm.exe` in the Windows seed | Done; compiles, links and runs an exe on the box. |
+| 5 | The bootstrap on a Windows build machine | Amaan, in progress (reaches the mingw-w64 headers). |
+| 6 | Dynamic derivations and recursive Nix on Windows | Not started; John next, dynamic derivations first. |
+| 7 | WFVM on repkgs | Up to the Windows ISO; a full image build needs a Windows 11 ISO and KVM. |
+
 
 1. **Fetch and unpack a source on Windows** (`tests/windows/fetch.nix`).
    - Nix: builtin builders and fixed-output derivations in the Windows builder; the
