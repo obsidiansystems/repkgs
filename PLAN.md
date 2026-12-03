@@ -229,9 +229,19 @@ Found:
     launcher moves a program to `bin/.real`, and cmake finds `share/cmake-*` only from a
     dir named `bin`. Any program finding its data from its own dir has the same problem.
   - The seed recipe now drops busybox-w32's `make` and `pdpmake` applets, which its `sh`
-    runs ahead of GNU make. The pinned `seed-4-windows-provisional-1` still has them, so
-    it wants a rebuild and re-publish (John's release). The box uses a hand-made seed
-    without them.
+    runs ahead of GNU make, and links `bash.exe` to its ash (expat's ctest runs
+    `bash run.sh`). `seed-4-windows-provisional-2` as rebuilt has no `bash`, so it
+    wants one more rebuild from the branch before publishing.
+  - Since then cmake proper builds natively, with its libraries from the set (zlib, xz, bzip2,
+    zstd, expat, libarchive, libuv, nghttp2, rhash, jsoncpp, cppdap, ncurses, all built on
+    the box, their tests run), and configures and builds a C project with ninja. curl
+    is bundled there, as perl is `platforms.posix`, so openssl and curl are unsupported on
+    a Windows build machine. Fixed on the way are a package's own DLL dir and the store in
+    launcher records (`{root}`, `{store}`), the relocated version check's DLL dirs and
+    symlinks, autotools' `install.exe`, `reloc.h` in the Windows `cc`, Dickey's autoconf
+    (ncurses), and the build dependency platform check (`buildName`). cmake gets a patch
+    to find `share/cmake-*` from `bin/.real`, where a PE launcher puts the program. Any
+    program that finds its data from its own dir has the same problem.
   - `cc` is `cc-shim.c`: `cc.exe` runs the seed's `clang.exe -no-canonical-prefixes
     --config=etc/cc.cfg` with the caller's command line. A `.cfg` beside a symlink is
     ignored (clang resolves it), and only names with `clang` in them reach clang.
