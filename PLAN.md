@@ -151,7 +151,16 @@ Next, in order:
 - Milestone 8: Delft3D FM's computational core (D-Flow FM and its kernels from Deltares'
   open-source Delft3D, Fortran and C/C++ with cmake), packaged in repkgs for both Linux and
   Windows. The graphical D-HYDRO suite on top is closed source and Windows-only, out of
-  scope. John is starting on this.
+  scope. John is starting on this. Source: github.com/Deltares/Delft3D, tag
+  `DIMRset_2027.01`, cmake from `src/cmake` with `CONFIGURATION_TYPE=fm-suite` (no
+  dflowfm-only switch). Upstream builds with Conan and Intel oneAPI; its CMake accepts only
+  GNU or Intel Fortran (repkgs has LLVM flang, so a flang compiler-options file), insists on
+  `ONEAPI_ROOT` and Intel MPI on Windows, and `find_package(... CONFIG REQUIRED)`s zlib, HDF5,
+  netCDF-C/Fortran, expat, TIFF, PROJ, GDAL, PETSc, triangle, Boost, preCICE and GTest. MPI and
+  PETSc are behind `HAVE_MPI`/`HAVE_PETSC` in the Fortran, so the plan is a serial build: patch
+  out MPI, PETSc, preCICE, GTest and the FBC component (prebuilt `xsd`). Linux first, deps
+  bottom-up: hdf5 (added), netcdf-c, netcdf-fortran, proj, gdal, triangle (Deltares' fork);
+  then Windows.
 - Milestone 9, larger packages built natively on Windows: Chromium (gn, ninja, its own clang and
   Windows SDK expectations, Python for the build; a big test of jig's cache and of Windows
   Nix at scale), and an open-source game with real graphics: OpenTTD first (cmake, few
