@@ -325,6 +325,20 @@ Found:
 
 ## Known open
 
+- Garbage collection works on Windows (Nix 5c05bf2fe7, John): the GC roots server is a
+  threaded `accept()` loop there, roots that are symlinks are recognised, and there is no
+  runtime-root scan (no `lsof`). On the box `--print-roots` and `--print-dead` work, and found
+  2250 dead paths of the 55 GB store. Not run for real yet: that is the user's call. Every
+  profile and `result` link registers in the shared `gcroots/auto`. Running builds are covered
+  by temp roots. The box's disk (10 GB free of 100 GB) blocks a native LLVM/flang build until
+  then.
+- The box uses `use-xdg-base-directories` (shared config `C:\ProgramData\wfvm-config`), so the
+  user profile is `%LOCALAPPDATA%\nix\state\profile`, whose `bin` leads the user PATH. Fixed on
+  the way: WFVM's `nix-conf` layer did nothing with a multi-line config (an indented heredoc
+  `EOF`) and still succeeded (wfvm 5243d34). Also fixed in Nix: `nix-env -q` (`rootPath`),
+  directory symlinks for profiles, absolute symlinks with the `\??\` NT prefix, and
+  `replaceSymlink` over a directory symlink.
+
 - winget's Git for Windows is uninstalled from the box (John, 2026-12-03); git is now repkgs'
   own, in `jcericson`'s Nix profile. Git for Windows had `core.autocrlf=true` system-wide,
   so every checkout it made has CRLF files, which the new git shows as modified (whole-file
