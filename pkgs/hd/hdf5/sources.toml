@@ -4,7 +4,7 @@ purl = "pkg:github/HDFGroup/hdf5"
 [[source]]
 key = "default"
 url = "https://github.com/HDFGroup/hdf5/releases/download/{tag}/hdf5-{version}.tar.gz"
-hash = "sha256-AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA="
+hash = "sha256-CLPFhmNQ9gb7zoXo73CEfgtSpQmbLNn3lUN4hgiTmRY="
 
 [pin]
 version = "1.14.6"

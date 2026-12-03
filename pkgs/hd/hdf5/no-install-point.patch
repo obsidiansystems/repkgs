@@ -1,0 +1,22 @@
+--- a/src/H5build_settings.cmake.c.in
++++ b/src/H5build_settings.cmake.c.in
+@@ -27,7 +27,7 @@
+     "                    Host system: @CMAKE_HOST_SYSTEM@\n"
+     "              Uname information: @CMAKE_SYSTEM_NAME@\n"
+     "                       Byte sex: @BYTESEX@\n"
+-    "             Installation point: @CMAKE_INSTALL_PREFIX@\n"
++    "             Installation point: (relocatable)\n"
+     "\n"
+     "Compiling Options:\n"
+     "------------------\n"
+--- a/src/libhdf5.settings.cmake.in
++++ b/src/libhdf5.settings.cmake.in
+@@ -9,7 +9,7 @@
+                     Host system: @CMAKE_HOST_SYSTEM@
+               Uname information: @CMAKE_SYSTEM_NAME@
+                        Byte sex: @BYTESEX@
+-             Installation point: @CMAKE_INSTALL_PREFIX@
++             Installation point: (relocatable)
+ 
+ Compiling Options:
+ ------------------

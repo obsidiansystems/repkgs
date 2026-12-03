@@ -5,6 +5,8 @@
 }:
 package {
   name = "hdf5";
+  # the build-settings text compiled into the library named the install prefix
+  patches = [ ./no-install-point.patch ];
   uses = [ "cmake" ];
   cmake.defs = {
     HDF5_BUILD_HL_LIB = true;
