@@ -45,7 +45,8 @@ def unpack [archive: path, dest: path]: nothing -> nothing {
     if $windows { mark-executables $data.0.name $stage }
     rm -f $data.0.name $"($stage)/debian-binary" ...(ls $stage | where name =~ '/control\.tar' | get name)
   }
-  if $nu.os-info.name != "windows" { ^chmod -R u+w,a-st $stage }
+  # the windows seed's unpacker runs on linux too, from nixpkgs' nu and libarchive alone
+  if not $windows and (which chmod | is-not-empty) { ^chmod -R u+w,a-st $stage }
   let top = (ls -a $stage)
   if ($top | length) == 1 and $top.0.type == dir {
     mv $top.0.name $dest
