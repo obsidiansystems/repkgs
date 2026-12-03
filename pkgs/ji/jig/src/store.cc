@@ -17,6 +17,11 @@
 namespace jig {
 
 namespace {
+// stands for $NIX_BUILD_TOP on Windows: no real path, and in no other path as a substring
+constexpr std::string_view kBuildPlaceholder = "/@jig-build-top@";
+}  // namespace
+
+namespace {
 // what may follow a store root in a depfile, response file or config text
 constexpr std::string_view kPathEnds = " \t\n\\:\"';,)]}>";
 }  // namespace
@@ -27,6 +32,12 @@ auto Store::Get() -> Store& {
 }
 
 Store::Store() : by_content_(Env("JIG_STORE_IDENTITY", "path") == "content"), out_(Env("out")) {
+#ifdef _WIN32
+  if (const std::string top = Env("NIX_BUILD_TOP"); top.size() > 3) {
+    build_tops_ = {{ReplaceAll(top, "\\", "/"), std::string(kBuildPlaceholder)},
+                   {ReplaceAll(top, "/", "\\"), ReplaceAll(std::string(kBuildPlaceholder), "/", "\\")}};
+  }
+#endif
   if (!by_content_) {
     return;
   }
@@ -75,6 +86,13 @@ auto Store::MaskHashes(std::string text) const -> std::string {
 // nix store hashes never contain e, o, u or t: no real path collides with the placeholder
 constexpr std::string_view kOutPlaceholder = "eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee";
 static_assert(kOutPlaceholder.size() == kStoreHashLength);
+
+auto Store::SwapBuildTop(std::string text, bool back) const -> std::string {
+  for (const auto& [real, placeholder] : build_tops_) {
+    text = back ? ReplaceAll(std::move(text), placeholder, real) : ReplaceAll(std::move(text), real, placeholder);
+  }
+  return text;
+}
 
 // only as "<store>/<hash>-": a bare run of 32 'e' is not ours
 auto Store::SwapOutHash(std::string bytes, bool back) const -> std::string {
@@ -151,12 +169,15 @@ auto NormalizePathArg(std::string_view arg) -> std::string {
 }  // namespace
 
 auto Store::Key(std::string_view arg) const -> std::string {
-  std::string key = NormalizePathArg(arg);
+  std::string key = MaskBuild(NormalizePathArg(arg));
   MaskRandomNames(key);
   return by_content_ ? MaskHashes(std::move(key)) : key;
 }
 
 auto Store::Resolve(const std::string& path) const -> std::optional<std::string> {
+  if (std::string unmasked = UnmaskBuild(path); unmasked != path) {
+    return unmasked;
+  }
   if (!path.starts_with(dir_ + "/*-")) {
     return path;
   }

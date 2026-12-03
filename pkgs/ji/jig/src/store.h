@@ -19,6 +19,7 @@
 #include <string_view>
 #include <unordered_map>
 #include <utility>
+#include <vector>
 
 namespace jig {
 
@@ -55,6 +56,12 @@ class Store {
   // whenever any dependency does. Same width, so objects, .rodata and DWARF stay valid either way
   [[nodiscard]] auto MaskOut(std::string bytes) const -> std::string { return SwapOutHash(std::move(bytes), false); }
   [[nodiscard]] auto UnmaskOut(std::string bytes) const -> std::string { return SwapOutHash(std::move(bytes), true); }
+  // $NIX_BUILD_TOP swapped for a fixed placeholder, and back, on Windows: no sandbox fixes it at /build
+  // there, so every build has its own temp directory. In keys, manifest paths and the text a replay
+  // writes (depfile, stderr); not in objects, which -ffile-prefix-map keeps free of it. Elsewhere
+  // the identity
+  [[nodiscard]] auto MaskBuild(std::string text) const -> std::string { return SwapBuildTop(std::move(text), false); }
+  [[nodiscard]] auto UnmaskBuild(std::string text) const -> std::string { return SwapBuildTop(std::move(text), true); }
 
   // a masked store path back to this build's file via $JIG_STORE_ROOTS and $out, nullopt for a
   // root the build lacks
@@ -79,6 +86,9 @@ class Store {
   std::string dir_ = JIG_STORE_DIR;
   bool by_content_ = false;
   [[nodiscard]] auto SwapOutHash(std::string bytes, bool back) const -> std::string;
+  [[nodiscard]] auto SwapBuildTop(std::string text, bool back) const -> std::string;
+  // $NIX_BUILD_TOP spelled with / and with \\, each with its placeholder. Empty but on Windows
+  std::vector<std::pair<std::string, std::string>> build_tops_;
   std::string out_;       // our own, still mutable, output
   std::string out_hash_;  // its 32 hash characters, "" outside a build
   std::unordered_map<std::string, std::string> masked_to_real_;

@@ -218,9 +218,9 @@ auto Lookup(CacheClient& cache, const RequestKey& request_key, const Invocation&
     }
     const Store& store = Store::Get();
     result.object = store.UnmaskOut(std::move(*object));
-    result.depfile = inv.wants_depfile ? std::optional(store.UnmaskOut(std::move(*depfile))) : std::nullopt;
+    result.depfile = inv.wants_depfile ? std::optional(store.UnmaskBuild(store.UnmaskOut(std::move(*depfile)))) : std::nullopt;
   }
-  result.stderr_text = Store::Get().UnmaskOut(std::move(stderr_text).value_or(""));
+  result.stderr_text = Store::Get().UnmaskBuild(Store::Get().UnmaskOut(std::move(stderr_text).value_or("")));
   return result;
 }
 
@@ -366,7 +366,7 @@ auto CompileAndStore(CacheClient& cache, const std::string& compiler, const Requ
     const Manifest manifest = BuildManifest(cache, request_key, inputs, inv.source, absent);
     cache.Put(slot::Manifest(request_key), manifest.text);
     cache.Put(slot::ExitStatus(manifest.result_key), std::to_string(run.status));
-    cache.Put(slot::Stderr(manifest.result_key), store.MaskOut(run.stderr_text));
+    cache.Put(slot::Stderr(manifest.result_key), store.MaskBuild(store.MaskOut(run.stderr_text)));
     LogOutcome("cc", Outcome::kMissStoredFail, subject, clock);
     return run.status;
   }
@@ -380,10 +380,10 @@ auto CompileAndStore(CacheClient& cache, const std::string& compiler, const Requ
   const Manifest manifest = BuildManifest(cache, request_key, inputs, inv.source, absent);
   cache.Put(slot::Manifest(request_key), manifest.text);
   cache.Put(slot::Object(manifest.result_key), store.MaskOut(*object));
-  cache.Put(slot::Stderr(manifest.result_key), store.MaskOut(run.stderr_text));
+  cache.Put(slot::Stderr(manifest.result_key), store.MaskBuild(store.MaskOut(run.stderr_text)));
   // content mode: the depfile names this build's store paths. The next build must see its own
   if (inv.wants_depfile) {
-    cache.Put(slot::Depfile(manifest.result_key), store.MaskOut(store.MaskForReplay(*dep_text)));
+    cache.Put(slot::Depfile(manifest.result_key), store.MaskBuild(store.MaskOut(store.MaskForReplay(*dep_text))));
   }
   LogOutcome("cc", Outcome::kMissStored, subject, clock);
   return 0;
