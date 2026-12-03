@@ -260,8 +260,12 @@ def version-check [c: record]: nothing -> nothing {
   # transitive DLL dirs a PE launcher names (an ELF reaches those through the real store)
   let root = $"($env.NIX_BUILD_TOP)/relocated"
   mkdir $root
-  let dlls = ((exports-of $c.out).dllDirs | each { path split | take 4 | path join })
-  for d in ($c.roots ++ [($c.platform.launch | path dirname -n 2)] ++ $dlls | uniq) { ^ln -sf $d $root }
+  let store = ($env.NIX_STORE | str replace -a '\' '/')
+  let dlls = ((exports-of $c.out).dllDirs | each { str replace -a '\' '/' | str substring (($store | str length) + 1).. | split row / | $"($store)/($in.0)" })
+  # windows follows an absolute symlink target only with backslashes, and busybox's ln keeps slashes
+  let native = {|d| if $nu.os-info.name == windows { $d | str replace -a '/' '\' } else { $d } }
+  let links = ($c.roots ++ [($c.platform.launch | path dirname -n 2)] ++ $dlls | each {|d| {name: ($d | path basename), d: $d} } | uniq-by name)
+  for l in $links { ^ln -sf (do $native $l.d) $"($root)/($l.name)" }
   ^cp -r $c.out $root
   do $run $"($root)/($c.out | path basename)"
   rm -rf $root
