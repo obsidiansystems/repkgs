@@ -1,0 +1,12 @@
+[upstream]
+purl = "pkg:github/precice/precice"
+
+[[source]]
+key = "default"
+url = "https://github.com/precice/precice/archive/refs/tags/{tag}.tar.gz"
+hash = "sha256-/pMJd2ONEFi1Eo4RAL7viXGJf1i1b0Ccb/1y8m/ir0M="
+
+[pin]
+version = "3.4.1"
+tag = "v3.4.1"
+date = "2026-04-21"
