@@ -1,0 +1,12 @@
+[upstream]
+purl = "pkg:github/HDFGroup/hdf5"
+
+[[source]]
+key = "default"
+url = "https://github.com/HDFGroup/hdf5/releases/download/{tag}/hdf5-{version}.tar.gz"
+hash = "sha256-AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA="
+
+[pin]
+version = "1.14.6"
+tag = "hdf5_1.14.6"
+date = "2025-02-05"

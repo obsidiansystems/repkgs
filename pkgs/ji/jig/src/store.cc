@@ -18,7 +18,7 @@ namespace jig {
 
 namespace {
 // stands for $NIX_BUILD_TOP on Windows: no real path, and in no other path as a substring
-constexpr std::string_view kBuildPlaceholder = "/@jig-build-top@";
+[[maybe_unused]] constexpr std::string_view kBuildPlaceholder = "/@jig-build-top@";
 }  // namespace
 
 namespace {

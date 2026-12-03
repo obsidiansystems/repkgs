@@ -1,0 +1,21 @@
+# HDF5's C library and high-level API, for netCDF-4 (and so Delft3D FM)
+{
+  package,
+  pkgs,
+}:
+package {
+  name = "hdf5";
+  uses = [ "cmake" ];
+  cmake.defs = {
+    HDF5_BUILD_HL_LIB = true;
+    HDF5_BUILD_FORTRAN = false;
+    HDF5_BUILD_CPP_LIB = false;
+    HDF5_BUILD_JAVA = false;
+    HDF5_BUILD_EXAMPLES = false;
+    HDF5_BUILD_DOC = false;
+    BUILD_TESTING = false;
+    HDF5_ENABLE_Z_LIB_SUPPORT = true;
+    HDF5_ENABLE_SZIP_SUPPORT = false;
+  };
+  dependencies = [ pkgs.zlib ];
+}
