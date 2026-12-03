@@ -290,6 +290,15 @@ Found:
 
 ## Known open
 
+- Since 48b5008 (jig masks `$NIX_BUILD_TOP` on Windows), cmake-bootstrap on the box got a
+  cached object from another build: its cmake looks for its modules in
+  `C:/Users/jcericson/AppData/Local/Temp/nix-build-2868-.../source`, so every cmake package
+  fails. Its bootstrap compiles the source dir in through a `-D`, which the mask makes equal
+  in the key but not in the object. Linux builds always run in `/build`, so the two agree
+  there. Noticed by Amaan, not fixed.
+- git (Amaan): after jig as `cc`, `AR=llvm-ar` (pushed) and a `strings`-free relocatability
+  report, git builds and installs on the box, then `finish.nu` says files name the install
+  prefix. Which files is next, once cmake-bootstrap builds again.
 - Fixed (Nix 3fc9d5efbd). An error thrown while evaluating (`BadFilename`) crashed Nix on
   Windows ("Nix crashed. This is a bug"). `OsFilename`'s check from a portable name is
   `noexcept`, an assertion, and the source accessor applied it to the evaluator's paths,
