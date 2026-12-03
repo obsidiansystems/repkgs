@@ -307,7 +307,7 @@ let
     cp -a ${llvmWindows}/lib/clang $out/lib/
     chmod -R u+w $out
     cp ${busyboxWindows}/bin/busybox.exe ${makeWindows}/bin/make.exe $out/bin/
-    for a in sh awk sed grep egrep fgrep cat cp mv rm mkdir rmdir ls ln chmod test '[' expr tr \
+    for a in sh bash awk sed grep egrep fgrep cat cp mv rm mkdir rmdir ls ln chmod test '[' expr tr \
       sort uniq head tail cut wc basename dirname env printf echo touch find xargs install uname \
       cmp diff tee sleep true false date od mktemp pwd realpath readlink which patch gzip xz; do
       ln -s busybox.exe "$out/bin/$a.exe"
