@@ -85,7 +85,7 @@ export def to-store [prefix: string, dest: string, inv: table]: nothing -> nothi
   let hits = (^grep -rlF $prefix $prefix | complete | get stdout | lines)
   if ($hits | is-not-empty) {
     let detail = ($hits | first 10 | each {|f|
-      let found = (^strings -n ($prefix | str length) $f | lines | where { $in | str contains $prefix } | uniq | first 3
+      let found = (open --raw $f | decode iso-8859-1 | split row -r '[^\x20-\x7e]+' | where { $in | str contains $prefix } | uniq | first 3
         | each { str replace -a $prefix '$out' | str substring 0..120 })
       $"  ($f | path relative-to $prefix): ($found | str join ', ')"
     })
