@@ -71,6 +71,12 @@ Done:
   busybox-w32), applied by `<out>\bin\wfvm-activate.cmd`. `wfvm/demo-insitu.nix`, one
   harmless layer, builds and applies on the box. And repkgs is mandatory on the fork:
   entry points take `repkgs`, the flake's input is repkgs, nixpkgs is gone.
+- Milestone 7, dogfooding in situ on the box: `wfvm/machines/ec2-shared.nix` is the box's
+  configuration, applied on it, from inside it. So far, the harmless parts: its `nix.conf`
+  (new `nix-conf` layer) and its user PATH entry for `.local\bin` (new `user-path` layer,
+  idempotent; checked to add a missing directory once and change nothing on a re-apply).
+  `win-exec` now runs its command from a .cmd file and fails with it, as quoting through
+  `cmd /c` mangled commands and errors went unnoticed.
 
 Now:
 
