@@ -1,0 +1,13 @@
+busybox-w32, a native Windows sh, runs Windows binaries itself and says so in `uname -o`.
+
+--- a/run.sh.in
++++ b/run.sh.in
+@@ -31,7 +31,7 @@
+ case "@host@" in
+ *-mingw*)
+     case "$(uname -o)" in
+-    Cygwin|Msys)
++    Cygwin|Msys|MS/Windows)
+         # Windows binary on Windows host
+         exec "$@"
+         ;;

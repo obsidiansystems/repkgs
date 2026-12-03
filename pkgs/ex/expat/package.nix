@@ -4,6 +4,7 @@
 }:
 package {
   name = "expat";
+  patches = [ ./run-busybox-w32.patch ];
   uses = [ "cmake" ];
   cmake.tool = buildPkgs.cmake-bootstrap; # cmake links this
   cmake.defs = {
