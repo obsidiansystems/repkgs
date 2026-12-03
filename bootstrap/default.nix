@@ -415,6 +415,8 @@ in
     source
     ;
   inherit (stage1) llvm;
+  # the build machine's jig, for what runs it outside a package build (nix/fetch.nix)
+  jig = if windows then (toolchain.${buildPlatform.name} { }).jig else stage0.jig;
   # the linux toolchains by cpu (README)
   stage2 = builtins.listToAttrs (
     map (p: {

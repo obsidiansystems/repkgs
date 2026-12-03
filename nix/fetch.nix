@@ -16,6 +16,7 @@
   sevenzip ? null,
 }:
 let
+  windows = builtins.match ".*-windows" system != null;
   producers = builtins.path {
     path = ../builder;
     name = "producers";
@@ -37,7 +38,7 @@ let
           inherit jig;
           builder = "${nu}/bin/nu";
           args = [ "${producers}/${script}" ];
-          PATH = "${jig}/bin:${nu}/bin";
+          PATH = "${jig}/bin${if windows then ";" else ":"}${nu}/bin";
           requiredSystemFeatures = [ "builder-rpc-v0" ];
           preferLocalBuild = true;
           __contentAddressed = true;

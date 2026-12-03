@@ -139,7 +139,7 @@ let
   };
 
   fetch = import ./fetch.nix {
-    inherit (bootstrap.stage0) jig;
+    inherit (bootstrap) jig;
     sevenzip = buildPkgs."7zip";
     nu = bootstrap.seed;
     inherit system;
