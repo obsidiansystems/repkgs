@@ -37,7 +37,7 @@ Store::Store() : by_content_(Env("JIG_STORE_IDENTITY", "path") == "content"), ou
   std::vector<std::string> roots = Split(Env("JIG_STORE_ROOTS"), ' ');
   roots.push_back(out_);
   for (std::string& root : roots) {
-    root.resize(std::min(root.size(), root.find('/', dir_.size() + 1)));  // <store>/<hash-name>[/…]
+    root.resize(std::min(root.size(), root.find_first_of(kSeparators, dir_.size() + 1)));  // <store>/<hash-name>[/…]
     if (std::string masked = MaskHashes(root); masked != root) {
       masked_to_real_.emplace(std::move(masked), std::move(root));
     }
@@ -45,7 +45,8 @@ Store::Store() : by_content_(Env("JIG_STORE_IDENTITY", "path") == "content"), ou
 }
 
 auto Store::IsStorePath(std::string_view path) const -> bool {
-  return path.size() > dir_.size() && path.starts_with(dir_) && path.at(dir_.size()) == '/';
+  return path.size() > dir_.size() && path.starts_with(dir_) &&
+         std::string_view(kSeparators).contains(path.at(dir_.size()));
 }
 
 namespace {

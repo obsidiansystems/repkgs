@@ -23,6 +23,12 @@
 namespace jig {
 
 constexpr size_t kStoreHashLength = 32;  // base-32 characters before the '-' in a store path name
+// a Windows path may use either, as `C:\nix\store\…` or `C:/nix/store/…`
+#ifdef _WIN32
+constexpr const char* kSeparators = "/\\";
+#else
+constexpr const char* kSeparators = "/";
+#endif
 
 class Store {
  public:
@@ -30,7 +36,7 @@ class Store {
 
   [[nodiscard]] auto dir() const -> const std::string& { return dir_; }
   // Nix's state dir next to the store (/nix/store -> /nix/var/nix): where root-owned sockets live
-  [[nodiscard]] auto StateDir() const -> std::string { return dir_.substr(0, dir_.rfind('/')) + "/var/nix"; }
+  [[nodiscard]] auto StateDir() const -> std::string { return dir_.substr(0, dir_.find_last_of(kSeparators)) + "/var/nix"; }
   [[nodiscard]] auto identity_by_content() const -> bool { return by_content_; }
 
   [[nodiscard]] auto IsStorePath(std::string_view path) const -> bool;
