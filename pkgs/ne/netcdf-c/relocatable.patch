@@ -1,0 +1,24 @@
+--- a/CMakeLists.txt
++++ b/CMakeLists.txt
+@@ -667,9 +667,7 @@
+ if (DEFINED NETCDF_WITH_PLUGIN_DIR) # Table row 3
+     set(DEFAULT_PLUGIN_INSTALL_DIR "${NETCDF_WITH_PLUGIN_DIR}")
+     set(DEFAULT_PLUGIN_SEARCH_PATH "${NETCDF_WITH_PLUGIN_DIR}${PLATFORMSEP}${PLATFORMDEFAULT}")
+-elseif (DEFINED CMAKE_INSTALL_PREFIX) # Table row 2
+-    set(DEFAULT_PLUGIN_INSTALL_DIR "${CMAKE_INSTALL_PREFIX}/hdf5/lib/plugin")
+-    set(DEFAULT_PLUGIN_SEARCH_PATH "${DEFAULT_PLUGIN_INSTALL_DIR}${PLATFORMSEP}${PLATFORMDEFAULT}")
++elseif (FALSE) # Table row 2: no install prefix compiled in, which must stay relocatable
+ else() # Table row 1
+     unset(DEFAULT_PLUGIN_INSTALL_DIR)
+     set(DEFAULT_PLUGIN_SEARCH_PATH "${PLATFORMDEFAULT}")
+--- a/libnetcdf.settings.in
++++ b/libnetcdf.settings.in
+@@ -8,7 +8,7 @@
+ Configured On:		@CONFIG_DATE@
+ Host System:		@host_cpu@-@host_vendor@-@host_os@
+ Build Directory: 	@abs_top_builddir@
+-Install Prefix:         @prefix@
++Install Prefix:         (relocatable)
+ 
+ # Compiling Options
+ -----------------

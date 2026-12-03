@@ -1,0 +1,12 @@
+[upstream]
+purl = "pkg:github/Unidata/netcdf-c"
+
+[[source]]
+key = "default"
+url = "https://github.com/Unidata/netcdf-c/archive/refs/tags/{tag}.tar.gz"
+hash = "sha256-MxLMudrVWuiYYAkTjX7O/+ZDae9K5Fpbus1J2PmVzJ8="
+
+[pin]
+version = "4.9.3"
+tag = "v4.9.3"
+date = "2025-02-07"
