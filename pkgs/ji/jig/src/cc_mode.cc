@@ -398,8 +398,7 @@ void LogUncached(Outcome outcome, std::span<const std::string> user_args) {
   if (outcome == Outcome::kPlainQuery) {
     return;  // nothing to teach the cache about `cc -v`
   }
-  std::ofstream out(path, std::ios::app);
-  out << OutcomeName(outcome) << '\t' << Join(user_args, " ") << '\n';
+  AppendLine(path, std::format("{}\t{}\n", OutcomeName(outcome), Join(user_args, " ")));
 }
 
 }  // namespace

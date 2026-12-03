@@ -226,6 +226,27 @@ auto WriteFile(const fs::path& path, std::string_view data) -> bool {
   return !error;
 }
 
+void AppendLine(const std::string& path, std::string_view line) {
+#ifdef _WIN32
+  // FILE_APPEND_DATA alone makes each WriteFile an atomic append, as O_APPEND; the C runtime's
+  // append mode seeks and then writes, so parallel writers overwrite each other
+  const HANDLE file = ::CreateFileA(path.c_str(), FILE_APPEND_DATA, FILE_SHARE_READ | FILE_SHARE_WRITE | FILE_SHARE_DELETE,
+                                    nullptr, OPEN_ALWAYS, FILE_ATTRIBUTE_NORMAL, nullptr);
+  if (file == INVALID_HANDLE_VALUE) {
+    return;
+  }
+  DWORD written = 0;
+  ::WriteFile(file, line.data(), static_cast<DWORD>(line.size()), &written, nullptr);
+  ::CloseHandle(file);
+#else
+  // NOLINTNEXTLINE(cppcoreguidelines-pro-type-vararg): open(2) is variadic in POSIX
+  const UniqueFd file(::open(path.c_str(), O_WRONLY | O_APPEND | O_CREAT | O_CLOEXEC, 0644));
+  if (file.valid()) {
+    [[maybe_unused]] const ssize_t written = ::write(file.get(), line.data(), line.size());
+  }
+#endif
+}
+
 auto Env(const char* name, std::string_view fallback) -> std::string {
   const char* value = std::getenv(name);  // NOLINT(concurrency-mt-unsafe): single-threaded
   return value != nullptr ? std::string(value) : std::string(fallback);
@@ -524,8 +545,7 @@ void LogOutcome(std::string_view tool, Outcome outcome, std::string_view subject
   if (path.empty()) {
     return;
   }
-  std::ofstream out(path, std::ios::app);
-  out << std::format("{}\t{}\t{}\t{:.0f}\n", tool, OutcomeName(outcome), subject, clock.ElapsedMs());
+  AppendLine(path, std::format("{}\t{}\t{}\t{:.0f}\n", tool, OutcomeName(outcome), subject, clock.ElapsedMs()));
 }
 
 }  // namespace jig
