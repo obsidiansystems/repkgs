@@ -120,6 +120,14 @@ Now:
   ninja, on the box). Building on that, towards git.
 - repkgs: git built natively on Windows (`nix-build -A git` on the box), for installing
   into a profile with `nix-env` instead of winget's git, which can then be uninstalled.
+  Now installed in `jcericson`'s profile: `~\.nix-profile\bin\git.exe` (2.55.0) clones
+  GitHub over HTTPS. That took Nix fixes (bd5b7a97f2): absolute symlinks lacked the `\??\`
+  NT prefix, so no profile link resolved, and `profile` was a file symlink to a directory.
+  `nix-env -iA` of a floating CA package still fails (the profile gets the placeholder path;
+  install the realised store path instead), and `nix-env -q` fails with "cannot have a parent
+  path". Before uninstalling winget's git: Claude Code on Windows runs through Git for
+  Windows' `bash.exe`, which ours does not ship, and the Linux side's `windows` remote uses
+  `C:/Program Files/Git/cmd/git.exe` for receive-pack.
   First a rebuilt and re-published Windows seed (`seed-4-windows-provisional-2`), without
   busybox-w32's `make` and `pdpmake` applets, so native builds work from the branch.
   Published (`seed-4-windows-provisional-2`) and pinned. Fixed on
@@ -138,9 +146,13 @@ Now:
   only with the user in the loop. Software itself (e.g. git instead of winget's) belongs in
   a Nix profile (`nix-env`), once repkgs builds it for Windows.
 
-Next:
+Next, in order:
 
-- Impressive packages, built natively on Windows: Chromium (gn, ninja, its own clang and
+- Milestone 8: Delft3D FM's computational core (D-Flow FM and its kernels from Deltares'
+  open-source Delft3D, Fortran and C/C++ with cmake), packaged in repkgs for both Linux and
+  Windows. The graphical D-HYDRO suite on top is closed source and Windows-only, out of
+  scope. John is starting on this.
+- Milestone 9, larger packages built natively on Windows: Chromium (gn, ninja, its own clang and
   Windows SDK expectations, Python for the build; a big test of jig's cache and of Windows
   Nix at scale), and an open-source game with real graphics: OpenTTD first (cmake, few
   dependencies), then SuperTuxKart (SDL2, OpenAL, more libraries). Free to work-steal.
