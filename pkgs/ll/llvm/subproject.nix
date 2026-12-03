@@ -6,11 +6,17 @@
   buildPkgs,
   llvm,
   buildLlvm,
+  platform,
+  on,
 }:
+let
+  windows = platform.os == "windows";
+in
 root: tree:
 variant llvm [
   {
-    patches.set = [ ];
+    # LLVM is built without Python on Windows, where there is none
+    patches.set = on windows [ ./python-optional.patch ];
     cmake.root.set = root;
     cmake.defs.set = {
       LLVM_DIR = "${llvm}/lib/cmake/llvm";
@@ -27,10 +33,7 @@ variant llvm [
       pkgs.zlib
       pkgs.zstd
     ];
-    buildDependencies.set = [
-      buildPkgs.cpython
-      buildLlvm
-    ];
+    buildDependencies.set = on (!windows) [ buildPkgs.cpython ] ++ [ buildLlvm ];
     phases.after.set = { };
     phases.remove.set = [ "cmake.test" ];
   }

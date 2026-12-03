@@ -21,6 +21,8 @@ import ../../ll/llvm/subproject.nix
       buildPkgs
       llvm
       buildLlvm
+      platform
+      on
       ;
   }
   "clang"

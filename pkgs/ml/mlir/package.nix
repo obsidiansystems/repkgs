@@ -3,10 +3,18 @@
   variant,
   pkgs,
   buildPkgs,
+  platform,
+  on,
 }:
 import ../../ll/llvm/subproject.nix
   {
-    inherit variant pkgs buildPkgs;
+    inherit
+      variant
+      pkgs
+      buildPkgs
+      platform
+      on
+      ;
     inherit (pkgs) llvm;
     buildLlvm = buildPkgs.llvm;
   }

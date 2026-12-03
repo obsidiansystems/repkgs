@@ -1,0 +1,198 @@
+From 1b1a26667b08ba2c287a3f52e847c93403628bdc Mon Sep 17 00:00:00 2001
+From: John Ericson <John.Ericson@Obsidian.Systems>
+Date: Thu, 3 Dec 2026 09:48:34 -0500
+Subject: [PATCH] [CMake] Build without Python when tests and docs are off
+
+Python is only needed for tests, docs and a few optional tools, so
+`find_package(Python3)` is now `REQUIRED` only when those are enabled (in
+llvm, clang, flang and runtimes).
+
+The steps that always ran Python now use CMake instead:
+
+- the `.def` file for `add_llvm_symbol_exports` on Windows is written with
+  `cmake -E echo` and `cmake -E cat`
+- clang's `HTMLLogger.inc` (`bundle_resources.py`) and libclang's export list
+  (`linker-script-to-export-list.py`) are generated at configure time
+
+Assisted-by: Claude Code (claude-opus-5-5)
+---
+ clang/CMakeLists.txt                          |  5 +++-
+ .../lib/Analysis/FlowSensitive/CMakeLists.txt | 25 ++++++++++++-------
+ clang/tools/libclang/CMakeLists.txt           | 18 ++++++++-----
+ flang/CMakeLists.txt                          |  5 +++-
+ llvm/CMakeLists.txt                           |  6 ++++-
+ llvm/cmake/config-ix.cmake                    |  4 +++
+ llvm/cmake/modules/AddLLVM.cmake              |  4 +--
+ runtimes/CMakeLists.txt                       |  7 ++++--
+ 8 files changed, 52 insertions(+), 22 deletions(-)
+
+diff --git a/clang/CMakeLists.txt b/clang/CMakeLists.txt
+index 89f584c5dcea..c2f4e430b667 100644
+--- a/clang/CMakeLists.txt
++++ b/clang/CMakeLists.txt
+@@ -109,7 +109,10 @@ if(CLANG_BUILT_STANDALONE)
+   set( CMAKE_LIBRARY_OUTPUT_DIRECTORY ${CMAKE_BINARY_DIR}/lib${LLVM_LIBDIR_SUFFIX} )
+   set( CMAKE_ARCHIVE_OUTPUT_DIRECTORY ${CMAKE_BINARY_DIR}/lib${LLVM_LIBDIR_SUFFIX} )
+ 
+-  find_package(Python3 ${LLVM_MINIMUM_PYTHON_VERSION} REQUIRED
++  if(CLANG_INCLUDE_TESTS OR LLVM_INCLUDE_TESTS)
++    set(CLANG_PYTHON_REQUIRED REQUIRED)
++  endif()
++  find_package(Python3 ${LLVM_MINIMUM_PYTHON_VERSION} ${CLANG_PYTHON_REQUIRED}
+     COMPONENTS Interpreter)
+ 
+   if(LLVM_INCLUDE_TESTS)
+diff --git a/clang/lib/Analysis/FlowSensitive/CMakeLists.txt b/clang/lib/Analysis/FlowSensitive/CMakeLists.txt
+index 97e09c9bce95..be3ef0fd2306 100644
+--- a/clang/lib/Analysis/FlowSensitive/CMakeLists.txt
++++ b/clang/lib/Analysis/FlowSensitive/CMakeLists.txt
+@@ -30,13 +30,20 @@ add_clang_library(clangAnalysisFlowSensitive
+ 
+ add_subdirectory(Models)
+ 
+-add_custom_command(OUTPUT HTMLLogger.inc
+-  COMMAND "${Python3_EXECUTABLE}" ${CLANG_SOURCE_DIR}/utils/bundle_resources.py
+-  ${CMAKE_CURRENT_BINARY_DIR}/HTMLLogger.inc
+-  HTMLLogger.html HTMLLogger.css HTMLLogger.js
+-  WORKING_DIRECTORY ${CMAKE_CURRENT_SOURCE_DIR}
+-  COMMENT "Bundling HTMLLogger resources"
+-  DEPENDS ${CLANG_SOURCE_DIR}/utils/bundle_resources.py HTMLLogger.html HTMLLogger.css HTMLLogger.js
+-  VERBATIM)
+-add_custom_target(clangAnalysisFlowSensitiveResources DEPENDS HTMLLogger.inc)
++# What utils/bundle_resources.py does, at configure time so that no Python is
++# needed: each file becomes a string constant, one raw string literal per line.
++set(bundled "")
++foreach(resource HTMLLogger.html HTMLLogger.css HTMLLogger.js)
++  set(resource_path ${CMAKE_CURRENT_SOURCE_DIR}/${resource})
++  set_property(DIRECTORY APPEND PROPERTY CMAKE_CONFIGURE_DEPENDS ${resource_path})
++  file(READ ${resource_path} content)
++  string(REPLACE "." "_" varname "${resource}")
++  string(REPLACE "\n" ")x\" \"\\n\"\n  R\"x(" content "${content}")
++  string(APPEND bundled
++    "const char ${varname}[] = \n  R\"x(${content})x\" \"\\n\"\n  ;\n")
++endforeach()
++file(WRITE ${CMAKE_CURRENT_BINARY_DIR}/HTMLLogger.inc.tmp "${bundled}")
++configure_file(${CMAKE_CURRENT_BINARY_DIR}/HTMLLogger.inc.tmp
++  ${CMAKE_CURRENT_BINARY_DIR}/HTMLLogger.inc COPYONLY)
++add_custom_target(clangAnalysisFlowSensitiveResources)
+ set_target_properties(clangAnalysisFlowSensitiveResources PROPERTIES FOLDER "Clang/Misc")
+diff --git a/clang/tools/libclang/CMakeLists.txt b/clang/tools/libclang/CMakeLists.txt
+index 38f577499dd2..5d91e2578a13 100644
+--- a/clang/tools/libclang/CMakeLists.txt
++++ b/clang/tools/libclang/CMakeLists.txt
+@@ -101,12 +101,18 @@ if (UNIX AND NOT APPLE AND NOT "${CMAKE_SYSTEM_NAME}" MATCHES "AIX" AND NOT CYGW
+ endif()
+ 
+ if (LLVM_EXPORTED_SYMBOL_FILE)
+-  add_custom_command(OUTPUT ${LLVM_EXPORTED_SYMBOL_FILE}
+-                     COMMAND "${Python3_EXECUTABLE}"
+-                       ARGS ${CMAKE_CURRENT_SOURCE_DIR}/linker-script-to-export-list.py
+-                            ${LIBCLANG_VERSION_SCRIPT_FILE}
+-                            ${LLVM_EXPORTED_SYMBOL_FILE}
+-                     DEPENDS ${LIBCLANG_VERSION_SCRIPT_FILE})
++  # What linker-script-to-export-list.py does, at configure time so that no
++  # Python is needed: the clang_* names of the version script, one per line.
++  set_property(DIRECTORY APPEND PROPERTY
++    CMAKE_CONFIGURE_DEPENDS ${LIBCLANG_VERSION_SCRIPT_FILE})
++  file(READ ${LIBCLANG_VERSION_SCRIPT_FILE} version_script)
++  string(REGEX MATCHALL "\n[ \t]+clang_[^;\n]+" exported_symbols
++    "${version_script}")
++  list(TRANSFORM exported_symbols STRIP)
++  list(JOIN exported_symbols "\n" exported_symbols)
++  file(WRITE ${LLVM_EXPORTED_SYMBOL_FILE}.tmp "${exported_symbols}\n")
++  configure_file(${LLVM_EXPORTED_SYMBOL_FILE}.tmp ${LLVM_EXPORTED_SYMBOL_FILE}
++    COPYONLY)
+ endif()
+ 
+ if(LLVM_ENABLE_PIC OR ((WIN32 OR CYGWIN) AND NOT LIBCLANG_BUILD_STATIC))
+diff --git a/flang/CMakeLists.txt b/flang/CMakeLists.txt
+index 0c5a690f8712..d45261912216 100644
+--- a/flang/CMakeLists.txt
++++ b/flang/CMakeLists.txt
+@@ -34,7 +34,10 @@ set(FLANG_SOURCE_DIR ${CMAKE_CURRENT_SOURCE_DIR})
+ 
+ # Python is needed for symbol extracting tool
+ set(LLVM_MINIMUM_PYTHON_VERSION 3.8)
+-find_package(Python3 ${LLVM_MINIMUM_PYTHON_VERSION} REQUIRED
++if(FLANG_INCLUDE_TESTS OR LLVM_INCLUDE_TESTS)
++  set(FLANG_PYTHON_REQUIRED REQUIRED)
++endif()
++find_package(Python3 ${LLVM_MINIMUM_PYTHON_VERSION} ${FLANG_PYTHON_REQUIRED}
+     COMPONENTS Interpreter)
+ 
+ if (CMAKE_SOURCE_DIR STREQUAL CMAKE_BINARY_DIR AND NOT MSVC_IDE)
+diff --git a/llvm/CMakeLists.txt b/llvm/CMakeLists.txt
+index 9340cd6c4501..2d8f3728d19f 100644
+--- a/llvm/CMakeLists.txt
++++ b/llvm/CMakeLists.txt
+@@ -1093,7 +1093,11 @@ endif()
+ 
+ # Find python before including config-ix, since it needs to be able to search
+ # for python modules.
+-find_package(Python3 ${LLVM_MINIMUM_PYTHON_VERSION} REQUIRED
++# Building LLVM itself needs no Python, only its tests and docs do.
++if(LLVM_INCLUDE_TESTS OR LLVM_ENABLE_SPHINX)
++  set(LLVM_PYTHON_REQUIRED REQUIRED)
++endif()
++find_package(Python3 ${LLVM_MINIMUM_PYTHON_VERSION} ${LLVM_PYTHON_REQUIRED}
+     COMPONENTS Interpreter)
+ 
+ # All options referred to from HandleLLVMOptions have to be specified
+diff --git a/llvm/cmake/config-ix.cmake b/llvm/cmake/config-ix.cmake
+index aca87f154254..db24a96dde5d 100644
+--- a/llvm/cmake/config-ix.cmake
++++ b/llvm/cmake/config-ix.cmake
+@@ -742,6 +742,10 @@ function(find_python_module module)
+   if (DEFINED ${FOUND_VAR})
+     return()
+   endif()
++  if (NOT Python3_EXECUTABLE)
++    set(${FOUND_VAR} 0 PARENT_SCOPE)
++    return()
++  endif()
+ 
+   execute_process(COMMAND "${Python3_EXECUTABLE}" "-c" "import ${module}"
+     RESULT_VARIABLE status
+diff --git a/llvm/cmake/modules/AddLLVM.cmake b/llvm/cmake/modules/AddLLVM.cmake
+index a267166eb6c2..ca9e2ce93e84 100644
+--- a/llvm/cmake/modules/AddLLVM.cmake
++++ b/llvm/cmake/modules/AddLLVM.cmake
+@@ -191,8 +191,8 @@ function(add_llvm_symbol_exports target_name export_file)
+     set(native_export_file "${target_name}.def")
+ 
+     add_custom_command(OUTPUT ${native_export_file}
+-      COMMAND "${Python3_EXECUTABLE}" -c "import sys;print(''.join(['EXPORTS\\n']+sys.stdin.readlines(),))"
+-        < ${export_file} > ${native_export_file}
++      COMMAND ${CMAKE_COMMAND} -E echo EXPORTS > ${native_export_file}
++      COMMAND ${CMAKE_COMMAND} -E cat ${export_file} >> ${native_export_file}
+       DEPENDS ${export_file}
+       VERBATIM
+       COMMENT "Creating export file for ${target_name}")
+diff --git a/runtimes/CMakeLists.txt b/runtimes/CMakeLists.txt
+index 61cf25af2287..09283256a00f 100644
+--- a/runtimes/CMakeLists.txt
++++ b/runtimes/CMakeLists.txt
+@@ -229,7 +229,10 @@ include(HandleLLVMOptions)
+ # Loot at the PATH first to avoid a version mismatch between the command-line
+ # python and the CMake-found version
+ set(Python3_FIND_REGISTRY LAST)
+-find_package(Python3 REQUIRED COMPONENTS Interpreter)
++if(LLVM_INCLUDE_TESTS)
++  set(RUNTIMES_PYTHON_REQUIRED REQUIRED)
++endif()
++find_package(Python3 ${RUNTIMES_PYTHON_REQUIRED} COMPONENTS Interpreter)
+ 
+ # Host triple is used by tests to check if they are running natively.
+ include(GetHostTriple)
+@@ -477,7 +480,7 @@ endif()
+ 
+ # If the user requested 'compile_commands.json' we merge the generated JSON from
+ # the created directories.
+-if(CMAKE_EXPORT_COMPILE_COMMANDS AND NOT ("${LLVM_BINARY_DIR}" STREQUAL "${CMAKE_BINARY_DIR}"))
++if(CMAKE_EXPORT_COMPILE_COMMANDS AND Python3_EXECUTABLE AND NOT ("${LLVM_BINARY_DIR}" STREQUAL "${CMAKE_BINARY_DIR}"))
+   # Make a dependency so that we don't error if the file gets deleted somehow.
+   add_custom_command(OUTPUT ${CMAKE_BINARY_DIR}/compile_commands.json
+                      COMMAND ${CMAKE_COMMAND} -E touch ${CMAKE_BINARY_DIR}/compile_commands.json)
+-- 
+2.54.0
+

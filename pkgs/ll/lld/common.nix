@@ -4,6 +4,8 @@ v:
   variant,
   pkgs,
   buildPkgs,
+  platform,
+  on,
 }:
 let
   llvm = pkgs.${"llvm" + v};
@@ -17,6 +19,8 @@ import ../llvm/subproject.nix
       buildPkgs
       llvm
       buildLlvm
+      platform
+      on
       ;
   }
   "lld"

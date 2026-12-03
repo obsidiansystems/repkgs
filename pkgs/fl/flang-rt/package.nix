@@ -20,14 +20,15 @@ let
 in
 import ../../ll/llvm/subproject.nix
   {
-    inherit variant pkgs buildPkgs;
+    inherit variant pkgs buildPkgs platform;
+    inherit (lib) on;
     inherit (pkgs) llvm;
     buildLlvm = buildPkgs.llvm;
   }
   "runtimes"
   {
     name.set = "flang-rt";
-    patches.set = lib.on (platform.os == "windows") [ ./mingw.patch ];
+    patches.append = lib.on (platform.os == "windows") [ ./mingw.patch ];
     cmake.defs.merge = {
       LLVM_ENABLE_RUNTIMES = "flang-rt";
       LLVM_DEFAULT_TARGET_TRIPLE = platform.clangTarget;

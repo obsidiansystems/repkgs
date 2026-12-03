@@ -18,7 +18,9 @@ package {
   patches = [
     ./upstream-x86-vastart-stack-probe.patch
     ./jig-absent-log.patch
-  ];
+  ]
+  # LLVM is built without Python on Windows, where there is none
+  ++ on (platform.os == "windows") [ ./python-optional.patch ];
   cmake.defs =
     import ./defs.nix
     # the nested NATIVE configure (tblgen, host/llvm-config): build cc, static so no build-machine
@@ -51,7 +53,7 @@ package {
     pkgs.zlib
     pkgs.zstd
   ];
-  buildDependencies = [ buildPkgs.cpython ];
+  buildDependencies = on (platform.os != "windows") [ buildPkgs.cpython ];
   tests.run = false; # LLVM_INCLUDE_TESTS off: hours
   bin = [ "llvm-config" ];
 }
