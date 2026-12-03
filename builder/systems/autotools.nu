@@ -52,7 +52,7 @@ def backports [src: string]: nothing -> nothing {
 # gets ../ prepended per subdirectory by configure. So INSTALL is a copy in the build directory,
 # and unrecord-install-tool rewrites that path to plain `install` in the output afterwards. The
 # copy is the seed's static binary (next to this nu), which runs from anywhere
-def install-tool []: nothing -> string { $"((ctx).build)/install" }
+def install-tool []: nothing -> string { $"((ctx).build)/install(if $nu.os-info.name == windows { '.exe' } else { '' })" }
 
 def unrecord-install-tool [out: string]: nothing -> nothing {
   # grep, not glob+open: one process over the tree instead of nu reading every file
@@ -72,7 +72,7 @@ export def --env configure []: nothing -> nothing {
   let key = (build-cache key autoconf [$script] [...$host_flags ...$o.flags])
   note config.cache (if (build-cache restore $key $cache) { "restored" } else { "cold" })
   backports $c.src
-  cp ($nu.current-exe | path dirname | path join install) (install-tool)
+  cp ($nu.current-exe | path dirname | path join (install-tool | path basename)) (install-tool)
   with-env {PKGS_PREFIX: $c.out, PKGS_CONFIG_CACHE: $cache, INSTALL: $"(install-tool) -c"} {
     (x $env.CONFIG_SHELL $script --disable-nls --disable-dependency-tracking --disable-static --enable-shared
       ...$host_flags ...$o.flags)
