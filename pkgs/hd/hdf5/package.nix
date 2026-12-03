@@ -2,6 +2,8 @@
 {
   package,
   pkgs,
+  platform,
+  on,
 }:
 package {
   name = "hdf5";
@@ -18,6 +20,8 @@ package {
     BUILD_TESTING = false;
     HDF5_ENABLE_Z_LIB_SUPPORT = true;
     HDF5_ENABLE_SZIP_SUPPORT = false;
-  };
+  }
+  # mingw's float.h has no FLT16_MAX, though clang has _Float16
+  // on (platform.os == "windows") { HDF5_ENABLE_NONSTANDARD_FEATURE_FLOAT16 = false; };
   dependencies = [ pkgs.zlib ];
 }
