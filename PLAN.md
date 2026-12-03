@@ -90,6 +90,9 @@ Done:
 
 Now:
 
+- Milestone 5, taken over from Amaan while he is not working on it (his section has where
+  it stands: a native mingw-w64 `cc` and the package set building zlib, with cmake and
+  ninja, on the box). Building on that, towards git.
 - repkgs: git built natively on Windows (`nix-build -A git` on the box), for installing
   into a profile with `nix-env` instead of winget's git, which can then be uninstalled.
   First a rebuilt and re-published Windows seed (`seed-4-windows-provisional-2`), without
