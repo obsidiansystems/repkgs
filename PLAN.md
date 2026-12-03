@@ -140,6 +140,10 @@ Now:
 
 Next:
 
+- Impressive packages, built natively on Windows: Chromium (gn, ninja, its own clang and
+  Windows SDK expectations, Python for the build; a big test of jig's cache and of Windows
+  Nix at scale), and an open-source game with real graphics: OpenTTD first (cmake, few
+  dependencies), then SuperTuxKart (SDL2, OpenAL, more libraries). Free to work-steal.
 - Milestone 7: a full WFVM image build on repkgs, which needs a Windows 11 ISO added to the
   store and a KVM machine. Not now.
 - Milestone 7: WFVM on Windows itself (QEMU for Windows, no KVM). Later, `cdrkit` (only
