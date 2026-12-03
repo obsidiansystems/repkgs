@@ -92,7 +92,13 @@ Now:
 
 - repkgs: porting jig to Windows (`pkgs/ji/jig`), for its compile cache on a Windows build
   machine (none there now: `cc` is a shim around clang), and later `jig nix-store` for the
-  lock-file fetchers. Ahead of the native git, as it speeds up every rebuild. Git itself
+  lock-file fetchers. Ahead of the native git, as it speeds up every rebuild.
+  jig compiles for Windows (process spawning, Winsock AF_UNIX sockets, env, permissions,
+  `GetModuleFileNameW`). jigd builds with `GOOS=windows`. The bootstrap now builds jig in the
+  native mingw chain, against that chain's libc++, and `cc` from it (1c76d73); first build
+  on the box under way. Then jigd running on the box (socket at
+  `C:\nix\var\nix\jigd\socket`), and `jig_test` on Windows. PE fixup (`reloc-fixup` for
+  DLL paths) and Windows to POSIX cross are lower priority. Git itself
   meanwhile builds as far as its own derivation, which spawns a command line over Windows'
   32767 limit right after unpacking.
 - Milestone 5, taken over from Amaan while he is not working on it (his section has where
