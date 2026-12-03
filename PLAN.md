@@ -160,8 +160,14 @@ Next, in order:
   netCDF-C/Fortran, expat, TIFF, PROJ, GDAL, PETSc, triangle, Boost, preCICE and GTest. MPI and
   PETSc are behind `HAVE_MPI`/`HAVE_PETSC` in the Fortran, so the plan is a serial build: patch
   out MPI, PETSc, preCICE, GTest and the FBC component (prebuilt `xsd`). Linux first, deps
-  bottom-up: hdf5 (added), netcdf-c, netcdf-fortran, proj, gdal, triangle (Deltares' fork);
-  then Windows.
+  bottom-up. Building on Linux: hdf5, netcdf-c, netcdf-fortran (LLVM flang), proj. On
+  Windows (natively on the box): hdf5, netcdf-c. gdal (minimal, internal json-c/libgeotiff)
+  is building. triangle needs no package: the `build-with-repkgs` branch builds the copy
+  vendored in Delft3D. Then the Delft3D package itself; netcdf-fortran on Windows needs
+  flang built natively there.
+- Nix built by repkgs on Windows (`nix` takes `windows-slop-fixes` there) evaluates as far as
+  openssl, whose build needs perl, which is POSIX-only in repkgs. Next for it: perl natively
+  on Windows (upstream has a MinGW makefile).
 - Milestone 9, larger packages built natively on Windows: Chromium (gn, ninja, its own clang and
   Windows SDK expectations, Python for the build; a big test of jig's cache and of Windows
   Nix at scale), and an open-source game with real graphics: OpenTTD first (cmake, few

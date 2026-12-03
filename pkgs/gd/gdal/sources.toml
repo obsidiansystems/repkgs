@@ -1,0 +1,12 @@
+[upstream]
+purl = "pkg:github/OSGeo/gdal"
+
+[[source]]
+key = "default"
+url = "https://github.com/OSGeo/gdal/releases/download/{tag}/gdal-{version}.tar.gz"
+hash = "sha256-AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA="
+
+[pin]
+version = "3.12.0"
+tag = "v3.12.0"
+date = "2025-11-03"
