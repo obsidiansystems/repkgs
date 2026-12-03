@@ -22,5 +22,15 @@ hash = "sha256-KjyA8Xkw4ZHqdnZRFoO0Bi+BN6rlGkJZpmUzNrIWwa8="
 unpack = true
 name = "seed"
 
+# HIGHLY PROVISIONAL: a prerelease on obsidiansystems/repkgs for the Windows port, which may be
+# replaced or deleted at any time. Built by build.nix -A nar --argstr system x86_64-windows at 59c2b8d
+[[source]]
+key = "x86_64-windows"
+frozen = "provisional Windows seed, not on Mic92/repkgs' releases yet"
+url = "https://github.com/obsidiansystems/repkgs/releases/download/seed-4-windows-provisional-1/seed-4-x86_64-windows.nar.xz"
+hash = "sha256-NdB/DK4X6Hi2iosPftUs8E4FKPsFIx31K7pYQEMMESA="
+unpack = true
+name = "seed"
+
 [pin]
 version = "4"
