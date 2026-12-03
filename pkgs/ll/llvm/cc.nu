@@ -66,7 +66,7 @@ def shim [out: string, name: string, tool: string, args: string]: nothing -> not
 def shim-cc [out: string, sysroot: string]: nothing -> nothing {
   let d = (driver-flags $sysroot)
   let unwind = (if ($"($sysroot)/lib/libunwind.a" | path exists) { [-unwindlib=libunwind] } else { [-unwindlib=none] })
-  let flags = ($d.flags | where { $in !~ '^-unwindlib=' }) ++ $unwind
+  let flags = [$"-isystem($out)/include"] ++ ($d.flags | where { $in !~ '^-unwindlib=' }) ++ $unwind
   for c in [{name: cc, clang: clang, extra: []} {name: "c++", clang: "clang++", extra: $d.cxxflags}] {
     let cfg = $"($out)/etc/($c.name).cfg"
     $flags ++ $c.extra | str join "\n" | save $cfg
@@ -89,7 +89,10 @@ def shim-cc [out: string, sysroot: string]: nothing -> nothing {
 def main []: nothing -> nothing {
   let out = $env.out
   let sysroot = $env.sysroot
-  mkdir $"($out)/bin" $"($out)/lib" $"($out)/etc"
+  mkdir $"($out)/bin" $"($out)/lib" $"($out)/etc" $"($out)/include"
+  # reloc.h: compiled-in dirs relative to the binary, reloc_self.h its per-OS half
+  cp $"($env.reloc)/reloc.h" $"($out)/include/reloc.h"
+  cp $"($env.reloc)/reloc_self_($env.os).h" $"($out)/include/reloc_self.h"
   cd $env.NIX_BUILD_TOP
   if "prebuilt" not-in $env {
     shim-cc $out $sysroot
@@ -135,10 +138,6 @@ def main []: nothing -> nothing {
     cxxflags: $d.cxxflags
     prefix-map: [$"($sysroot)=/sysroot" $"($out)=/cc"]
   }
-  # reloc.h: compiled-in dirs relative to the binary, reloc_self.h its per-OS half
-  mkdir $"($out)/include"
-  cp $"($env.reloc)/reloc.h" $"($out)/include/reloc.h"
-  cp $"($env.reloc)/reloc_self_($env.os).h" $"($out)/include/reloc_self.h"
   let policy = (if $env.binfmt == "elf" { elf-policy $out $sysroot } else { {} })
   $conf | merge $policy | save $"($out)/etc/jig.json"
 
