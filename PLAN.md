@@ -298,7 +298,9 @@ Found:
   there. jig now stores no object naming its build dir (Amaan), but the entries already in
   the box's jigd cache stayed poisoned. Cleared (John, 04:27): jigd stopped, its
   `~\.cache\jigd` removed, restarted. The cmake-bootstrap in use (`g6h4…`) predates the
-  mask and finds its modules.
+  mask and finds its modules. Since then the full git (curl, expat, pcre2) builds on the box
+  from a cold cache in 9.4 min (`yq9j78…-git`), and a `--check` rebuild of git takes 36 s,
+  with 581 of 598 jig calls cached, and is bit-identical.
 - git (Amaan): builds on the box, then init, commit and a local clone work. Fixed for it:
   `AR=llvm-ar`, the Linux variant's `relocatable.patch` (the fallback prefix was the build
   prefix), git finding its prefix from `bin/.real`, and launchers deeper than `bin/` (launch
