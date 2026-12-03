@@ -282,6 +282,8 @@ Found:
   multi-component relative symlinks), not case: both case variants of its 2 clashing
   pairs come through. The case-sensitive dirs set on the box earlier did nothing
   (`fsutil` refuses a non-empty dir, the store) and can be ignored.
+- Now: `jig nix-store` on Windows (taken from John's jig item, with the user's OK), for the
+  lock-file fetchers (`nix/fetch.nix`), then a cargo fetch on the box.
 - Found, milestone 6: dynamic derivations already work on Windows (a text-hashed
   `.drv` producer plus `builtins.outputOf` builds the inner derivation). `builder-rpc-v0`
   does not: the Windows builder has no daemon socket (`submitOutput` throws), and the
