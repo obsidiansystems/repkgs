@@ -23,7 +23,8 @@ unpack = true
 name = "seed"
 
 # HIGHLY PROVISIONAL: a prerelease on obsidiansystems/repkgs for the Windows port, which may be
-# replaced or deleted at any time. Built by build.nix -A nar --argstr system x86_64-windows at 59c2b8d
+# replaced or deleted at any time. Not an official build: built on @Ericson2314's own machine, by
+# build.nix -A nar --argstr system x86_64-windows at 59c2b8d
 [[source]]
 key = "x86_64-windows"
 frozen = "provisional Windows seed, not on Mic92/repkgs' releases yet"
