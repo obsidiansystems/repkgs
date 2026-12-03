@@ -88,7 +88,10 @@ Now:
   `sshd`'s PATH), Defender settings, Windows features. Users and ssh can lock us out, so
   only with the user in the loop. Software itself (e.g. git instead of winget's) belongs in
   a Nix profile (`nix-env`), once repkgs builds it for Windows.
-- Milestone 6: starting on dynamic derivations on Windows.
+- Milestone 6, what is left of it: recursive Nix in the Windows builder (`builder-rpc-v0`),
+  a per-build daemon socket (AF_UNIX, which Windows has) and `submitOutput`/
+  `addDependency`. Dynamic derivations themselves already work there (Amaan found). The
+  lock-file fetchers also need `jig nix-store`, Linux-only, so that is not all they need.
 
 Next:
 
