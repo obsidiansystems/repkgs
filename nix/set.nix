@@ -37,6 +37,8 @@ let
   plat = stage.platform // rec {
     inherit system;
     cross = target.name != native.name;
+    # what buildPkgs' packages are built for, as `system` names no platform on windows
+    buildName = nativeName;
     buildRustTriple = native.rustTriple;
     buildTriple = native.gnuTriple;
     # its address cap is $QEMU_RESERVED_VA (builder/prepare.nu), build systems want one word here

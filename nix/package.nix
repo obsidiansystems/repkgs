@@ -246,7 +246,7 @@ let
       filter (d: (d.platform or platform.name) != platform.name) (args.dependencies or [ ])
     )
     ++ map (d: "buildDependencies: ${d.pname} is built for ${d.platform}") (
-      filter (d: (d.platform or platform.system) != platform.system) (args.buildDependencies or [ ])
+      filter (d: (d.platform or platform.buildName) != platform.buildName) (args.buildDependencies or [ ])
     );
   # `supported` without forcing the derivation (docs/design.md): platforms.{cpu,os,abi,libc,posix,cross},
   # a per-cpu tarball in sources.toml, and the dependencies' own verdicts
