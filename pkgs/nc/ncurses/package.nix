@@ -21,6 +21,8 @@ package {
     "--enable-widec"
     "--with-versioned-syms"
     "--enable-pc-files"
+    # ${libdir}/pkgconfig. Derived from $PKG_CONFIG_LIBDIR, it is split at colons, C:/ included
+    "--with-pkg-config-libdir=libdir"
     "--disable-stripping"
     "--with-terminfo-dirs=/etc/terminfo:/lib/terminfo:/usr/share/terminfo"
     "--with-manpage-format=normal"
@@ -38,8 +40,6 @@ package {
   phases.replace."autotools.configure" = {
     name = "configure";
     run = ''
-      # configure derives the .pc dir from pkg-config's search path otherwise
-      $env.PKG_CONFIG_LIBDIR = $"($c.out)/lib/pkgconfig"
       $env.BUILD_CC = $env.CC_FOR_BUILD # cross: it guesses gcc
       autotools configure
     '';

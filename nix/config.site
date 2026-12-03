@@ -13,7 +13,8 @@ test "$cache_file" = /dev/null && cache_file=${PKGS_CONFIG_CACHE:-/dev/null}
 test "$sbindir" = '${exec_prefix}/sbin' && sbindir='${exec_prefix}/bin'
 # busybox-w32, a windows build machine's sh, uppercases the environment's names and takes both
 # PATH separators, so neither can come from the environment or autoconf's own probe
-case $(uname -s 2>/dev/null) in Windows_NT*) PATH_SEPARATOR=';' ac_executable_extensions=.exe ;; esac
+# Dickey's autoconf (ncurses) looks for programs with `test -f`, which misses awk.exe
+case $(uname -s 2>/dev/null) in Windows_NT*) PATH_SEPARATOR=';' ac_executable_extensions=.exe ac_cv_prog_AWK=awk ac_cv_prog_GREP=grep ;; esac
 
 case "${host:-$(uname -m)}" in
   x86_64*) site_cpu=x86_64 ;;
