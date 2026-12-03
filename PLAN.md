@@ -296,7 +296,9 @@ Found:
   fails. Its bootstrap compiles the source dir in through a `-D`, which the mask makes equal
   in the key but not in the object. Linux builds always run in `/build`, so the two agree
   there. jig now stores no object naming its build dir (Amaan), but the entries already in
-  the box's jigd cache stay poisoned until that cache is cleared.
+  the box's jigd cache stayed poisoned. Cleared (John, 04:27): jigd stopped, its
+  `~\.cache\jigd` removed, restarted. The cmake-bootstrap in use (`g6h4…`) predates the
+  mask and finds its modules.
 - git (Amaan): builds on the box, then init, commit and a local clone work. Fixed for it:
   `AR=llvm-ar`, the Linux variant's `relocatable.patch` (the fallback prefix was the build
   prefix), git finding its prefix from `bin/.real`, and launchers deeper than `bin/` (launch
