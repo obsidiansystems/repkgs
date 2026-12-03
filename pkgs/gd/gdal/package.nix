@@ -6,6 +6,13 @@
 }:
 package {
   name = "gdal";
+  # std::strtoull and std::atomic without their headers, which libc++ does not include
+  # transitively
+  patches = [
+    ./missing-includes.patch
+    # data, plugin and config directories relative to libgdal (reloc.h), no GDAL_PREFIX
+    ./relocatable.patch
+  ];
   uses = [ "cmake" ];
   cmake.defs = {
     GDAL_BUILD_OPTIONAL_DRIVERS = false;
@@ -22,6 +29,15 @@ package {
     BUILD_CSHARP_BINDINGS = false;
     BUILD_TESTING = false;
   };
+  # gdal-config names the install prefix; dependents use GDAL's CMake config or gdal.pc
+  phases.after."cmake.install" = [
+    {
+      name = "no-gdal-config";
+      run = ''
+        rm $"($c.out)/bin/gdal-config"
+      '';
+    }
+  ];
   dependencies = [
     pkgs.proj
     pkgs.libtiff

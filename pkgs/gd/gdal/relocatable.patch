@@ -1,0 +1,68 @@
+--- a/cmake/template/cpl_config.h.in
++++ b/cmake/template/cpl_config.h.in
+@@ -10,7 +10,6 @@
+ #endif
+ 
+ /* --prefix directory for GDAL install */
+-#cmakedefine GDAL_PREFIX "@GDAL_PREFIX@"
+ 
+ /* The size of `int', as computed by sizeof. */
+ #cmakedefine SIZEOF_INT @SIZEOF_INT@
+--- a/port/cpl_findfile.cpp
++++ b/port/cpl_findfile.cpp
+@@ -20,6 +20,11 @@
+ #include "cpl_string.h"
+ #include "cpl_vsi.h"
+ 
++// repkgs: compiled-in directories relative to this library, not the install prefix
++#include <reloc.h>
++#undef INST_DATA
++#define INST_DATA RELOC("../share/gdal")
++
+ typedef struct
+ {
+     bool bFinderInitialized;
+--- a/gcore/gdaldrivermanager.cpp
++++ b/gcore/gdaldrivermanager.cpp
+@@ -47,6 +47,13 @@
+ #endif
+ #endif
+ 
++// repkgs: compiled-in directories relative to this library, not the install prefix
++#include <reloc.h>
++#undef INST_DATA
++#define INST_DATA RELOC("../share/gdal")
++#undef INSTALL_PLUGIN_FULL_DIR
++#define INSTALL_PLUGIN_FULL_DIR RELOC("../lib/gdalplugins")
++
+ // FIXME: Disabled following code as it crashed on OSX CI test.
+ // #include <mutex>
+ 
+--- a/gcore/gdaldriver.cpp
++++ b/gcore/gdaldriver.cpp
+@@ -36,6 +36,11 @@
+ #include "ogr_core.h"
+ #include "ogrsf_frmts.h"
+ 
++// repkgs: compiled-in directories relative to this library, not the install prefix
++#include <reloc.h>
++#undef INSTALL_PLUGIN_FULL_DIR
++#define INSTALL_PLUGIN_FULL_DIR RELOC("../lib/gdalplugins")
++
+ /************************************************************************/
+ /*                             GDALDriver()                             */
+ /************************************************************************/
+--- a/port/cpl_conv.cpp
++++ b/port/cpl_conv.cpp
+@@ -98,6 +98,11 @@
+ #include "cpl_vsil_curl_priv.h"
+ #include "cpl_known_config_options.h"
+ 
++// repkgs: compiled-in directories relative to this library, not the install prefix
++#include <reloc.h>
++#undef SYSCONFDIR
++#define SYSCONFDIR RELOC("../etc")
++
+ #ifdef DEBUG
+ #define OGRAPISPY_ENABLED
+ #endif

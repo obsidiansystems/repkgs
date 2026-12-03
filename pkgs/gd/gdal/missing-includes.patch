@@ -1,0 +1,20 @@
+--- a/port/cpl_vsil_cache.cpp
++++ b/port/cpl_vsil_cache.cpp
+@@ -15,6 +15,7 @@
+ #include "cpl_vsi_virtual.h"
+ 
+ #include <cstddef>
++#include <cstdlib>
+ #include <cstring>
+ 
+ #include <algorithm>
+--- a/apps/gdalalg_raster_tile.h
++++ b/apps/gdalalg_raster_tile.h
+@@ -17,6 +17,7 @@
+ 
+ #include "cpl_string.h"
+ 
++#include <atomic>
+ #include <limits>
+ 
+ //! @cond Doxygen_Suppress
