@@ -1,0 +1,13 @@
+A Windows build machine has busybox-w32's sh and no bash, and run.sh is plain sh.
+
+--- a/CMakeLists.txt
++++ b/CMakeLists.txt
+@@ -723,7 +723,7 @@
+         if(MSVC)
+             add_test(NAME ${_name} COMMAND ${_file})
+         else()
+-            add_test(NAME ${_name} COMMAND bash run.sh ${_file})
++            add_test(NAME ${_name} COMMAND sh run.sh ${_file})
+         endif()
+     endfunction()
+ 
