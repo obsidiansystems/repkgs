@@ -317,6 +317,10 @@ class DaemonConnection {
   auto Connect() -> bool {
     constexpr std::string_view kScheme = "unix://";
     std::string remote = Env("NIX_REMOTE");
+    // Windows Nix: a Windows path is no unix:// URL, so the socket comes in its own variable
+    if (remote == "daemon" && !Env("NIX_DAEMON_SOCKET_PATH").empty()) {
+      remote = std::string(kScheme) + Env("NIX_DAEMON_SOCKET_PATH");
+    }
     if (!remote.starts_with(kScheme)) {
       std::println(stderr, "jig nix-store: NIX_REMOTE={} is not a unix:// socket (builder-rpc-v0 missing?)", remote);
       return false;
@@ -531,6 +535,17 @@ class DaemonConnection {
 
 auto ReadStdin() -> std::string { return {std::istreambuf_iterator<char>(std::cin), {}}; }
 
+// The store dir as the daemon spells it, which store path hashes cover. On Windows that is
+// C:\ProgramData\nix\store, the builder's $NIX_STORE, not the slashed one jig was compiled with
+auto StoreDir() -> std::string {
+#ifdef _WIN32
+  if (std::string dir = Env("NIX_STORE"); !dir.empty()) {
+    return dir;
+  }
+#endif
+  return JIG_STORE_DIR;
+}
+
 // text:sha256 path as the daemon computes it (references sorted into the fingerprint type)
 auto TextPath(std::string_view name, std::span<const std::string> references, std::string_view contents)
     -> std::string {
@@ -540,7 +555,7 @@ auto TextPath(std::string_view name, std::span<const std::string> references, st
   for (const std::string& ref : refs) {
     type += ":" + ref;
   }
-  return MakeStorePath(JIG_STORE_DIR, type, contents, name);
+  return MakeStorePath(StoreDir(), type, contents, name);
 }
 
 // where derivations go: the daemon during a build; with JIG_NIX_STORE_OFFLINE=1 nowhere, paths
@@ -605,7 +620,7 @@ auto RunNixStoreMode(std::span<const std::string> args) -> int {
     nlohmann::json result = nlohmann::json::array();
     for (const auto& file : files) {
       const std::string name = file.value("name", "");
-      const std::string out = FixedOutputPath(JIG_STORE_DIR, name, file.value("algo", ""), file.value("hex", ""));
+      const std::string out = FixedOutputPath(StoreDir(), name, file.value("algo", ""), file.value("hex", ""));
       const std::optional<std::string> drv = store.AddText(name + ".drv", {}, FetchurlDerivation(file, out));
       if (!drv) {
         return 1;
