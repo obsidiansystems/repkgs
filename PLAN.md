@@ -97,6 +97,11 @@ Now:
   into a profile with `nix-env` instead of winget's git, which can then be uninstalled.
   First a rebuilt and re-published Windows seed (`seed-4-windows-provisional-2`), without
   busybox-w32's `make` and `pdpmake` applets, so native builds work from the branch.
+  Rebuilt (`sha256-CT/ixx9IuMaKSN9BtAnVzNKHh2KZKwHtCJJZA22pnas=`), not yet published. Fixed on
+  the way (Nix 29ba865aba): every `<nix/...>` lookup, so all of the package set, crashed
+  once `nix-env` had left a `~/.nix-defexpr/channels` link with an absolute Windows target.
+  `-A git` now evaluates as far as openssl, whose build wants perl, which is not set up for
+  a Windows build machine.
 - Milestone 7: dogfood WFVM in situ on the box, which is a pet: its setup, done by hand so
   far (`nix.conf`, PATHs, the dev Nix), as an in-situ configuration, harmless parts first.
   Then what a profile cannot do: users, OpenSSH server (`sshd_config`, `authorized_keys`,
@@ -252,6 +257,8 @@ Found:
 
 ## Known open
 
+- An error thrown while evaluating (`BadFilename`, an `Error`) crashed Nix on Windows
+  ("Nix crashed. This is a bug") rather than being reported with a trace. Not looked into.
 - The `tmp-*/x` rename was the store accessor's handle, fixed by `openFileReadonly`
   sharing writes (smuyutto). With that fix the 30 s rename retry never fires, so the
   retry and the handle-scanning diagnostic can probably go. Defender's real-time
