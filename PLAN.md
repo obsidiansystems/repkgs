@@ -14,6 +14,7 @@ lock, read-only `deletePath` and the fetchurl CA bundle on 2026-12-02.
 | obsidiansystems/nix | `windows-slop-fixes` | Windows Nix fixes, meant for upstream |
 | obsidiansystems/repkgs | `windows-slop-fixes` | repkgs changes for a Windows build machine, and this file |
 | obsidiansystems/wfvm | `repkgs` | WFVM built from repkgs only (nixpkgs dropped), and configuring a Windows machine in situ |
+| obsidiansystems/Delft3D | `build-with-repkgs` | Delft3D FM patches for building with repkgs (flang, no MPI/PETSc/preCICE/FBC), on the `DIMRset_2027.01` tag. repkgs fetches Deltares' tarball and carries these as patch files, not the fork |
 
 The box's own configuration (WFVM in situ) is a git repo at `C:\ProgramData\wfvm-config`, shared:
 both of us, and our agents, are welcome to change it when we change the machine (a nix.conf
