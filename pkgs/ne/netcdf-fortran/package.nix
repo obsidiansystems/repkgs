@@ -18,5 +18,9 @@ package {
     BUILD_EXAMPLES = false;
     ENABLE_DOXYGEN = false;
   };
-  dependencies = [ pkgs.netcdf-c ];
+  # its CMake looks HDF5 up itself, as netcdf-c was built with it
+  dependencies = [
+    pkgs.netcdf-c
+    pkgs.hdf5
+  ];
 }
