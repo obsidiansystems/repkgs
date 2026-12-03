@@ -6,5 +6,12 @@ key = "default"
 url = "https://frippery.org/files/busybox/busybox-w32-{version}.tgz"
 hash = "sha256-BJn8x8Z6kGtUP++SLVrnf125yfxvYy6Gj0e1SZUnFZw="
 
+# the same commit from GitHub, for build machines frippery.org refuses (AWS answers 403). It
+# lacks only .frp_describe, which the package writes back
+[[source]]
+key = "github"
+url = "https://github.com/rmyorston/busybox-w32/archive/5f09fb446adf81d005f0aad9dc47eca19ac3b74c.tar.gz"
+hash = "sha256-S7aIerUr9MNhbcP4aXV8xeiG05yox5R6eUBKUGUI0aU="
+
 [pin]
 version = "FRP-6354-g5f09fb446"
