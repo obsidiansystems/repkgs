@@ -228,6 +228,7 @@ let
       linuxHeaders ? null,
       extraParts ? [ ],
       ccArgs ? { },
+      ownJig ? false,
     }:
     let
       given = libcGiven != null;
@@ -255,7 +256,11 @@ let
       ++ extraParts;
       runtimes = if given then null else run [ ] "runtimes" { sysroot = sysroot base; };
       full = sysroot (base ++ [ runtimes ]);
-      cc = run [ ] "cc" ({ sysroot = full; } // ccArgs);
+      # built against this chain's own sysroot, for a build machine with no stage0 jig
+      jig = if ownJig then run [ ] "jig" { sysroot = full; } else null;
+      cc = run [ ] "cc" (
+        { sysroot = full; } // (if ownJig then { prebuilt = jig; } else { }) // ccArgs
+      );
     in
     {
       inherit
@@ -266,7 +271,8 @@ let
         cc
         ;
       sysroot = full;
-    };
+    }
+    // (if ownJig then { inherit jig; } else { });
 
   linuxChain =
     platform: run: ccArgs:
@@ -392,6 +398,8 @@ let
       mingw = withLaunch (chain {
         inherit platform run ccArgs;
         libcRecipe = "mingw-w64";
+        # a windows build machine has no stage0 jig: the native mingw chain builds its own
+        ownJig = windows && platform.name == buildPlatform.name;
       });
     }
     .${platform.libc};

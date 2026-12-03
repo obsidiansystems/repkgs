@@ -104,17 +104,33 @@ def main []: nothing -> nothing {
 
   # bin/: jig under every name a build system may call. No `clang` alias: that name keeps meaning
   # the raw seed compiler, which bootstrap recipes drive themselves
-  cp $"($env.prebuilt)/bin/jig" $"($out)/bin/jig"
-  for n in [cc c++ gcc g++ reloc-fixup gocacheprog rustcwrap] { x ln -s jig $"($out)/bin/($n)" }
+  let win = ($env.os == "windows")
+  let names = [cc c++ gcc g++ reloc-fixup gocacheprog rustcwrap]
+  if $win {
+    # copies: a symlink needs a privilege there, and jig finds its conf from its own path
+    cp $"($env.prebuilt)/bin/jig.exe" $"($out)/bin/jig.exe"
+    for n in $names { cp $"($out)/bin/jig.exe" $"($out)/bin/($n).exe" }
+  } else {
+    cp $"($env.prebuilt)/bin/jig" $"($out)/bin/jig"
+    for n in $names { x ln -s jig $"($out)/bin/($n)" }
+  }
   # lld picks its personality from argv[0], and "ld" means ELF: spell the target out where it differs
   let p = (target-profile)
   let ldargs = (if $p.ldFlavor != null { $"(llvm-bin lld) -flavor ($p.ldFlavor)" } else if "ldEmulation" in $p { $"(lld) -m ($p.ldEmulation)" })
-  if $ldargs == null { x ln -s (lld) $"($out)/bin/ld" } else {
+  if $win {
+    # no sh to run a script: the cc-shim, as for a cc without jig
+    shim $out ld $p.lld $"-m ($p.ldEmulation)"
+  } else if $ldargs == null { x ln -s (lld) $"($out)/bin/ld" } else {
     $"#!/bin/sh\nexec ($ldargs) \"$@\"\n" | save $"($out)/bin/ld"
     chmod +x $"($out)/bin/ld"
   }
   # binutils that mingw build files call unprefixed and that need the target spelled out
-  if "bfd" in $p {
+  if "bfd" in $p and $win {
+    shim $out windres llvm-windres $"--target=($p.bfd) \"--preprocessor-arg=--sysroot=($sysroot)\""
+    shim $out dlltool llvm-dlltool $"-m ($p.dlltoolMachine)"
+    # windows finds a program's DLLs on PATH: what a build runs gets the C++ runtime from beside cc
+    for d in (ls $"($sysroot)/bin/*.dll" | get name) { cp $d $"($out)/bin/" }
+  } else if "bfd" in $p {
     $"#!/bin/sh\nexec (llvm-bin llvm-windres) --target=($p.bfd) --preprocessor-arg=--sysroot=($sysroot) \"$@\"\n" | save $"($out)/bin/windres"
     $"#!/bin/sh\nexec (llvm-bin llvm-dlltool) -m ($p.dlltoolMachine) \"$@\"\n" | save $"($out)/bin/dlltool"
     chmod +x $"($out)/bin/windres" $"($out)/bin/dlltool"
