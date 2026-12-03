@@ -11,4 +11,7 @@ package {
   # libtool's probe finds no `ld` on a Windows build machine, whose seed names lld only ld.lld.
   # It only asks whether it is GNU-like, which lld says it is; linking goes through cc
   autotools.flags = on (!platform.cross) [ "LD=ld.lld" ];
+  # make check links its test programs with libtool, which on a Windows build machine has no
+  # MSYS or Cygwin path conversion for uninstalled programs and links them without the library
+  tests.run = platform.cross;
 }
