@@ -21,6 +21,10 @@ if windowsNative then
     name = "git";
     uses = [ "make" ];
     make.configureScript = "no-such-configure"; # make alone
+    patches = [
+      ./relocatable.patch
+      ./launcher-real-dir.patch
+    ];
     make.flags = [
       "uname_S=MINGW"
       "uname_M=${platform.cpu}"

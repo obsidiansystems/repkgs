@@ -1,0 +1,15 @@
+A PE launcher (builder/pe.nu) runs bin/git.exe from bin/.real, where git would not find
+its prefix by the bin or libexec/git-core it strips.
+
+--- a/exec-cmd.c
++++ b/exec-cmd.c
+@@ -261,6 +261,9 @@
+ 	slash = find_last_dir_sep(resolved);
+ 	if (slash)
+ 		resolved[slash - resolved] = '\0';
++	slash = find_last_dir_sep(resolved);
++	if (slash && !strcmp(slash + 1, ".real"))
++		resolved[slash - resolved] = '\0';
+ 
+ 	executable_dirname = resolved;
+ 	trace_printf("trace: resolved executable dir: %s\n",
