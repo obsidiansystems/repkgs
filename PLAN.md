@@ -233,9 +233,9 @@ Found:
     launcher moves a program to `bin/.real`, and cmake finds `share/cmake-*` only from a
     dir named `bin`. Any program finding its data from its own dir has the same problem.
   - The seed recipe now drops busybox-w32's `make` and `pdpmake` applets, which its `sh`
-    runs ahead of GNU make, and links `bash.exe` to its ash (expat's ctest runs
-    `bash run.sh`). `seed-4-windows-provisional-2` as rebuilt has no `bash`, so it
-    wants one more rebuild from the branch before publishing.
+    runs ahead of GNU make, and links `bash.exe` to its ash. Seed 2 has no `bash`, which
+    no package needs now (expat's tests run with `sh`), so it waits for the next rebuild.
+    With seed 2 the branch builds zlib and cmake on the box, expat's tests passing.
   - Since then cmake proper builds natively, with its libraries from the set (zlib, xz, bzip2,
     zstd, expat, libarchive, libuv, nghttp2, rhash, jsoncpp, cppdap, ncurses, all built on
     the box, their tests run), and configures and builds a C project with ninja. curl
