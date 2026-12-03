@@ -297,9 +297,13 @@ Found:
   in the key but not in the object. Linux builds always run in `/build`, so the two agree
   there. jig now stores no object naming its build dir (Amaan), but the entries already in
   the box's jigd cache stay poisoned until that cache is cleared.
-- git (Amaan): after jig as `cc`, `AR=llvm-ar` (pushed) and a `strings`-free relocatability
-  report, git builds and installs on the box, then `finish.nu` says files name the install
-  prefix. Which files is next, once cmake-bootstrap builds again.
+- git (Amaan): builds on the box, then init, commit and a local clone work. Fixed for it:
+  `AR=llvm-ar`, the Linux variant's `relocatable.patch` (the fallback prefix was the build
+  prefix), git finding its prefix from `bin/.real`, and launchers deeper than `bin/` (launch
+  `depth`, for `libexec/git-core`). Checked with a test variant without curl, expat and
+  pcre2, which need cmake and so the poisoned cache above. Open: git runs some commands
+  through `sh` (clone's `unset GIT_DIR; git-upload-pack`), which Git for Windows ships and
+  ours does not have at run time. With the seed's busybox on PATH the clone works.
 - Fixed (Nix 3fc9d5efbd). An error thrown while evaluating (`BadFilename`) crashed Nix on
   Windows ("Nix crashed. This is a bug"). `OsFilename`'s check from a portable name is
   `noexcept`, an assertion, and the source accessor applied it to the evaluator's paths,
