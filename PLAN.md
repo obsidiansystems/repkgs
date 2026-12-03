@@ -268,7 +268,10 @@ Found:
 ## Known open
 
 - An error thrown while evaluating (`BadFilename`, an `Error`) crashed Nix on Windows
-  ("Nix crashed. This is a bug") rather than being reported with a trace. Not looked into.
+  ("Nix crashed. This is a bug") rather than being reported with a trace. Amaan is on
+  it. `OsFilename`'s check from a portable name is `noexcept`, an assertion, and the
+  source accessor applies it to the evaluator's paths, so `pathExists (/. + "/Users/a:b")`
+  crashes the same way.
 - The `tmp-*/x` rename was the store accessor's handle, fixed by `openFileReadonly`
   sharing writes (smuyutto). With that fix the 30 s rename retry never fires, so the
   retry and the handle-scanning diagnostic can probably go. Defender's real-time
