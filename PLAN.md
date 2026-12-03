@@ -167,10 +167,16 @@ Found:
     On the box: `C:\Users\amaanq\proto\boot.nix` (John's seed plus busybox-w32 and
     GNU make, added by hand as `5k7xfp2k…-seed`; the seed recipe has both but is not
     rebuilt or uploaded yet).
-  - zlib: `tests/windows/zlib.nix --argstr seed 5k7xfp2k016vk9q605f9awgy4c63g5jp-seed`
-    builds zlib 1.3.2 with that `cc` and GNU make (its `win32/Makefile.gcc`), and its
-    `example.exe` self-test and a minigzip round trip pass. Not through the package set:
-    that wants cmake and the GNU userland built on Windows first.
+  - zlib builds through the package set. `nix-build -A zlib` on the box (`nix/set.nix` with a
+    Windows build platform) builds ninja and cmake-bootstrap natively, then zlib with
+    cmake, and its 16 ctest tests pass. The builder needed Windows fixes (`builder/`),
+    so every linux package rebuilds once. cmake-bootstrap links `-static`, because a PE
+    launcher moves a program to `bin/.real`, and cmake finds `share/cmake-*` only from a
+    dir named `bin`. Any program finding its data from its own dir has the same problem.
+  - The seed recipe now drops busybox-w32's `make` and `pdpmake` applets, which its `sh`
+    runs ahead of GNU make. The pinned `seed-4-windows-provisional-1` still has them, so
+    it wants a rebuild and re-publish (John's release). The box uses a hand-made seed
+    without them.
   - `cc` is `cc-shim.c`: `cc.exe` runs the seed's `clang.exe -no-canonical-prefixes
     --config=etc/cc.cfg` with the caller's command line. A `.cfg` beside a symlink is
     ignored (clang resolves it), and only names with `clang` in them reach clang.
@@ -200,13 +206,9 @@ Found:
   sharing writes (smuyutto). With that fix the 30 s rename retry never fires, so the
   retry and the handle-scanning diagnostic can probably go. Defender's real-time
   protection is now off on the box anyway, to speed up builds.
-- Since e53bbcd (bootstrap: build the mingw chain on a Windows build machine), the
-  linux `cc` fails: `pkgs/ll/llvm/cc.nu`'s `if "prebuilt" not-in $env` branch, meant for
-  Windows, is taken on Linux too, and `note hello (x ./hello.exe)` errors ("expected
-  string, found nothing"). Every linux build stops at `cc`. Noticed by John. It
-  also breaks building the windows seed on Linux: `unpack.nu` now runs `chmod` on every
-  non-Windows machine, but the seed's unpacker (nixpkgs' nu and libarchive) has none, so
-  fetching busybox-w32 fails; the old `which chmod` check allowed for that.
+- Fixed. Since e53bbcd, `unpack.nu` ran `chmod` on every non-Windows machine, which broke
+  building the windows seed on Linux. The `which chmod` check is back. The linux `cc`
+  failure noticed then no longer reproduces, as `stage0.cc` builds and its hello worlds run.
 - After fetching, the bootstrap assumes a Linux build machine: stage0 and stage1 build
   glibc, musl and Linux headers, jig is written for Linux, and `mkStage` joins `PATH`
   with `:`. Owner: nobody yet.
