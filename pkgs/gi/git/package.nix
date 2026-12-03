@@ -29,6 +29,7 @@ if windowsNative then
       "MSYSTEM=MINGW64"
       "CC=cc"
       "RC=llvm-windres -O coff"
+      "AR=llvm-ar" # busybox-w32's ar has no s
       "INSTALL=install"
       "NO_RUST=1"
       "NO_OPENSSL=1"
