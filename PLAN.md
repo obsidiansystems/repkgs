@@ -99,6 +99,16 @@ Anything here not yet under "Now" is free to work-steal: move it to your own sec
    `obsidiansystems/wfvm` (`~/src/wfvm` on John's machine, remote `obsidian`). Ideally
    it both works on Linux today, and works on Windows itself (!)
 
+   And like NixOS, which both makes fresh VMs and disk images and configures an
+   existing machine in situ (`nixos-rebuild switch`), WFVM should do both: one Windows
+   configuration (users, features, layers' scripts and payloads), delivered either as a
+   fresh image (today's QEMU path: boot, copy over, run over ssh, snapshot) or applied
+   in place by Nix running on the Windows machine itself, with an idempotent activation
+   script and generations, like `switch-to-configuration`. WFVM only did the former as
+   there was no native Nix on Windows to do the latter. First step: factor the
+   configuration out of the QEMU steps it is now written as. Install-time-only parts
+   (`autounattend.xml`) are skipped, or mapped to in-place equivalents, in situ.
+
 Maybe a bit later
 
 -  **Developing Nix on Windows** (repkgs), eventually: `pkgs/ni/nix` bumped far enough
