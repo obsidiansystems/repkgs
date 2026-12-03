@@ -64,6 +64,14 @@ Done:
   `autounattend.xml`, and `bootstrap-win-pkgs.img` (repkgs' qemu, the bundle installer
   cross compiled with repkgs' go, the virtio drivers). Built in a local worktree with
   e53bbcd reverted (see "Known open"); nothing of that revert is pushed.
+- Milestone 6, the Nix side: recursive Nix and `builder-rpc-v0` work in the Windows
+  builder (Nix branch, 3d6d0a0430): a per-build daemon on an AF_UNIX socket in the build
+  directory, as on Unix. On the box, a builder needing `recursive-nix` ran `nix-store
+  --add` through it, and a CA one with `builder-rpc-v0` added its output and submitted it
+  with `nix store submit-output`. On the way, Unix domain sockets were broken on Windows
+  altogether (`toDescriptor` on a Winsock socket, b1c06d3456), and the recursive store's
+  `/no-such-path` was not absolute there (8a2f9fa05c). Dynamic derivations already
+  worked (Amaan found).
 - Milestone 7, WFVM in situ: `inSitu` (`wfvm/insitu.nix`) configures the Windows machine
   Nix runs on, from inside it, with the same layers as `makeWindowsImage`, unchanged:
   `win-put`, `win-get`, `win-exec` act on this machine, in a directory, instead of over ssh
@@ -88,16 +96,11 @@ Now:
   `sshd`'s PATH), Defender settings, Windows features. Users and ssh can lock us out, so
   only with the user in the loop. Software itself (e.g. git instead of winget's) belongs in
   a Nix profile (`nix-env`), once repkgs builds it for Windows.
-- Milestone 6: recursive Nix works in the Windows builder (Nix branch, 3d6d0a0430): a
-  per-build daemon on an AF_UNIX socket in the build directory, as on Unix; a builder
-  needing `recursive-nix` ran `nix-store --add` through it on the box. On the way, Unix
-  domain sockets were broken on Windows altogether (`toDescriptor` on a Winsock socket,
-  b1c06d3456) and the recursive store's `/no-such-path` was not absolute there
-  (8a2f9fa05c). Left: exercising `builder-rpc-v0` (submitting outputs), and the lock-file
-  fetchers' `jig nix-store`, Linux-only. Dynamic derivations already worked (Amaan found).
 
 Next:
 
+- Milestone 6, the repkgs side: the lock-file fetchers' producers (`nix/fetch.nix`) talk
+  to the daemon with `jig nix-store`, and jig is Linux-only.
 - Milestone 7: a full WFVM image build on repkgs, which needs a Windows 11 ISO added to the
   store and a KVM machine. Not now.
 - Milestone 7: WFVM on Windows itself (QEMU for Windows, no KVM). Later, `cdrkit` (only
