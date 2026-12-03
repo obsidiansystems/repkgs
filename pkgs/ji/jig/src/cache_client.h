@@ -48,7 +48,7 @@ class CacheClient {
   auto RecvValue() -> std::optional<std::string>;
   auto RecvExactly(size_t count) -> std::optional<std::string>;
 
-  UniqueFd fd_;
+  UniqueSocket fd_;
   static constexpr size_t kBufSize = 65536;
   std::vector<char> buf_ = std::vector<char>(kBufSize);
   std::string_view pending_;

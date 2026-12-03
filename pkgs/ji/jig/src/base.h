@@ -10,6 +10,7 @@
 #include <span>
 #include <string>
 #include <string_view>
+#include <utility>
 #include <vector>
 
 #include "keys.h"
@@ -38,6 +39,34 @@ class UniqueFd {
 
  private:
   int fd_ = -1;
+};
+
+// Owns a connected AF_UNIX stream socket: a file descriptor on POSIX, a Winsock SOCKET on
+// Windows, which Windows closes and reads differently from files.
+class UniqueSocket {
+ public:
+  UniqueSocket() = default;
+  ~UniqueSocket();
+  UniqueSocket(UniqueSocket&& other) noexcept : raw_(std::exchange(other.raw_, kInvalid)) {}
+  auto operator=(UniqueSocket&& other) noexcept -> UniqueSocket&;
+  UniqueSocket(const UniqueSocket&) = delete;
+  auto operator=(const UniqueSocket&) -> UniqueSocket& = delete;
+
+  // invalid if the path is too long, or nothing listens there
+  static auto Connect(const std::string& path) -> UniqueSocket;
+  [[nodiscard]] auto valid() const -> bool { return raw_ != kInvalid; }
+  // as send(2)/recv(2): bytes moved, 0 at end of stream, negative on error. Never SIGPIPE
+  auto Send(std::string_view data) const -> std::int64_t;
+  auto Recv(std::span<char> buf) const -> std::int64_t;
+
+ private:
+#ifdef _WIN32
+  static constexpr std::uintptr_t kInvalid = ~std::uintptr_t{0};  // INVALID_SOCKET
+  std::uintptr_t raw_ = kInvalid;
+#else
+  static constexpr int kInvalid = -1;
+  int raw_ = kInvalid;
+#endif
 };
 
 auto ReadFile(const fs::path& path) -> std::optional<std::string>;

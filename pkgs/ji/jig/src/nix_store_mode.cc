@@ -1,9 +1,5 @@
 #include "nix_store_mode.h"
 
-#include <sys/socket.h>
-#include <sys/types.h>
-#include <sys/un.h>
-#include <unistd.h>
 
 #include <algorithm>
 #include <array>
@@ -326,19 +322,11 @@ class DaemonConnection {
       return false;
     }
     remote.erase(0, kScheme.size());
-    sockaddr_un addr{};
-    addr.sun_family = AF_UNIX;
-    if (remote.size() >= sizeof(addr.sun_path)) {
-      return false;
-    }
-    std::ranges::copy(remote, std::begin(addr.sun_path));
-    UniqueFd sock(::socket(AF_UNIX, SOCK_STREAM | SOCK_CLOEXEC, 0));
-    // NOLINTNEXTLINE(cppcoreguidelines-pro-type-reinterpret-cast): the sockets API is defined this way
-    if (!sock.valid() || ::connect(sock.get(), reinterpret_cast<const sockaddr*>(&addr), sizeof(addr)) != 0) {
+    fd_ = UniqueSocket::Connect(remote);
+    if (!fd_.valid()) {
       std::println(stderr, "jig nix-store: cannot connect to {}", remote);
       return false;
     }
-    fd_ = std::move(sock);
     return Handshake();
   }
 
@@ -469,7 +457,7 @@ class DaemonConnection {
   auto Flush() -> bool {
     std::string_view pending = out_;
     while (!pending.empty()) {
-      const ssize_t sent = ::write(fd_.get(), pending.data(), pending.size());
+      const std::int64_t sent = fd_.Send(pending);
       if (sent <= 0) {
         return false;
       }
@@ -482,7 +470,7 @@ class DaemonConnection {
     std::string buf(count, '\0');
     std::span<char> remaining(buf);
     while (!remaining.empty()) {
-      const ssize_t got = ::read(fd_.get(), remaining.data(), remaining.size());
+      const std::int64_t got = fd_.Recv(remaining);
       if (got <= 0) {
         return std::nullopt;
       }
@@ -537,7 +525,7 @@ class DaemonConnection {
     }
   }
 
-  UniqueFd fd_;
+  UniqueSocket fd_;
   std::string out_;
 };
 

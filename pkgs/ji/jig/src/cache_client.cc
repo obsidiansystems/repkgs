@@ -1,9 +1,5 @@
 #include "cache_client.h"
 
-#include <sys/socket.h>
-#include <sys/types.h>
-#include <sys/un.h>
-#include <unistd.h>
 #include <zstd.h>
 
 #include <algorithm>
@@ -25,28 +21,13 @@
 namespace jig {
 
 auto CacheClient::Connect(const std::string& socket_path) -> bool {
-  sockaddr_un addr{};
-  addr.sun_family = AF_UNIX;
-  if (socket_path.size() >= sizeof(addr.sun_path)) {
-    return false;
-  }
-  std::ranges::copy(socket_path, std::begin(addr.sun_path));
-  UniqueFd sock(::socket(AF_UNIX, SOCK_STREAM | SOCK_CLOEXEC, 0));
-  if (!sock.valid()) {
-    return false;
-  }
-  // NOLINTNEXTLINE(cppcoreguidelines-pro-type-reinterpret-cast): the sockets API is defined this way
-  if (::connect(sock.get(), reinterpret_cast<const sockaddr*>(&addr), sizeof(addr)) != 0) {
-    return false;
-  }
-  fd_ = std::move(sock);
-  return true;
+  fd_ = UniqueSocket::Connect(socket_path);
+  return fd_.valid();
 }
 
 auto CacheClient::SendAll(std::string_view data) -> bool {
   while (!data.empty()) {
-    // MSG_NOSIGNAL: a dying cache server must degrade to a plain compile, not SIGPIPE us
-    const ssize_t sent = ::send(fd_.get(), data.data(), data.size(), MSG_NOSIGNAL);
+    const std::int64_t sent = fd_.Send(data);
     if (sent <= 0) {
       return false;
     }
@@ -56,7 +37,7 @@ auto CacheClient::SendAll(std::string_view data) -> bool {
 }
 
 auto CacheClient::Fill() -> bool {
-  const ssize_t got = ::read(fd_.get(), buf_.data(), buf_.size());
+  const std::int64_t got = fd_.Recv(buf_);
   if (got <= 0) {
     return false;
   }
@@ -147,7 +128,7 @@ auto CacheClient::RecvValue() -> std::optional<std::string> {
   }
   const std::optional<std::uint64_t> len = ParseUint(std::string_view(*line).substr(3));
   if (!len || *len > kMaxObjectSize) {
-    fd_ = UniqueFd();  // a confused server must not drive our allocation, and the stream is lost
+    fd_ = UniqueSocket();  // a confused server must not drive our allocation, and the stream is lost
     return std::nullopt;
   }
   const std::optional<std::string> wire = RecvExactly(static_cast<size_t>(*len));

@@ -4,8 +4,19 @@
 #include <fcntl.h>
 #include <sys/stat.h>
 #include <sys/types.h>
+#ifdef _WIN32
+#include <io.h>
+#include <process.h>
+#include <winsock2.h>
+// after winsock2.h, which defines what it uses
+#include <afunix.h>
+#else
+#include <sys/socket.h>
+#include <sys/un.h>
 #include <unistd.h>
+#endif
 
+#include <algorithm>
 #include <array>
 #include <cctype>
 #include <charconv>
@@ -53,6 +64,116 @@ void UniqueFd::Reset(int raw_fd) {
   fd_ = raw_fd;
 }
 
+namespace {
+// sockaddr_un for path, or nullopt if it does not fit
+auto UnixAddress(const std::string& path) -> std::optional<sockaddr_un> {
+  sockaddr_un addr{};
+  addr.sun_family = AF_UNIX;
+  if (path.size() >= sizeof(addr.sun_path)) {
+    return std::nullopt;
+  }
+  std::ranges::copy(path, std::begin(addr.sun_path));
+  return addr;
+}
+}  // namespace
+
+#ifdef _WIN32
+
+namespace {
+// Winsock must be started once per process. Never cleaned up: exit does that
+auto StartWinsock() -> bool {
+  static const bool started = [] {
+    WSADATA data{};
+    return ::WSAStartup(MAKEWORD(2, 2), &data) == 0;
+  }();
+  return started;
+}
+constexpr size_t kMaxIo = size_t{1} << 30U;  // send/recv take an int length
+}  // namespace
+
+UniqueSocket::~UniqueSocket() {
+  if (valid()) {
+    ::closesocket(static_cast<SOCKET>(raw_));
+  }
+}
+
+auto UniqueSocket::Connect(const std::string& path) -> UniqueSocket {
+  UniqueSocket out;
+  const std::optional<sockaddr_un> addr = UnixAddress(path);
+  if (!addr || !StartWinsock()) {
+    return out;
+  }
+  // a Winsock socket is not inherited by children unless asked, so no SOCK_CLOEXEC
+  const SOCKET raw = ::socket(AF_UNIX, SOCK_STREAM, 0);
+  if (raw == INVALID_SOCKET) {
+    return out;
+  }
+  out.raw_ = static_cast<std::uintptr_t>(raw);
+  // NOLINTNEXTLINE(cppcoreguidelines-pro-type-reinterpret-cast): the sockets API is defined this way
+  if (::connect(raw, reinterpret_cast<const sockaddr*>(&*addr), sizeof(*addr)) != 0) {
+    return {};
+  }
+  return out;
+}
+
+// Windows has no SIGPIPE, so nothing like MSG_NOSIGNAL is needed
+auto UniqueSocket::Send(std::string_view data) const -> std::int64_t {
+  return ::send(static_cast<SOCKET>(raw_), data.data(), static_cast<int>(std::min(data.size(), kMaxIo)), 0);
+}
+
+auto UniqueSocket::Recv(std::span<char> buf) const -> std::int64_t {
+  return ::recv(static_cast<SOCKET>(raw_), buf.data(), static_cast<int>(std::min(buf.size(), kMaxIo)), 0);
+}
+
+#else
+
+UniqueSocket::~UniqueSocket() {
+  if (valid()) {
+    ::close(raw_);
+  }
+}
+
+auto UniqueSocket::Connect(const std::string& path) -> UniqueSocket {
+  UniqueSocket out;
+  const std::optional<sockaddr_un> addr = UnixAddress(path);
+  if (!addr) {
+    return out;
+  }
+  out.raw_ = ::socket(AF_UNIX, SOCK_STREAM | SOCK_CLOEXEC, 0);
+  // NOLINTNEXTLINE(cppcoreguidelines-pro-type-reinterpret-cast): the sockets API is defined this way
+  if (!out.valid() || ::connect(out.raw_, reinterpret_cast<const sockaddr*>(&*addr), sizeof(*addr)) != 0) {
+    return {};
+  }
+  return out;
+}
+
+// MSG_NOSIGNAL: a dying cache server must degrade to a plain compile, not SIGPIPE us
+auto UniqueSocket::Send(std::string_view data) const -> std::int64_t {
+  return ::send(raw_, data.data(), data.size(), MSG_NOSIGNAL);
+}
+
+auto UniqueSocket::Recv(std::span<char> buf) const -> std::int64_t { return ::recv(raw_, buf.data(), buf.size(), 0); }
+
+#endif
+
+auto UniqueSocket::operator=(UniqueSocket&& other) noexcept -> UniqueSocket& {
+  if (this != &other) {
+    const UniqueSocket old(std::move(*this));
+    raw_ = std::exchange(other.raw_, kInvalid);
+  }
+  return *this;
+}
+
+namespace {
+auto ProcessId() -> int {
+#ifdef _WIN32
+  return ::_getpid();
+#else
+  return ::getpid();
+#endif
+}
+}  // namespace
+
 constexpr size_t kReadChunk = size_t{1} << 16U;
 
 auto ReadFile(const fs::path& path) -> std::optional<std::string> {
@@ -93,7 +214,7 @@ auto ReadFile(const fs::path& path) -> std::optional<std::string> {
 }
 
 auto WriteFile(const fs::path& path, std::string_view data) -> bool {
-  const fs::path tmp = path.parent_path() / std::format(".jig{}.{}", ::getpid(), path.filename().string());
+  const fs::path tmp = path.parent_path() / std::format(".jig{}.{}", ProcessId(), path.filename().string());
   std::ofstream out(tmp, std::ios::binary | std::ios::trunc);
   out.write(data.data(), static_cast<std::streamsize>(data.size()));
   out.close();  // flushes: ENOSPC on the tail shows up here, not in write()
