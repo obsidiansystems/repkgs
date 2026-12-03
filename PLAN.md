@@ -97,11 +97,15 @@ Now:
   into a profile with `nix-env` instead of winget's git, which can then be uninstalled.
   First a rebuilt and re-published Windows seed (`seed-4-windows-provisional-2`), without
   busybox-w32's `make` and `pdpmake` applets, so native builds work from the branch.
-  Rebuilt (`sha256-CT/ixx9IuMaKSN9BtAnVzNKHh2KZKwHtCJJZA22pnas=`), not yet published. Fixed on
+  Published (`seed-4-windows-provisional-2`) and pinned. Fixed on
   the way (Nix 29ba865aba): every `<nix/...>` lookup, so all of the package set, crashed
   once `nix-env` had left a `~/.nix-defexpr/channels` link with an absolute Windows target.
   `-A git` now evaluates as far as openssl, whose build wants perl, which is not set up for
   a Windows build machine.
+  So no perl at all on Windows: curl uses Schannel there and built natively on the box
+  (8.22.0, with zlib and zstd; `https://github.com` answers 200), and git gets a variant built
+  with upstream's MinGW port, make alone, no Rust part, no OpenSSL (66138bf). Its native
+  build is running.
 - Milestone 7: dogfood WFVM in situ on the box, which is a pet: its setup, done by hand so
   far (`nix.conf`, PATHs, the dev Nix), as an in-situ configuration, harmless parts first.
   Then what a profile cannot do: users, OpenSSH server (`sshd_config`, `authorized_keys`,
