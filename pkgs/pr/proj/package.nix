@@ -13,7 +13,13 @@ package {
     ENABLE_TIFF = true;
     BUILD_TESTING = false;
     BUILD_APPS = true;
+    BUILD_PROJSYNC = false; # downloads grids, so needs curl
+    # PROJ finds ../share/proj next to its own library (dladdr, GetModuleFileNameW): no
+    # install prefix compiled in
+    EMBED_PROJ_DATA_PATH = false;
   };
+  # no tool has --version: `proj` alone prints "Rel. <version>" but exits 1
+  tests.version = false;
   dependencies = [
     pkgs.sqlite
     pkgs.libtiff
