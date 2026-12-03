@@ -309,6 +309,13 @@ Found:
 
 ## Known open
 
+- winget's Git for Windows is uninstalled from the box (John, 2026-12-03); git is now repkgs'
+  own, in `jcericson`'s Nix profile. Git for Windows had `core.autocrlf=true` system-wide,
+  so every checkout it made has CRLF files, which the new git shows as modified (whole-file
+  diffs, nothing under `git diff --ignore-cr-at-eol`). Fix: `git checkout -- .` once the
+  CR-only check comes up empty. Done for `~jcericson\repkgs` and `C:\ProgramData\wfvm-config`;
+  Amaan's clones will show the same.
+
 - Since 48b5008 (jig masks `$NIX_BUILD_TOP` on Windows), cmake-bootstrap on the box got a
   cached object from another build: its cmake looks for its modules in
   `C:/Users/jcericson/AppData/Local/Temp/nix-build-2868-.../source`, so every cmake package
