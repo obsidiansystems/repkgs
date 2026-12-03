@@ -95,9 +95,15 @@ Now:
   lock-file fetchers. Ahead of the native git, as it speeds up every rebuild.
   jig compiles for Windows (process spawning, Winsock AF_UNIX sockets, env, permissions,
   `GetModuleFileNameW`). jigd builds with `GOOS=windows`. The bootstrap now builds jig in the
-  native mingw chain, against that chain's libc++, and `cc` from it (1c76d73); first build
-  on the box under way. Then jigd running on the box (socket at
-  `C:\nix\var\nix\jigd\socket`), and `jig_test` on Windows. PE fixup (`reloc-fixup` for
+  native mingw chain, against that chain's libc++, and `cc` from it (1c76d73). Working on the
+  box: ninja, cmake-bootstrap and zlib build through it, and a second zlib build has all 51
+  compiles cached (8 s), with the same CA output. Fixed on the way: drive letters in
+  `$PKGS_PREFIX_MAP`, CRCRLF on relayed stderr, torn `$JIG_LOG` lines from parallel appends,
+  and `$NIX_BUILD_TOP` (a fresh temp dir per build, no sandbox) masked in keys. jigd runs on
+  the box by hand for now (`~\nix-dev\bin\jigd.exe`, cross-built from Linux, socket
+  `C:\ProgramData\nix\var\nix\jigd\socket`, started via `Win32_Process.Create`); a service
+  for it belongs in the in-situ config. Nix: `--check`/`--repair` on Windows (dea3e5d179,
+  f119116ebd), which zlib passes. Next: `jig_test` on Windows. PE fixup (`reloc-fixup` for
   DLL paths) and Windows to POSIX cross are lower priority. Git itself
   meanwhile builds as far as its own derivation, which spawns a command line over Windows'
   32767 limit right after unpacking. (Amaan: that was `fix-shebangs` passing git's ~1000 scripts to one
