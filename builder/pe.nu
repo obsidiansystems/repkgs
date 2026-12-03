@@ -54,7 +54,11 @@ export def main [c: record, renv: record]: nothing -> nothing {
     # on PATH as well, first, though the loader searches it only after System32
     let own = (if $dir in $need { [(storerel $dir $c.out)] } else { [] })
     # argv0 as invoked, for programs that read their name from the command line
-    {env: ($renv | upsert PATH {prepend: ($own ++ $path)}), program: $"{root}/($rel | path dirname)/.real/($rel | path basename)", argv0: "{argv0}"} | to json -r | save -f $"($dir)/.($f | path basename).launch"
+    # launch takes {root} to be its own dir's parent unless told how deep it is (libexec/git-core)
+    let depth = ($rel | path dirname | path split | length)
+    {env: ($renv | upsert PATH {prepend: ($own ++ $path)}), program: $"{root}/($rel | path dirname)/.real/($rel | path basename)", argv0: "{argv0}"}
+    | if $depth == 1 { $in } else { insert depth $depth }
+    | to json -r | save -f $"($dir)/.($f | path basename).launch"
     cp $c.platform.launch $f
     note launcher $"($rel): PATH += ($foreign | each { path dirname | path basename } | str join ' ')"
   }

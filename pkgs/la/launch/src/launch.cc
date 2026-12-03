@@ -19,6 +19,7 @@
 //                "TZDIR": {"default": "{store}/<hash>-tzdata/share/zoneinfo"},
 //                "FOO":   {"set": "bar"}, "BAR": {"unset": []}}}
 //   "sep" defaults to the platform's PATH separator.
+//   "depth":   how far below {root} the launcher is, default 1 (bin/foo). PE wraps libexec/x/y.exe too
 
 #ifdef _WIN32
 #define NOMINMAX
@@ -388,8 +389,6 @@ auto main(int argc, char** argv) -> int {  // NOLINT(bugprone-exception-escape):
   const fs::path self = InvokedPath(args.front());
   ctx.self = self.string();
   const fs::path bindir = self.parent_path();
-  ctx.root = bindir.parent_path().string();
-  ctx.store = bindir.parent_path().parent_path().string();
   const fs::path recpath = bindir / ("." + self.filename().string() + ".launch");
 
   std::ifstream input(recpath);
@@ -403,6 +402,15 @@ auto main(int argc, char** argv) -> int {  // NOLINT(bugprone-exception-escape):
   if (!rec.contains("program")) {
     Die("record lacks program", recpath.string());
   }
+  if (rec.contains("depth") && !rec.at("depth").is_number_unsigned()) {
+    Die("depth must be a count", recpath.string());
+  }
+  fs::path root = bindir;
+  for (auto depth = rec.contains("depth") ? rec.at("depth").get<unsigned>() : 1U; depth > 0; --depth) {
+    root = root.parent_path();
+  }
+  ctx.root = root.string();
+  ctx.store = root.parent_path().string();
 
   const std::string program = Expand(Str(rec.at("program"), "program"), ctx);
   std::string argv0 = rec.contains("argv0") ? Expand(Str(rec.at("argv0"), "argv0"), ctx) : program;
