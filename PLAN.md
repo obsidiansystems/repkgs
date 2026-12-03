@@ -201,7 +201,10 @@ Found:
 - Since e53bbcd (bootstrap: build the mingw chain on a Windows build machine), the
   linux `cc` fails: `pkgs/ll/llvm/cc.nu`'s `if "prebuilt" not-in $env` branch, meant for
   Windows, is taken on Linux too, and `note hello (x ./hello.exe)` errors ("expected
-  string, found nothing"). Every linux build stops at `cc`. Noticed by John.
+  string, found nothing"). Every linux build stops at `cc`. Noticed by John. It
+  also breaks building the windows seed on Linux: `unpack.nu` now runs `chmod` on every
+  non-Windows machine, but the seed's unpacker (nixpkgs' nu and libarchive) has none, so
+  fetching busybox-w32 fails; the old `which chmod` check allowed for that.
 - After fetching, the bootstrap assumes a Linux build machine: stage0 and stage1 build
   glibc, musl and Linux headers, jig is written for Linux, and `mkStage` joins `PATH`
   with `:`. Owner: nobody yet.
