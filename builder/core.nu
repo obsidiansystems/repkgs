@@ -154,7 +154,8 @@ export def fix-shebangs [dir: path, njobs: int = 4, --undo]: nothing -> nothing 
   } else {
     ^find ...$hits -printf '%T@\t%p\n' | lines | split column "\t" mtime f
   })
-  ^chmod u+w ...$hits.f
+  # windows caps a command line at 32767 characters, and git has ~1000 scripts
+  for c in ($hits.f | chunks 128) { ^chmod u+w ...$c }
   let rewrite = {|line: string, first: bool|
     let m = ($line | parse -r '^#! ?(?:/usr/bin/env (?<e>\S+)|(?:/usr(?:/local)?)?/bin/(?!sh\b|env\b)(?<a>[a-z][a-z0-9.]*))(?<args>.*)$')
     if ($m | is-empty) or ((not $first) and ($m.0.e == "")) { return $line }
@@ -172,5 +173,5 @@ export def fix-shebangs [dir: path, njobs: int = 4, --undo]: nothing -> nothing 
       $h
     }
   } | compact)
-  for g in ($done | group-by mtime --to-table) { ^touch -d $"@($g.mtime)" ...$g.items.f }
+  for g in ($done | group-by mtime --to-table) { for c in ($g.items.f | chunks 128) { ^touch -d $"@($g.mtime)" ...$c } }
 }
