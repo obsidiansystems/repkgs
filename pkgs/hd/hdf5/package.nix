@@ -21,7 +21,8 @@ package {
     HDF5_ENABLE_Z_LIB_SUPPORT = true;
     HDF5_ENABLE_SZIP_SUPPORT = false;
   }
-  # mingw's float.h has no FLT16_MAX, though clang has _Float16
-  // on (platform.os == "windows") { HDF5_ENABLE_NONSTANDARD_FEATURE_FLOAT16 = false; };
+  # On mingw, FLT16_MAX and friends come only from clang's float.h, and only with this macro,
+  # which HDF5's _Float16 check defines but its compile does not
+  // on (platform.os == "windows") { CMAKE_C_FLAGS = "-D__STDC_WANT_IEC_60559_TYPES_EXT__"; };
   dependencies = [ pkgs.zlib ];
 }
