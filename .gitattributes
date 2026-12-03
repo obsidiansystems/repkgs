@@ -1,2 +1,7 @@
 # one entry per line, additions from two branches merge textually; `treefmt` normalises
 locks/*.toml merge=union
+# LF in every checkout, whatever the client's core.autocrlf (Git for Windows defaults it to
+# true, which made every file look modified once another git shared the clone). Patches are
+# byte-exact: one patches upstream files with CRLF lines
+* text=auto eol=lf
+*.patch -text
