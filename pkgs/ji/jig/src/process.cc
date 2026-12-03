@@ -3,7 +3,6 @@
 #ifdef _WIN32
 #include <windows.h>
 #else
-#include <stdlib.h>  // NOLINT(modernize-deprecated-headers): setenv/unsetenv are POSIX, not <cstdlib>
 #include <sys/types.h>
 #include <sys/wait.h>
 #include <unistd.h>
@@ -30,17 +29,7 @@ constexpr size_t kPipeChunk = 4096;
 constexpr const char* kSlotEnv = "JIG_SLOT";
 
 // for the children we start next, as the C runtime and the process environment both see it
-void SetSlotEnv(bool set) {
-#ifdef _WIN32
-  ::_putenv_s(kSlotEnv, set ? "1" : "");  // an empty value removes it
-#else
-  if (set) {
-    ::setenv(kSlotEnv, "1", 1);  // NOLINT(concurrency-mt-unsafe): single-threaded, for the child we exec next
-  } else {
-    ::unsetenv(kSlotEnv);  // NOLINT(concurrency-mt-unsafe)
-  }
-#endif
-}
+void SetSlotEnv(bool set) { SetEnv(kSlotEnv, set ? std::optional<std::string>("1") : std::nullopt); }
 }  // namespace
 
 Slot::Slot(CacheClient& cache, const std::string& socket_path) {

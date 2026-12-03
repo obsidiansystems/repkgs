@@ -76,6 +76,8 @@ auto ReadFile(const fs::path& path) -> std::optional<std::string>;
 auto WriteFile(const fs::path& path, std::string_view data) -> bool;
 
 auto Env(const char* name, std::string_view fallback = {}) -> std::string;
+// for the children started next; nullopt unsets
+void SetEnv(const char* name, const std::optional<std::string>& value);
 // first `name` on PATH (name itself if it has a directory part or is not found)
 auto OnPath(const std::string& name) -> std::string;
 

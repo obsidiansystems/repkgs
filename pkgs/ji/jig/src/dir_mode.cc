@@ -3,7 +3,6 @@
 // Directories are implied by the paths. Blobs go up in batches the daemon does not yet have.
 #include "dir_mode.h"
 
-#include <sys/stat.h>
 
 #include <algorithm>
 #include <cstddef>
@@ -109,7 +108,8 @@ auto PutDir(const std::string& socket_path, const std::string& key, const std::s
   size_t uploaded = 0;
   const fs::path root(dir);
   for (const fs::directory_entry& dent : fs::recursive_directory_iterator(root)) {
-    const std::string rel = dent.path().lexically_relative(root).string();
+    // generic: the same listing, and so key, on every OS
+    const std::string rel = dent.path().lexically_relative(root).generic_string();
     if (dent.is_symlink()) {
       listing += std::format("l 0 {}\t{}\n", fs::read_symlink(dent.path()).string(), rel);
       continue;
@@ -121,10 +121,10 @@ auto PutDir(const std::string& socket_path, const std::string& key, const std::s
     if (!data) {
       continue;
     }
-    struct stat sta{};
-    ::stat(dent.path().c_str(), &sta);
+    std::error_code ignored;
+    const auto perms = static_cast<unsigned>(dent.status(ignored).permissions());
     const std::string hash = HashOf(Stored(std::move(*data))).hex();
-    listing += std::format("f {:o} {}\t{}\n", sta.st_mode & kPermBits, hash, rel);
+    listing += std::format("f {:o} {}\t{}\n", perms & kPermBits, hash, rel);
     pending.push_back({.blob_key = BlobKey(hash), .file = dent.path()});
     ++files;
     if (pending.size() == kBatch) {
@@ -180,7 +180,7 @@ auto GetDir(const std::string& socket_path, const std::string& key, const std::s
         continue;
       }
       written.push_back(dest);
-      ::chmod(dest.c_str(), batch.at(i).mode);
+      fs::permissions(dest, static_cast<fs::perms>(batch.at(i).mode), ignored);
     }
   }
   std::println(stderr, "jig: get-dir {}: {} files, {} missing", key, entries.size(), missing);

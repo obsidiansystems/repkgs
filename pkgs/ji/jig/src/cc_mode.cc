@@ -1,6 +1,5 @@
 #include "cc_mode.h"
 
-#include <stdlib.h>  // NOLINT(modernize-deprecated-headers): setenv
 #include <unistd.h>
 
 #include <algorithm>
@@ -310,9 +309,9 @@ auto RunObserved(CacheClient& cache, const std::string& compiler, const Invocati
   Observed obs;
   {
     const Slot slot(cache, "");
-    ::setenv("JIG_ABSENT_LOG", absent_log.c_str(), 1);  // NOLINT(concurrency-mt-unsafe)
+    SetEnv("JIG_ABSENT_LOG", absent_log.string());
     obs.run = Run(compiler, args, StderrMode::kCapture);
-    ::unsetenv("JIG_ABSENT_LOG");  // NOLINT(concurrency-mt-unsafe)
+    SetEnv("JIG_ABSENT_LOG", std::nullopt);
   }
   std::print(stderr, "{}", obs.run.stderr_text);
   if (inv.link) {

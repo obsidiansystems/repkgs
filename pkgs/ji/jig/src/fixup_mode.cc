@@ -1,7 +1,5 @@
 #include "fixup_mode.h"
 
-#include <sys/stat.h>
-
 #include <algorithm>
 #include <cctype>
 #include <cerrno>
@@ -28,14 +26,15 @@ namespace fs = std::filesystem;
 
 // the file may be read-only (installed 0444): writable for the moment
 auto WriteBack(const fs::path& path, const std::string& bytes) -> bool {
-  struct stat status{};
-  const bool have_mode = ::stat(path.c_str(), &status) == 0;
+  std::error_code ignored;
+  const fs::perms mode = fs::status(path, ignored).permissions();
+  const bool have_mode = mode != fs::perms::unknown;
   if (have_mode) {
-    ::chmod(path.c_str(), status.st_mode | S_IWUSR);
+    fs::permissions(path, fs::perms::owner_write, fs::perm_options::add, ignored);
   }
   const bool written = WriteFile(path, bytes);
   if (have_mode) {
-    ::chmod(path.c_str(), status.st_mode);
+    fs::permissions(path, mode, ignored);
   }
   if (!written) {
     std::println(stderr, "{}: cannot write back: {}", path.string(),

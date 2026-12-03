@@ -142,9 +142,9 @@ void TestStoreToolId() {
   }
   jig::WriteFile(tmp / "launch", "");
   fs::create_directory_symlink(tmp / "rust-a", tmp / "alias");
-  assert(store.ToolId(tmp / "rust-a/bin/rustc") == (tmp / "rust-a/bin/rustc").string());
-  assert(store.ToolId(tmp / "rust-a/bin/rustc") != store.ToolId(tmp / "rust-b/bin/rustc"));
-  assert(store.ToolId(tmp / "alias/bin/rustc") == store.ToolId(tmp / "rust-a/bin/rustc"));
+  assert(store.ToolId((tmp / "rust-a/bin/rustc").string()) == (tmp / "rust-a/bin/rustc").string());
+  assert(store.ToolId((tmp / "rust-a/bin/rustc").string()) != store.ToolId((tmp / "rust-b/bin/rustc").string()));
+  assert(store.ToolId((tmp / "alias/bin/rustc").string()) == store.ToolId((tmp / "rust-a/bin/rustc").string()));
   fs::remove_all(tmp);
 }
 

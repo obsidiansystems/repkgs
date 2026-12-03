@@ -1,7 +1,5 @@
 // The ELF half of reloc-fixup: NEEDED and RUNPATH $ORIGIN-relative, PT_INTERP handed to the
 // crt_interp stub (see fixup_mode.h)
-#include <elf.h>
-
 #include <algorithm>
 #include <cstddef>
 #include <cstdint>
@@ -16,6 +14,7 @@
 #include <vector>
 
 #include "base.h"
+#include "elf_defs.h"
 #include "fixup_mode.h"
 #include "store.h"
 

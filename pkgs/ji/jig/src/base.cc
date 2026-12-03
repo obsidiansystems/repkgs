@@ -232,6 +232,19 @@ auto Env(const char* name, std::string_view fallback) -> std::string {
   return value != nullptr ? std::string(value) : std::string(fallback);
 }
 
+void SetEnv(const char* name, const std::optional<std::string>& value) {
+#ifdef _WIN32
+  // an empty value removes it; as POSIX, the C runtime and the process environment both see it
+  ::_putenv_s(name, value.value_or("").c_str());
+#else
+  if (value) {
+    ::setenv(name, value->c_str(), 1);  // NOLINT(concurrency-mt-unsafe): single-threaded, for the child we start next
+  } else {
+    ::unsetenv(name);  // NOLINT(concurrency-mt-unsafe)
+  }
+#endif
+}
+
 auto OnPath(const std::string& name) -> std::string {
   if (!name.contains('/')) {
     for (const std::string& dir : Split(Env("PATH"), ':')) {
