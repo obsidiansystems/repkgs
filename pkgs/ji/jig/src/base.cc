@@ -56,8 +56,13 @@ void UniqueFd::Reset(int raw_fd) {
 constexpr size_t kReadChunk = size_t{1} << 16U;
 
 auto ReadFile(const fs::path& path) -> std::optional<std::string> {
+#ifdef _WIN32
+  // binary, or the C runtime translates line endings; not inherited, as O_CLOEXEC
+  const UniqueFd file(::_wopen(path.c_str(), _O_RDONLY | _O_BINARY | _O_NOINHERIT));
+#else
   // NOLINTNEXTLINE(cppcoreguidelines-pro-type-vararg): open(2) is variadic in POSIX, no mode needed for O_RDONLY
   const UniqueFd file(::open(path.c_str(), O_RDONLY | O_CLOEXEC));
+#endif
   if (!file.valid()) {
     return std::nullopt;
   }

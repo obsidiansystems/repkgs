@@ -1,9 +1,13 @@
 #include "process.h"
 
+#ifdef _WIN32
+#include <windows.h>
+#else
 #include <stdlib.h>  // NOLINT(modernize-deprecated-headers): setenv/unsetenv are POSIX, not <cstdlib>
 #include <sys/types.h>
 #include <sys/wait.h>
 #include <unistd.h>
+#endif
 
 #include <array>
 #include <cerrno>
@@ -24,6 +28,19 @@ constexpr int kExecFailedStatus = 127;  // what sh reports for command-not-found
 constexpr int kSignalStatusBase = 128;
 constexpr size_t kPipeChunk = 4096;
 constexpr const char* kSlotEnv = "JIG_SLOT";
+
+// for the children we start next, as the C runtime and the process environment both see it
+void SetSlotEnv(bool set) {
+#ifdef _WIN32
+  ::_putenv_s(kSlotEnv, set ? "1" : "");  // an empty value removes it
+#else
+  if (set) {
+    ::setenv(kSlotEnv, "1", 1);  // NOLINT(concurrency-mt-unsafe): single-threaded, for the child we exec next
+  } else {
+    ::unsetenv(kSlotEnv);  // NOLINT(concurrency-mt-unsafe)
+  }
+#endif
+}
 }  // namespace
 
 Slot::Slot(CacheClient& cache, const std::string& socket_path) {
@@ -37,16 +54,127 @@ Slot::Slot(CacheClient& cache, const std::string& socket_path) {
   build_ = Env("NIX_BUILD_TOP", "-");
   if (cache.AcquireSlot(build_)) {
     cache_ = &cache;
-    ::setenv(kSlotEnv, "1", 1);  // NOLINT(concurrency-mt-unsafe): single-threaded, for the child we exec next
+    SetSlotEnv(true);
   }
 }
 
 Slot::~Slot() {
   if (cache_ != nullptr) {
     cache_->ReleaseSlot(build_);
-    ::unsetenv(kSlotEnv);  // NOLINT(concurrency-mt-unsafe)
+    SetSlotEnv(false);
   }
 }
+
+#ifdef _WIN32
+
+namespace {
+
+auto Widen(std::string_view text) -> std::wstring {
+  if (text.empty()) {
+    return {};
+  }
+  const int size = ::MultiByteToWideChar(CP_UTF8, 0, text.data(), static_cast<int>(text.size()), nullptr, 0);
+  std::wstring out(static_cast<size_t>(size), L'\0');
+  ::MultiByteToWideChar(CP_UTF8, 0, text.data(), static_cast<int>(text.size()), out.data(), size);
+  return out;
+}
+
+// One argument quoted by the CommandLineToArgvW rules, which the C runtime's argv follows:
+// backslashes are literal unless they precede a quote, where they double. As Nix's escapeArg
+auto QuoteArg(const std::wstring& arg) -> std::wstring {
+  if (!arg.empty() && arg.find_first_of(L" \t\n\v\"") == std::wstring::npos) {
+    return arg;
+  }
+  std::wstring out = L"\"";
+  for (auto it = arg.begin();; ++it) {
+    size_t backslashes = 0;
+    while (it != arg.end() && *it == L'\\') {
+      ++it;
+      ++backslashes;
+    }
+    if (it == arg.end()) {
+      // escape trailing backslashes so they do not escape the closing quote
+      out.append(backslashes * 2, L'\\');
+      break;
+    }
+    if (*it == L'"') {
+      out.append((backslashes * 2) + 1, L'\\');
+    } else {
+      out.append(backslashes, L'\\');
+    }
+    out += *it;
+  }
+  out += L'"';
+  return out;
+}
+
+}  // namespace
+
+// CreateProcessW in place of fork and execvp: it searches PATH, adding .exe, as execvp searches
+// PATH. A captured stream goes to a pipe whose write end only the child holds, so reading it to
+// the end waits for the child, as on POSIX. Windows has no signals: a crash is an exit status
+// (0xC0000005 and the like), reported as 255, so not deterministic
+auto Run(const std::string& program, std::span<const std::string> args, StderrMode stderr_mode) -> RunResult {
+  bool capture = stderr_mode != StderrMode::kInherit;
+  SECURITY_ATTRIBUTES inherit{.nLength = sizeof(SECURITY_ATTRIBUTES), .lpSecurityDescriptor = nullptr, .bInheritHandle = TRUE};
+  HANDLE read_end = nullptr;
+  HANDLE write_end = nullptr;
+  if (capture && ::CreatePipe(&read_end, &write_end, &inherit, 0) == 0) {
+    capture = false;
+  }
+  if (capture) {
+    ::SetHandleInformation(read_end, HANDLE_FLAG_INHERIT, 0);
+  }
+
+  std::wstring command_line = QuoteArg(Widen(program));
+  for (const std::string& arg : args) {
+    command_line += L' ';
+    command_line += QuoteArg(Widen(arg));
+  }
+
+  STARTUPINFOW startup{};
+  startup.cb = sizeof(startup);
+  if (capture) {
+    startup.dwFlags = STARTF_USESTDHANDLES;
+    startup.hStdInput = ::GetStdHandle(STD_INPUT_HANDLE);
+    startup.hStdOutput = stderr_mode == StderrMode::kCaptureStdout ? write_end : ::GetStdHandle(STD_OUTPUT_HANDLE);
+    startup.hStdError = stderr_mode == StderrMode::kCaptureStdout ? ::GetStdHandle(STD_ERROR_HANDLE) : write_end;
+  }
+  PROCESS_INFORMATION process{};
+  const BOOL started = ::CreateProcessW(nullptr, command_line.data(), nullptr, nullptr, capture ? TRUE : FALSE, 0,
+                                        nullptr, nullptr, &startup, &process);
+  if (write_end != nullptr) {
+    ::CloseHandle(write_end);
+  }
+  if (started == 0) {
+    if (read_end != nullptr) {
+      ::CloseHandle(read_end);
+    }
+    return RunResult{.status = kExecFailedStatus, .stderr_text = "jig: CreateProcess failed\n"};
+  }
+  ::CloseHandle(process.hThread);
+
+  RunResult result;
+  if (capture) {
+    std::array<char, kPipeChunk> buf{};
+    DWORD got = 0;
+    while (::ReadFile(read_end, buf.data(), static_cast<DWORD>(buf.size()), &got, nullptr) != 0 && got > 0) {
+      result.stderr_text.append(buf.data(), got);
+    }
+    ::CloseHandle(read_end);
+  }
+  ::WaitForSingleObject(process.hProcess, INFINITE);
+  DWORD code = kExecFailedStatus;
+  ::GetExitCodeProcess(process.hProcess, &code);
+  ::CloseHandle(process.hProcess);
+  // an NTSTATUS crash code (0xC0000005 and the like) would be negative as an int, and so look
+  // deterministic: report anything past 255 as the highest, non-deterministic status
+  constexpr DWORD kMaxStatus = 255;
+  result.status = static_cast<int>(code <= kMaxStatus ? code : kMaxStatus);
+  return result;
+}
+
+#else
 
 auto Run(const std::string& program, std::span<const std::string> args, StderrMode stderr_mode) -> RunResult {
   bool capture_stderr = stderr_mode != StderrMode::kInherit;
@@ -104,6 +232,8 @@ auto Run(const std::string& program, std::span<const std::string> args, StderrMo
   result.status = WIFEXITED(wstatus) ? WEXITSTATUS(wstatus) : kSignalStatusBase + WTERMSIG(wstatus);
   return result;
 }
+
+#endif
 
 auto Deterministic(const RunResult& run) -> bool {
   return run.status < kSignalStatusBase && !run.stderr_text.contains("unable to execute command") &&
