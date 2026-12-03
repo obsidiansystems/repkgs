@@ -7,6 +7,8 @@
 }:
 package {
   name = "nix";
+  # Windows builds the fixes branch, which no release has yet (sources.toml)
+  source = if platform.os == "windows" then "windows" else "default";
   uses = [ "meson" ];
   meson.defs = {
     unit-tests = false;

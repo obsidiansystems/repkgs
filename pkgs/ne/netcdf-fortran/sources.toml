@@ -1,0 +1,12 @@
+[upstream]
+purl = "pkg:github/Unidata/netcdf-fortran"
+
+[[source]]
+key = "default"
+url = "https://github.com/Unidata/netcdf-fortran/archive/refs/tags/{tag}.tar.gz"
+hash = "sha256-5PrbyW3GRLZYS5CPMn+R3gZHWkPLrhzBrhNeX42uTWs="
+
+[pin]
+version = "4.6.2"
+tag = "v4.6.2"
+date = "2025-04-29"

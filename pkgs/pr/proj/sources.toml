@@ -1,0 +1,11 @@
+[upstream]
+purl = "pkg:github/OSGeo/PROJ"
+
+[[source]]
+key = "default"
+url = "https://download.osgeo.org/proj/proj-{version}.tar.gz"
+hash = "sha256-AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA="
+
+[pin]
+version = "9.6.2"
+date = "2025-06-05"
