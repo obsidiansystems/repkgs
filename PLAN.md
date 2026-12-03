@@ -301,9 +301,11 @@ Found:
   `AR=llvm-ar`, the Linux variant's `relocatable.patch` (the fallback prefix was the build
   prefix), git finding its prefix from `bin/.real`, and launchers deeper than `bin/` (launch
   `depth`, for `libexec/git-core`). Checked with a test variant without curl, expat and
-  pcre2, which need cmake and so the poisoned cache above. Open: git runs some commands
-  through `sh` (clone's `unset GIT_DIR; git-upload-pack`), which Git for Windows ships and
-  ours does not have at run time. With the seed's busybox on PATH the clone works.
+  pcre2, which need cmake and so the poisoned cache above. git runs some commands through
+  `sh` (clone's `unset GIT_DIR; git-upload-pack`), so it depends on a new `busybox-w32`
+  package (built natively, from GitHub as frippery.org refuses AWS), whose `sh.exe` its
+  launchers put on PATH, as Git for Windows ships its own. The clone works without any `sh`
+  on the caller's PATH.
 - Fixed (Nix 3fc9d5efbd). An error thrown while evaluating (`BadFilename`) crashed Nix on
   Windows ("Nix crashed. This is a bug"). `OsFilename`'s check from a portable name is
   `noexcept`, an assertion, and the source accessor applied it to the evaluator's paths,
