@@ -1,0 +1,22 @@
+A PE launcher (builder/pe.nu) takes bin/cmake.exe and runs the program from bin/.real,
+from where cmake would not find share/cmake-* beside bin.
+
+--- a/Source/cmSystemTools.cxx
++++ b/Source/cmSystemTools.cxx
+@@ -2998,12 +2998,15 @@
+   return true;
+ }
+ 
+-bool FindCMakeResourcesInInstallTree(std::string const& exe_dir)
++bool FindCMakeResourcesInInstallTree(std::string exe_dir)
+ {
+   // Install tree has
+   // - "<prefix><CMAKE_BIN_DIR>/cmake"
+   // - "<prefix><CMAKE_DATA_DIR>"
+   // - "<prefix><CMAKE_DOC_DIR>"
++  if (cmHasLiteralSuffix(exe_dir, CMAKE_BIN_DIR "/.real")) {
++    exe_dir.resize(exe_dir.size() - cmStrLen("/.real"));
++  }
+   if (cmHasLiteralSuffix(exe_dir, CMAKE_BIN_DIR)) {
+     std::string const prefix =
+       exe_dir.substr(0, exe_dir.size() - cmStrLen(CMAKE_BIN_DIR));

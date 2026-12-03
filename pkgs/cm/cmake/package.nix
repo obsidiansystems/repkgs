@@ -4,6 +4,8 @@
   variant,
   pkgs,
   buildPkgs,
+  platform,
+  on,
 }:
 let
   system = builtins.filter (p: p.supported) [
@@ -25,6 +27,7 @@ let
 in
 variant pkgs.cmake-bootstrap {
   name.set = "cmake";
+  patches.append = on (platform.os == "windows") [ ./launcher-real-dir.patch ];
   uses.set = [ "cmake" ];
   make.remove = true;
   platforms.remove = true;
