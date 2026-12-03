@@ -28,7 +28,7 @@ export def main [c: record, renv: record]: nothing -> nothing {
   let dirs = (($pes | path dirname) ++ ($deps | each {|d| [$"($d)/bin" $"($d)/lib"] } | flatten) ++ [$"($c.platform.sysroot)/bin"] | uniq | where { path exists })
   let has = ($dirs | each {|d| {d: $d, dlls: (ls -l $d | update name { path basename | str lowercase })} })
   let need = ($pes | each { imports $in } | flatten | uniq | each {|n|
-    let hit = ($has | each {|h| $h.dlls | where name == $n | each {|e| $h.d | path join ($e.target? | default $n) | path expand | path dirname } } | flatten | get -o 0)
+    let hit = ($has | each {|h| $h.dlls | where name == $n | each {|e| $h.d | path join ($e.target? | default $n) | path expand | path dirname | str replace -a '\' '/' } } | flatten | get -o 0)
     if $hit == null and not (system-dll $c.platform.sysroot $n) {
       error make {msg: $"($n) is imported but neither the package, a dependency nor the OS provides it"}
     }

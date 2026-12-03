@@ -49,14 +49,20 @@ export def dep-dirs [deps: list<record<name: string, root: string>>, field: stri
   $deps | each {|d| $d | get $field | each {|rel| $"($d.root)/($rel)" } } | flatten
 }
 
+# store paths -> {root}/{store} templates launch expands. Windows Nix spells the store dir with
+# backslashes, and paths that went through `path expand` there have them too
+export def storerel [p: string, out: string]: nothing -> string {
+  let slashed = {|s| $s | str replace -a '\' '/' }
+  do $slashed $p | str replace -a (do $slashed $out) "{root}" | str replace -a (do $slashed $env.NIX_STORE) "{store}"
+}
+
 # exports.json: spec.exports over the defaults, exports = false: nothing to link against
 export def write-exports [out: string, spec: record, platform: record, deps: list<record>]: nothing -> nothing {
   let none = {includeDirs: [], libDirs: [], libs: [], pkgconfigDirs: [], aclocalDirs: []}
   let own = (if $spec.exports? == false { $none } else { $spec.exports? | default {} })
   let exports = (exports-of $out | upsert libs (linkable-libs $platform $"($out)/lib") | merge $own | upsert name $spec.name)
   let exports = ($exports | update propagate { $in ++ (required-deps $out $deps $exports) | uniq })
-  let rel = {|s| $s | str replace -a $out "{root}" | str replace -a $env.NIX_STORE "{store}" }
-  let exports = (if ($exports.dllDirs | is-empty) { $exports | reject dllDirs } else { $exports | update dllDirs { each { do $rel $in } } })
+  let exports = (if ($exports.dllDirs | is-empty) { $exports | reject dllDirs } else { $exports | update dllDirs { each { storerel $in $out } } })
   $exports | to json | save -f $"($out)/exports.json"
 }
 
