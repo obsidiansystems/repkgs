@@ -54,6 +54,8 @@ if windowsNative then
       pkgs.expat
       pkgs.pcre2
       pkgs.libiconv
+      # sh for aliases, hooks and transports (clone's `git-upload-pack`), on the launcher's PATH
+      pkgs.busybox-w32
     ];
   }
 else
