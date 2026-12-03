@@ -34,6 +34,10 @@ Done:
   - repkgs: the `x86_64-windows` seed (`pkgs/se/seed/build.nix`): `nu.exe` (linked
     dynamically, as static mingw-w64 rust's `std` wants `-lgcc_s`) and static
     `bsdtar.exe`, importing only system DLLs.
+  - repkgs: the seed pinned in `pkgs/se/seed/sources.toml`, highly provisionally, from a
+    prerelease on obsidiansystems/repkgs (`seed-4-windows-provisional-1`, with llvm,
+    busybox-w32 and make), checked on the box; its proper home is Mic92/repkgs' seed
+    releases.
 - Milestone 2, the executable bit on Windows: Nix keeps it as an empty
   `file:nix-executable` NTFS stream (`RestoreSink` writes it, `lstat`/`fstat` report it),
   so NARs round-trip (repkgs' linux seed verifies on Windows too), and `unpack.nu` gives
@@ -68,8 +72,6 @@ Now:
 
 Next:
 
-- Publish the Windows seed nar and pin it in `pkgs/se/seed/sources.toml`; where to
-  publish it is undecided.
 - Milestone 7: WFVM on Windows itself (QEMU for Windows, no KVM). Later, `cdrkit` (only
   for legacy BIOS installs), `expect` (only for the MSYS2 layer), and EDK2 built here
   rather than Debian's OVMF.
