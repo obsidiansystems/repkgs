@@ -1,0 +1,12 @@
+[upstream]
+purl = "pkg:github/Deltares/Delft3D"
+
+[[source]]
+key = "default"
+url = "https://github.com/Deltares/Delft3D/archive/refs/tags/{tag}.tar.gz"
+hash = "sha256-qG06UW/lIfCYMavMdjc6IZ3aLjDtZtfVpqjbIxJ0AZY="
+
+[pin]
+version = "2027.01"
+tag = "DIMRset_2027.01"
+date = "2026-11-17"

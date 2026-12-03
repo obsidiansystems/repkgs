@@ -1,0 +1,31 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: John Ericson <John.Ericson@Obsidian.Systems>
+Date: Thu, 3 Dec 2026 09:33:44 -0500
+Subject: [PATCH 2/9] cmake: build the vendored triangle instead of finding a
+ package
+
+Upstream's Conan recipe for `triangle/1.6-deltares.2` builds
+`src/third_party_open/triangle` from this same repository. Build it
+in-tree and alias `triangle::triangle`, so no separate package is
+needed.
+
+Assisted-by: Claude Code (claude-opus-5-5)
+---
+ src/cmake/CMakeLists.txt | 4 +++-
+ 1 file changed, 3 insertions(+), 1 deletion(-)
+
+diff --git a/src/cmake/CMakeLists.txt b/src/cmake/CMakeLists.txt
+index 22056eddfc..10a06c93fc 100644
+--- a/src/cmake/CMakeLists.txt
++++ b/src/cmake/CMakeLists.txt
+@@ -63,7 +63,9 @@ find_package(TIFF CONFIG REQUIRED)
+ find_package(PROJ CONFIG REQUIRED)
+ find_package(GDAL CONFIG REQUIRED)
+ find_package(PETSc CONFIG REQUIRED)
+-find_package(triangle CONFIG REQUIRED)
++# triangle: the copy vendored here, as upstream's Conan recipe builds it, rather than a package
++add_subdirectory(${CMAKE_CURRENT_SOURCE_DIR}/../third_party_open/triangle ${CMAKE_BINARY_DIR}/triangle)
++add_library(triangle::triangle ALIAS triangle)
+ find_package(Boost CONFIG REQUIRED)
+ find_package(precice CONFIG REQUIRED)
+ find_package(GTest CONFIG REQUIRED)

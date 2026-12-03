@@ -1,0 +1,29 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: John Ericson <John.Ericson@Obsidian.Systems>
+Date: Thu, 3 Dec 2026 09:51:49 -0500
+Subject: [PATCH 7/9] cmake: `D3D_WITHOUT_FBC`, the fm-suite without FBC
+
+FBC needs Xerces-C and a prebuilt `xsd` code generator. Off by default.
+
+Assisted-by: Claude Code (claude-opus-5-5)
+---
+ src/cmake/configurations/suites/fm_configuration.cmake | 6 +++++-
+ 1 file changed, 5 insertions(+), 1 deletion(-)
+
+diff --git a/src/cmake/configurations/suites/fm_configuration.cmake b/src/cmake/configurations/suites/fm_configuration.cmake
+index 1b2732324a..fd40aa9904 100644
+--- a/src/cmake/configurations/suites/fm_configuration.cmake
++++ b/src/cmake/configurations/suites/fm_configuration.cmake
+@@ -10,7 +10,11 @@ include(${CMAKE_CURRENT_SOURCE_DIR}/configurations/components/dwaves_configurati
+ 
+ include(${CMAKE_CURRENT_SOURCE_DIR}/configurations/components/drr_configuration.cmake)
+ 
+-include(${CMAKE_CURRENT_SOURCE_DIR}/configurations/components/fbc_configuration.cmake)
++# FBC needs Xerces-C and a prebuilt xsd code generator
++option(D3D_WITHOUT_FBC "Build the suite without the FBC component" OFF)
++if (NOT D3D_WITHOUT_FBC)
++    include(${CMAKE_CURRENT_SOURCE_DIR}/configurations/components/fbc_configuration.cmake)
++endif()
+ 
+ include(${CMAKE_CURRENT_SOURCE_DIR}/configurations/components/dsle_configuration.cmake)
+ 

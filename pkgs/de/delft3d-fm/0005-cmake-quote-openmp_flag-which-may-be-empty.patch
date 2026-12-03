@@ -1,0 +1,53 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: John Ericson <John.Ericson@Obsidian.Systems>
+Date: Thu, 3 Dec 2026 09:51:31 -0500
+Subject: [PATCH 5/9] cmake: quote `${openmp_flag}`, which may be empty
+
+An empty `openmp_flag` made `set_target_properties` short an argument.
+
+Assisted-by: Claude Code (claude-opus-5-5)
+---
+ src/engines_gpl/dflowfm/packages/dflowfm-cli_exe/CMakeLists.txt | 2 +-
+ src/engines_gpl/dflowfm/packages/dflowfm_kernel/CMakeLists.txt  | 2 +-
+ src/third_party_open/swan/swan_omp/CMakeLists.txt               | 2 +-
+ 3 files changed, 3 insertions(+), 3 deletions(-)
+
+diff --git a/src/engines_gpl/dflowfm/packages/dflowfm-cli_exe/CMakeLists.txt b/src/engines_gpl/dflowfm/packages/dflowfm-cli_exe/CMakeLists.txt
+index bb3125a89a..db2ad245c9 100644
+--- a/src/engines_gpl/dflowfm/packages/dflowfm-cli_exe/CMakeLists.txt
++++ b/src/engines_gpl/dflowfm/packages/dflowfm-cli_exe/CMakeLists.txt
+@@ -31,7 +31,7 @@ endif(UNIX)
+ 
+ 
+ if(WIN32)
+-    set_target_properties(${executable_name} PROPERTIES COMPILE_FLAGS ${openmp_flag})
++    set_target_properties(${executable_name} PROPERTIES COMPILE_FLAGS "${openmp_flag}")
+ endif(WIN32)
+ 
+ 
+diff --git a/src/engines_gpl/dflowfm/packages/dflowfm_kernel/CMakeLists.txt b/src/engines_gpl/dflowfm/packages/dflowfm_kernel/CMakeLists.txt
+index 2e9655f2d9..af7e20829c 100644
+--- a/src/engines_gpl/dflowfm/packages/dflowfm_kernel/CMakeLists.txt
++++ b/src/engines_gpl/dflowfm/packages/dflowfm_kernel/CMakeLists.txt
+@@ -259,7 +259,7 @@ set_source_files_properties(${fortran_version_files}
+                             PROPERTIES COMPILE_OPTIONS "${file_preprocessor_flag}")
+ 
+ # Define preprocessor definitions
+-set_target_properties(${library_name} PROPERTIES COMPILE_FLAGS ${openmp_flag})
++set_target_properties(${library_name} PROPERTIES COMPILE_FLAGS "${openmp_flag}")
+ target_compile_definitions(${library_name} PRIVATE DFLOWFM_STACK_SIZE_BYTES=${DFLOWFM_STACK_SIZE_BYTES})
+ if (WIN32)
+     if(WITH_INTERACTER)
+diff --git a/src/third_party_open/swan/swan_omp/CMakeLists.txt b/src/third_party_open/swan/swan_omp/CMakeLists.txt
+index 05073a9296..eeee42bbc7 100644
+--- a/src/third_party_open/swan/swan_omp/CMakeLists.txt
++++ b/src/third_party_open/swan/swan_omp/CMakeLists.txt
+@@ -42,7 +42,7 @@ if (WIN32)
+     # Set linker options
+     message(STATUS "Setting target_link_options in windows")
+     target_link_options(${executable_name} PRIVATE ${nologo_flag})
+-    set_target_properties(${executable_name} PROPERTIES COMPILE_FLAGS ${openmp_flag})
++    set_target_properties(${executable_name} PROPERTIES COMPILE_FLAGS "${openmp_flag}")
+ endif(WIN32)
+ 
+ if(UNIX)

@@ -1,0 +1,86 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: John Ericson <John.Ericson@Obsidian.Systems>
+Date: Thu, 3 Dec 2026 09:35:20 -0500
+Subject: [PATCH 3/9] cmake: `D3D_SERIAL`, a build without MPI or PETSc
+
+Off by default, so upstream's build is unchanged. When on, it skips
+`find_package(PETSc)` and MPI, and leaves `HAVE_MPI` and `HAVE_PETSC`
+undefined. The Fortran already guards MPI and PETSc behind these.
+dflowfm_kernel then links PETSc only when MPI and PETSc are present.
+
+Assisted-by: Claude Code (claude-opus-5-5)
+---
+ src/cmake/CMakeLists.txt                         | 16 ++++++++++++----
+ .../packages/dflowfm_kernel/CMakeLists.txt       | 10 ++++++++--
+ 2 files changed, 20 insertions(+), 6 deletions(-)
+
+diff --git a/src/cmake/CMakeLists.txt b/src/cmake/CMakeLists.txt
+index 10a06c93fc..987021dce2 100644
+--- a/src/cmake/CMakeLists.txt
++++ b/src/cmake/CMakeLists.txt
+@@ -62,7 +62,11 @@ find_package(expat CONFIG REQUIRED)
+ find_package(TIFF CONFIG REQUIRED)
+ find_package(PROJ CONFIG REQUIRED)
+ find_package(GDAL CONFIG REQUIRED)
+-find_package(PETSc CONFIG REQUIRED)
++# D3D_SERIAL: no MPI or PETSc, for builds outside upstream's Conan setup
++option(D3D_SERIAL "Build without MPI and PETSc" OFF)
++if (NOT D3D_SERIAL)
++    find_package(PETSc CONFIG REQUIRED)
++endif()
+ # triangle: the copy vendored here, as upstream's Conan recipe builds it, rather than a package
+ add_subdirectory(${CMAKE_CURRENT_SOURCE_DIR}/../third_party_open/triangle ${CMAKE_BINARY_DIR}/triangle)
+ add_library(triangle::triangle ALIAS triangle)
+@@ -148,7 +152,9 @@ if (WIN32)
+ 
+     list(POP_BACK CMAKE_MESSAGE_INDENT)
+ 
+-    add_definitions(-DHAVE_MPI=1)
++    if (NOT D3D_SERIAL)
++        add_definitions(-DHAVE_MPI=1)
++    endif()
+ 
+     list(POP_BACK CMAKE_MESSAGE_INDENT)
+ endif()
+@@ -159,8 +165,10 @@ if (UNIX)
+     find_package(PkgConfig REQUIRED)
+ 
+     #MPI
+-    find_package(MPI REQUIRED)
+-    add_definitions(-DHAVE_MPI)
++    if (NOT D3D_SERIAL)
++        find_package(MPI REQUIRED)
++        add_definitions(-DHAVE_MPI)
++    endif()
+     set(mpi_module_path ${mpi_include_path})
+ endif(UNIX)
+ 
+diff --git a/src/engines_gpl/dflowfm/packages/dflowfm_kernel/CMakeLists.txt b/src/engines_gpl/dflowfm/packages/dflowfm_kernel/CMakeLists.txt
+index 4a0a00470b..2e9655f2d9 100644
+--- a/src/engines_gpl/dflowfm/packages/dflowfm_kernel/CMakeLists.txt
++++ b/src/engines_gpl/dflowfm/packages/dflowfm_kernel/CMakeLists.txt
+@@ -168,8 +168,10 @@ target_link_libraries(${library_name} PRIVATE
+                       waq_utils_c
+                       waq_utils_f
+                       spherepack
+-                      PETSc::PETSc
+ )
++if (NOT D3D_SERIAL)
++    target_link_libraries(${library_name} PRIVATE PETSc::PETSc)
++endif()
+ 
+ if (UNIX)
+     target_link_libraries(${library_name} PRIVATE
+@@ -271,7 +273,11 @@ if (WIN32)
+ endif(WIN32)
+ 
+ if (UNIX)
+-    target_compile_definitions(${library_name} PUBLIC "HAVE_METIS;HAVE_MPI;HAVE_PETSC")
++    if (D3D_SERIAL)
++        target_compile_definitions(${library_name} PUBLIC "HAVE_METIS")
++    else()
++        target_compile_definitions(${library_name} PUBLIC "HAVE_METIS;HAVE_MPI;HAVE_PETSC")
++    endif()
+     find_package(OpenMP COMPONENTS Fortran)
+     if(OpenMP_Fortran_FOUND)
+          target_link_libraries(${library_name} PRIVATE ${OpenMP_Fortran_LIBRARIES})

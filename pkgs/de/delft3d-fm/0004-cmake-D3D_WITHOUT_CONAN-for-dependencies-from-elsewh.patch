@@ -1,0 +1,33 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: John Ericson <John.Ericson@Obsidian.Systems>
+Date: Thu, 3 Dec 2026 09:50:44 -0500
+Subject: [PATCH 4/9] cmake: `D3D_WITHOUT_CONAN`, for dependencies from
+ elsewhere
+
+The configure stops unless `conan install` has run since `conan.lock`
+or `conanfile.py` last changed. Packagers that provide the dependencies
+through `CMAKE_PREFIX_PATH` have no Conan stamp, so the option skips
+that check. Off by default.
+
+Assisted-by: Claude Code (claude-opus-5-5)
+---
+ src/cmake/CMakeLists.txt | 5 +++--
+ 1 file changed, 3 insertions(+), 2 deletions(-)
+
+diff --git a/src/cmake/CMakeLists.txt b/src/cmake/CMakeLists.txt
+index 987021dce2..4fabe6ffe4 100644
+--- a/src/cmake/CMakeLists.txt
++++ b/src/cmake/CMakeLists.txt
+@@ -41,9 +41,10 @@ set(checkout_root ${checkout_src_root}/..)
+ # (e.g. profile changes aren't taken into account), but it is a good basic safety net.
+ set(conan_lock_source "${checkout_root}/conan.lock")
+ set(conan_file_source "${checkout_root}/conanfile.py")
++option(D3D_WITHOUT_CONAN "Dependencies come from elsewhere (CMAKE_PREFIX_PATH), not conan install" OFF)
+ set(conan_stamp "${CMAKE_BINARY_DIR}/conan/generators/conan.stamp")
+-if("${conan_lock_source}" IS_NEWER_THAN "${conan_stamp}" OR
+-   "${conan_file_source}" IS_NEWER_THAN "${conan_stamp}")
++if(NOT D3D_WITHOUT_CONAN AND ("${conan_lock_source}" IS_NEWER_THAN "${conan_stamp}" OR
++   "${conan_file_source}" IS_NEWER_THAN "${conan_stamp}"))
+     message(FATAL_ERROR
+         "The conan configuration has been updated since the last conan install. "
+         "Please do a clean build using build.py to ensure dependencies are up to date."

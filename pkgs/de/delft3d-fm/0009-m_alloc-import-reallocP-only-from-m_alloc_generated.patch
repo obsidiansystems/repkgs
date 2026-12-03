@@ -1,0 +1,28 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: John Ericson <John.Ericson@Obsidian.Systems>
+Date: Thu, 3 Dec 2026 09:55:25 -0500
+Subject: [PATCH 9/9] `m_alloc`: import `reallocP` only from
+ `m_alloc_generated`
+
+`m_alloc_handwritten` has no `reallocP`. Intel Fortran accepts the
+import, but flang rejects importing a name the module lacks, and so
+does the standard.
+
+Assisted-by: Claude Code (claude-opus-5-5)
+---
+ .../deltares_common/packages/deltares_common/src/m_alloc.f90    | 2 +-
+ 1 file changed, 1 insertion(+), 1 deletion(-)
+
+diff --git a/src/utils_lgpl/deltares_common/packages/deltares_common/src/m_alloc.f90 b/src/utils_lgpl/deltares_common/packages/deltares_common/src/m_alloc.f90
+index d6b80b80e7..608fb8703b 100644
+--- a/src/utils_lgpl/deltares_common/packages/deltares_common/src/m_alloc.f90
++++ b/src/utils_lgpl/deltares_common/packages/deltares_common/src/m_alloc.f90
+@@ -29,7 +29,7 @@
+ !> Utility routines for memory (re)allocation.
+ module m_alloc
+    use m_alloc_generated, only: realloc, reallocP
+-   use m_alloc_handwritten, only: realloc, reallocP, aerr, allocSize, reserve_sufficient_space
++   use m_alloc_handwritten, only: realloc, aerr, allocSize, reserve_sufficient_space
+    implicit none
+    private
+ 

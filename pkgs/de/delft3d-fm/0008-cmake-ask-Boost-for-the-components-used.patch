@@ -1,0 +1,28 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: John Ericson <John.Ericson@Obsidian.Systems>
+Date: Thu, 3 Dec 2026 09:52:34 -0500
+Subject: [PATCH 8/9] cmake: ask Boost for the components used
+
+Conan's Boost config defines a target for every component, but Boost's
+own CMake config defines only the components requested. So
+`Boost::program_options` was missing.
+
+Assisted-by: Claude Code (claude-opus-5-5)
+---
+ src/cmake/CMakeLists.txt | 3 ++-
+ 1 file changed, 2 insertions(+), 1 deletion(-)
+
+diff --git a/src/cmake/CMakeLists.txt b/src/cmake/CMakeLists.txt
+index 4fabe6ffe4..22a9efa109 100644
+--- a/src/cmake/CMakeLists.txt
++++ b/src/cmake/CMakeLists.txt
+@@ -71,7 +71,8 @@ endif()
+ # triangle: the copy vendored here, as upstream's Conan recipe builds it, rather than a package
+ add_subdirectory(${CMAKE_CURRENT_SOURCE_DIR}/../third_party_open/triangle ${CMAKE_BINARY_DIR}/triangle)
+ add_library(triangle::triangle ALIAS triangle)
+-find_package(Boost CONFIG REQUIRED)
++# the components used, as Boost's own CMake config defines only those asked for (Conan's, all)
++find_package(Boost CONFIG REQUIRED COMPONENTS date_time filesystem program_options)
+ find_package(precice CONFIG REQUIRED)
+ find_package(GTest CONFIG REQUIRED)
+ 

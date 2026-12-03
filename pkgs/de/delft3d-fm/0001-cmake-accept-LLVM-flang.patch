@@ -1,0 +1,55 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: John Ericson <John.Ericson@Obsidian.Systems>
+Date: Thu, 3 Dec 2026 09:19:15 -0500
+Subject: [PATCH 1/9] cmake: accept LLVM flang
+
+Upstream accepts only GNU or Intel Fortran. `flang.cmake` uses
+`gnu.cmake`'s flags in flang's spelling, without OpenMP for now (flang's
+needs libomp) and without `-fallow-argument-mismatch`, which flang
+doesn't need (it only warns).
+
+Assisted-by: Claude Code (claude-opus-5-5)
+---
+ src/cmake/CMakeLists.txt               |  2 ++
+ src/cmake/compiler_options/flang.cmake | 19 +++++++++++++++++++
+ 2 files changed, 21 insertions(+)
+ create mode 100644 src/cmake/compiler_options/flang.cmake
+
+diff --git a/src/cmake/CMakeLists.txt b/src/cmake/CMakeLists.txt
+index 405db6274f..22056eddfc 100644
+--- a/src/cmake/CMakeLists.txt
++++ b/src/cmake/CMakeLists.txt
+@@ -97,6 +97,8 @@ set(DFLOWFM_STACK_SIZE_BYTES 20000000 CACHE STRING "DFlowFM stack size in bytes"
+ 
+ if(${CMAKE_Fortran_COMPILER_ID} MATCHES "GNU")
+     include(compiler_options/gnu.cmake)
++elseif(${CMAKE_Fortran_COMPILER_ID} MATCHES "LLVMFlang")
++    include(compiler_options/flang.cmake)
+ elseif(${CMAKE_Fortran_COMPILER_ID} MATCHES "Intel")
+     include(compiler_options/intel.cmake)
+ else()
+diff --git a/src/cmake/compiler_options/flang.cmake b/src/cmake/compiler_options/flang.cmake
+new file mode 100644
+index 0000000000..b8f130e734
+--- /dev/null
++++ b/src/cmake/compiler_options/flang.cmake
+@@ -0,0 +1,19 @@
++# LLVM flang (repkgs): gnu.cmake's flags in flang's spelling. No OpenMP for now, as flang's
++# needs libomp, and no -fallow-argument-mismatch, which flang does not need (it warns)
++enable_language (Fortran)
++set(src_root_dir ${CMAKE_SOURCE_DIR}/..)
++
++set(CMAKE_CXX_FLAGS_RELEASE      "-O2 -fPIC")
++set(CMAKE_C_FLAGS_RELEASE        "-O2 -fPIC")
++set(CMAKE_Fortran_FLAGS          "-O2 -fPIC -ffixed-line-length=132")
++set(CMAKE_CXX_FLAGS_DEBUG        "-g -O0 -fPIC")
++set(CMAKE_C_FLAGS_DEBUG          "-g -O0 -fPIC")
++
++set(cpp_compiler_flags           "-std=c++17")
++set(dialect                      "")
++set(bounds                       "")
++
++set(file_preprocessor_flag       "-cpp")
++set(traceback_flag               "")
++
++set(CMAKE_POSITION_INDEPENDENT_CODE ON)

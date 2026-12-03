@@ -1,0 +1,33 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: John Ericson <John.Ericson@Obsidian.Systems>
+Date: Thu, 3 Dec 2026 09:51:31 -0500
+Subject: [PATCH 6/9] cmake: `ESMF_RegridWeightGen` optional on Unix
+
+Without ESMF, D-Waves lacks only the regridding that this external tool
+does. Warn instead of failing the configure.
+
+Assisted-by: Claude Code (claude-opus-5-5)
+---
+ src/engines_gpl/wave/packages/wave/wave_exe.cmake | 9 +++++++--
+ 1 file changed, 7 insertions(+), 2 deletions(-)
+
+diff --git a/src/engines_gpl/wave/packages/wave/wave_exe.cmake b/src/engines_gpl/wave/packages/wave/wave_exe.cmake
+index 58fb11212e..eb07357ee5 100644
+--- a/src/engines_gpl/wave/packages/wave/wave_exe.cmake
++++ b/src/engines_gpl/wave/packages/wave/wave_exe.cmake
+@@ -82,8 +82,13 @@ endif()
+ install(PROGRAMS ${CMAKE_SOURCE_DIR}/../engines_gpl/wave/scripts/run_dwaves.${platform_extension}  DESTINATION bin)
+ if (UNIX)
+     install(PROGRAMS ${CMAKE_SOURCE_DIR}/../third_party_open/esmf/lnx64/scripts/ESMF_RegridWeightGen_in_Delft3D-WAVE.sh DESTINATION bin)
+-    find_program(ESMF_REGRIDWEIGHTGEN_EXECUTABLE ESMF_RegridWeightGen REQUIRED)
+-    install(PROGRAMS ${ESMF_REGRIDWEIGHTGEN_EXECUTABLE} DESTINATION bin)
++    # optional: without ESMF, D-Waves lacks only the regridding this tool does
++    find_program(ESMF_REGRIDWEIGHTGEN_EXECUTABLE ESMF_RegridWeightGen)
++    if (ESMF_REGRIDWEIGHTGEN_EXECUTABLE)
++        install(PROGRAMS ${ESMF_REGRIDWEIGHTGEN_EXECUTABLE} DESTINATION bin)
++    else()
++        message(WARNING "ESMF_RegridWeightGen not found: D-Waves will not regrid with ESMF")
++    endif()
+ endif(UNIX)
+ if(WIN32)
+     install(PROGRAMS ${CMAKE_SOURCE_DIR}/../third_party_open/esmf/win64/scripts/ESMF_RegridWeightGen_in_Delft3D-WAVE.bat DESTINATION bin)
