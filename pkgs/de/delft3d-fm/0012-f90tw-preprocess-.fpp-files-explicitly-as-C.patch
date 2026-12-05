@@ -1,0 +1,30 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: John Ericson <John.Ericson@Obsidian.Systems>
+Date: Thu, 3 Dec 2026 10:36:49 -0500
+Subject: [PATCH 12/13] f90tw: preprocess `.fpp` files explicitly as C
+
+clang treats `.fpp` as Fortran and hands it to `gcc`. Where `gcc` is
+a wrapper that runs clang again, as repkgs' jig is, that loops forever.
+It forked thousands of processes until the build machine ran out of
+memory. `-x c` keeps clang to its own preprocessor. The file has no
+Fortran `//` for C preprocessing to eat.
+
+Assisted-by: Claude Code (claude-opus-5-5)
+---
+ src/third_party_open/f90tw/f90tw-main/f90tw/CMakeLists.txt | 3 ++-
+ 1 file changed, 2 insertions(+), 1 deletion(-)
+
+diff --git a/src/third_party_open/f90tw/f90tw-main/f90tw/CMakeLists.txt b/src/third_party_open/f90tw/f90tw-main/f90tw/CMakeLists.txt
+index cbc75be3a2..011be926d8 100644
+--- a/src/third_party_open/f90tw/f90tw-main/f90tw/CMakeLists.txt
++++ b/src/third_party_open/f90tw/f90tw-main/f90tw/CMakeLists.txt
+@@ -185,7 +185,8 @@ if(WIN32)
+     set(FPP_OPTIONS /E)
+     set(FPP_SWITCH /)
+ else()
+-    set(FPP_OPTIONS -E)
++    # as C: clang takes .fpp for Fortran and hands it to `gcc`, which may be a wrapper around clang
++    set(FPP_OPTIONS -E -x c)
+     set(FPP_SWITCH -)
+ endif()
+ 

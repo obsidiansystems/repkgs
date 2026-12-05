@@ -40,6 +40,8 @@ package {
     pkgs.precice
     pkgs.pugixml
     pkgs.util-linux # libuuid
+    pkgs.libomp
+    pkgs.libomp-fortran # omp_lib.mod for flang
     pkgs.googletest
   ];
 }

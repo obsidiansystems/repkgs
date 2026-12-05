@@ -1,7 +1,7 @@
 From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
 From: John Ericson <John.Ericson@Obsidian.Systems>
 Date: Thu, 3 Dec 2026 09:55:25 -0500
-Subject: [PATCH 9/9] `m_alloc`: import `reallocP` only from
+Subject: [PATCH 09/13] `m_alloc`: import `reallocP` only from
  `m_alloc_generated`
 
 `m_alloc_handwritten` has no `reallocP`. Intel Fortran accepts the

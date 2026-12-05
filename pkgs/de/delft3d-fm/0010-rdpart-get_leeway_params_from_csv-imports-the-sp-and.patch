@@ -1,0 +1,27 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: John Ericson <John.Ericson@Obsidian.Systems>
+Date: Thu, 3 Dec 2026 10:26:29 -0500
+Subject: [PATCH 10/13] `rdpart`: `get_leeway_params_from_csv` imports the `sp`
+ and `dp` kinds it uses
+
+Its sibling `rdpart` imports `m_waq_precision` locally, which doesn't
+reach this procedure. flang reported the kinds as untyped, and the
+mismatched arguments at the call that followed from it.
+
+Assisted-by: Claude Code (claude-opus-5-5)
+---
+ src/engines_gpl/part/part_io/rdpart.f90 | 1 +
+ 1 file changed, 1 insertion(+)
+
+diff --git a/src/engines_gpl/part/part_io/rdpart.f90 b/src/engines_gpl/part/part_io/rdpart.f90
+index 48bdf4876f..a17c926139 100644
+--- a/src/engines_gpl/part/part_io/rdpart.f90
++++ b/src/engines_gpl/part/part_io/rdpart.f90
+@@ -2801,6 +2801,7 @@ end function more_data
+     subroutine get_leeway_params_from_csv(lun2, subst_name, leeway_multiplier, leeway_modifier, leeway_angle)
+ 
+         use system_utils, only: get_executable_directory
++        use m_waq_precision, only: sp, dp
+ 
+         integer, intent(in)          :: lun2
+         character(len=*), intent(in) :: subst_name

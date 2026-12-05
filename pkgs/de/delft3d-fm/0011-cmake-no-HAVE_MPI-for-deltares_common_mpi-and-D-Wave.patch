@@ -1,0 +1,45 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: John Ericson <John.Ericson@Obsidian.Systems>
+Date: Thu, 3 Dec 2026 10:33:59 -0500
+Subject: [PATCH 11/13] cmake: no `HAVE_MPI` for `deltares_common_mpi` and
+ D-Waves data under `D3D_SERIAL`
+
+Both defined it unconditionally, so `use mpi` was compiled in a serial
+build. The Fortran already guards MPI behind it.
+
+Assisted-by: Claude Code (claude-opus-5-5)
+---
+ src/engines_gpl/wave/packages/data/CMakeLists.txt             | 4 +++-
+ .../packages/deltares_common_mpi/CMakeLists.txt               | 4 +++-
+ 2 files changed, 6 insertions(+), 2 deletions(-)
+
+diff --git a/src/engines_gpl/wave/packages/data/CMakeLists.txt b/src/engines_gpl/wave/packages/data/CMakeLists.txt
+index 720ac68762..328cb58706 100644
+--- a/src/engines_gpl/wave/packages/data/CMakeLists.txt
++++ b/src/engines_gpl/wave/packages/data/CMakeLists.txt
+@@ -62,7 +62,9 @@ if (UNIX)
+                         ${wave_version_path})
+ 
+     # Define preprocessor definitions
+-    target_compile_definitions(${library_name} PRIVATE "HAVE_MPI")
++    if (NOT D3D_SERIAL)
++        target_compile_definitions(${library_name} PRIVATE "HAVE_MPI")
++    endif()
+ 
+ endif(UNIX)
+ 
+diff --git a/src/utils_lgpl/deltares_common/packages/deltares_common_mpi/CMakeLists.txt b/src/utils_lgpl/deltares_common/packages/deltares_common_mpi/CMakeLists.txt
+index 58676661b1..70f9d4c337 100644
+--- a/src/utils_lgpl/deltares_common/packages/deltares_common_mpi/CMakeLists.txt
++++ b/src/utils_lgpl/deltares_common/packages/deltares_common_mpi/CMakeLists.txt
+@@ -5,7 +5,9 @@ set(library_name deltares_common_mpi)
+ create_target(${library_name} ${CMAKE_CURRENT_SOURCE_DIR} src_dir src)
+ 
+ # Set preprocessor definitions
+-target_compile_definitions(${library_name} PRIVATE HAVE_MPI)
++if (NOT D3D_SERIAL)
++    target_compile_definitions(${library_name} PRIVATE HAVE_MPI)
++endif()
+ 
+ # Set additional compilation properties
+ set_source_files_properties(src/dfbroadc.f90

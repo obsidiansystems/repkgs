@@ -1,7 +1,7 @@
 From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
 From: John Ericson <John.Ericson@Obsidian.Systems>
 Date: Thu, 3 Dec 2026 09:33:44 -0500
-Subject: [PATCH 2/9] cmake: build the vendored triangle instead of finding a
+Subject: [PATCH 02/13] cmake: build the vendored triangle instead of finding a
  package
 
 Upstream's Conan recipe for `triangle/1.6-deltares.2` builds
