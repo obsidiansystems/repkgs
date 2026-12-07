@@ -1,5 +1,6 @@
 use core.nu *
 use msbuild.nu
+use systems/vcxproj.nu
 
 # PCbuild/python.props reads the version out of patchlevel.h with property functions. The same
 # numbers from the package version, as MSBuild global properties
@@ -23,17 +24,30 @@ export def --env properties []: nothing -> nothing {
 
 # _freeze_module.vcxproj builds a host _freeze_module.exe and runs it over its <None> and
 # <GetPath> items. Cross, the build python's Programs/_freeze_module.py writes the same headers
-# (marshal of the same version), which is what PCbuild does for ARM64 too
+# (marshal of the same version), which is what PCbuild does for ARM64 too. A build machine
+# without one runs the target's: the project alone, built in a directory of its own
 export def frozen-modules []: nothing -> nothing {
   let c = (ctx)
   let r = (msbuild evaluate $"($c.src)/PCbuild/_freeze_module.vcxproj" $c.spec.vcxproj.properties)
   let mods = ($r.items | where type in [None GetPath] | where { $in.meta.ModName? != null })
-  note freeze $"($mods | length) modules with the build python"
+  let freeze = (if (which python3 | is-not-empty) { [python3 $"($c.src)/Programs/_freeze_module.py"] } else { [(freezer)] })
+  note freeze $"($mods | length) modules with ($freeze | first)"
   for m in $mods {
     let out = (msbuild win-path $m.meta.OutFile $"($c.src)/PCbuild")
     mkdir ($out | path dirname)
-    x python3 $"($c.src)/Programs/_freeze_module.py" $m.meta.ModName $m.path $out
+    x ($freeze | first) ...($freeze | skip 1) $m.meta.ModName $m.path $out
   }
+}
+
+def freezer []: nothing -> string {
+  let c = (ctx)
+  let dir = $"($c.build)/freeze"
+  mkdir $dir
+  with-env {PKGS_CTX: ($c | update build $dir | upsert spec.vcxproj.projects [PCbuild/_freeze_module.vcxproj] | upsert spec.vcxproj.exclude [])} {
+    vcxproj configure
+    vcxproj build
+  }
+  open $"($dir)/projects.json" | first | get output
 }
 
 # zlib-ng.vcxproj's _EnsureZlibH targets: zlib.h and zlib-ng.h from the .h.in, no symbol prefix

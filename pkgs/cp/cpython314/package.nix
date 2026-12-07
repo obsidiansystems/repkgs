@@ -11,6 +11,8 @@
 }:
 let
   msvc = platform.abi == "msvc";
+  # a Windows build machine runs its msvc builds: PCbuild's own _freeze_module.exe freezes there
+  nativeFreeze = msvc && platform.buildName == "${platform.cpu}-windows-gnu";
   self = package args // pythonProject package self;
   args = {
     name = "cpython314";
@@ -90,7 +92,7 @@ let
       pkgs.sqlite
       pkgs.mpdecimal
     ];
-    buildDependencies = on platform.cross [ buildPkgs.cpython ];
+    buildDependencies = on (platform.cross && !nativeFreeze) [ buildPkgs.cpython ];
     bin = [ (if msvc then "python" else "python3") ];
     # bin/ is where finish.nu looks; the Windows layout has python.exe at the root
     links = lib.on msvc { "bin/python" = "python"; };

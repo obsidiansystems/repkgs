@@ -85,7 +85,16 @@ def rc-flags [meta: record, dir: string]: nothing -> list<string> {
 }
 
 def nq [s: string]: nothing -> string { $s | str replace -a '$' '$$' | str replace -a ' ' '$ ' | str replace -a ':' '$:' }
-def shq [s: string]: nothing -> string { if $s =~ '^[\w@%+=:,./-]+$' { $s } else { $"'($s | str replace -a "'" "'\\''")'" } }
+# a command line argument as ninja's runner reads it: /bin/sh, or on Windows CreateProcess, by the
+# CommandLineToArgvW rules (backslashes double only before a quote)
+def shq [s: string]: nothing -> string {
+  if $nu.os-info.name != "windows" {
+    if $s =~ '^[\w@%+=:,./-]+$' { return $s }
+    return $"'($s | str replace -a "'" "'\\''")'"
+  }
+  if $s !~ '[\s"]' { return $s }
+  $"\"($s | str replace -a -r '(\\*)"' '$1$1\"' | str replace -r '(\\+)$' '$1$1')\""
+}
 
 # one evaluated project -> {name, kind, output, implib, refs, edges: [ninja text]}
 def project [c: record, file: string, props: record]: nothing -> record {
@@ -98,7 +107,7 @@ def project [c: record, file: string, props: record]: nothing -> record {
   let obj = $"($c.build)/obj/($file | path parse | get stem)"
   let live = {|t| $r.items | where type == $t | where { ($in.meta.ExcludedFromBuild? | default "") != "true" } }
   # object names: the source path with separators folded, unique across in-tree and external dirs
-  let oname = {|p: string, ext: string| $"($obj)/($p | str trim -l -c '/' | str replace -a '/' '__').($ext)" }
+  let oname = {|p: string, ext: string| $"($obj)/($p | str replace -a '\' '/' | str replace -a ':' '' | str trim -l -c '/' | str replace -a '/' '__').($ext)" }
   let objs = (do $live ClCompile | each {|it|
     let o = (do $oname $it.path obj)
     {out: $o, text: $"build (nq $o): (if $it.path =~ '\.(cc|cpp|cxx)$' { 'cxx' } else { 'cc' }) (nq $it.path)\n  flags = (cl-flags $it.meta $dir | each { shq $in } | str join ' ')\n"}
@@ -114,7 +123,7 @@ def project [c: record, file: string, props: record]: nothing -> record {
     let cmd = ($it.meta.Command | str replace -a '\' '/' | str replace -r '^ml64 ' 'llvm-ml64 ' | str replace -r '^ml ' 'llvm-ml ')
     {out: ($outs | where { $in =~ '\.obj$' }), text: $"build ($outs | each { nq $in } | str join ' '): custom (nq $it.path)\n  cmd = ($cmd)\n"}
   })
-  let refs = ($r.items | where type == ProjectReference | get path | each { try { path relative-to $c.src } catch { $in } })
+  let refs = ($r.items | where type == ProjectReference | get path | each { try { path relative-to $c.src } catch { $in } | str replace -a '\' '/' })
   # where the project puts it: sibling projects link it from there by -L$(OutDir)
   let outdir = (msbuild win-path ($r.props.OutDir? | default $"($c.build)/out/") $dir | str trim --right --char "/")
   let output = $"($outdir)/($name)"
@@ -161,7 +170,13 @@ rule custom
       $"build (nq $p.output)($also): link ($p.inputs | each { nq $in } | str join ' ') ($implibs | each { nq $in } | str join ' ')\n  main = (nq $p.output)\n  flags = (($p.link ++ $iflag) | each { shq $in } | str join ' ')\n"
     }
   })
-  [$RULES] ++ ($projects | get edges | flatten) ++ $links | str join "\n"
+  # Windows: ninja runs a command without a shell, and llvm-rc reads backslashed paths itself
+  let rules = (if $nu.os-info.name != "windows" { $RULES } else {
+    $RULES
+    | str replace -r '(?m)^(rule rc\n  command = ).*$' '${1}cmd /c cc -E -xc -DRC_INVOKED $$flags $$in -o $$out.i && llvm-rc /no-preprocess /C 1252 $$rcflags /FO $$out $$out.i'
+    | str replace '  command = $cmd' '  command = cmd /c $cmd'
+  })
+  [$rules] ++ ($projects | get edges | flatten) ++ $links | str join "\n"
 }
 
 export def projects []: nothing -> list<record> {
@@ -171,7 +186,7 @@ export def projects []: nothing -> list<record> {
   $o.projects | each {|f|
     if $f !~ '\.proj$' { return [$f] }
     let dir = ($"($c.src)/($f)" | path dirname)
-    msbuild sub-projects (msbuild evaluate $"($c.src)/($f)" $o.properties) Build $dir | each { path relative-to $c.src }
+    msbuild sub-projects (msbuild evaluate $"($c.src)/($f)" $o.properties) Build $dir | each { path relative-to $c.src | str replace -a '\' '/' }
   } | flatten | uniq | where { ($in | path parse | get stem) not-in $o.exclude }
   | each {|f| project $c $f $o.properties }
 }
