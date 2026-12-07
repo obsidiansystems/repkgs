@@ -1,0 +1,19 @@
+--- a/src/output.c
++++ b/src/output.c
+@@ -21,6 +21,7 @@
+ #include <config.h>
+ #include "system.h"
+ 
++#include <binary-io.h>
+ #include <filename.h> /* IS_PATH_WITH_DIR */
+ #include <get-errno.h>
+ #include <mbswidth.h>
+@@ -807,6 +808,8 @@
+   /* Read and process m4's output.  */
+   timevar_push (tv_m4);
+   {
++    /* m4 writes its stdout in text mode, so CRLF on Windows.  */
++    set_binary_mode (filter_fd[0], O_TEXT);
+     FILE *in = xfdopen (filter_fd[0], "r");
+     scan_skel (in);
+     /* scan_skel should have read all of M4's output.  Otherwise, when we
