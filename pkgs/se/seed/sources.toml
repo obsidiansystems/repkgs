@@ -23,13 +23,13 @@ unpack = true
 name = "seed"
 
 # HIGHLY PROVISIONAL: a prerelease on obsidiansystems/repkgs for the Windows port, which may be
-# replaced or deleted at any time. Not an official build: built on @Ericson2314's own machine, by
-# build.nix -A nar --argstr system x86_64-windows at 44866da (provisional-2: without busybox make)
+# replaced or deleted at any time. Not an official build: built on @amaanq's own machine, by
+# build.nix -A nar --argstr system x86_64-windows (provisional-3: bsdtar in the UTF-8 code page)
 [[source]]
 key = "x86_64-windows"
 frozen = "provisional Windows seed, not on Mic92/repkgs' releases yet"
-url = "https://github.com/obsidiansystems/repkgs/releases/download/seed-4-windows-provisional-2/seed-4-x86_64-windows.nar.xz"
-hash = "sha256-CT/ixx9IuMaKSN9BtAnVzNKHh2KZKwHtCJJZA22pnas="
+url = "https://github.com/obsidiansystems/repkgs/releases/download/seed-4-windows-provisional-3/seed-4-x86_64-windows.nar.xz"
+hash = "sha256-Mj7SEPR0suBZT4MTXGKZMyF0uSiYv9C7ppOXrG96MPY="
 unpack = true
 name = "seed"
 

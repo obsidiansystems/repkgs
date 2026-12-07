@@ -1,0 +1,22 @@
+--- a/libarchive/archive_string.c
++++ b/libarchive/archive_string.c
+@@ -1569,6 +1569,9 @@
+ 	char *locale, *p;
+ 	unsigned cp;
+ 
++	/* msvcrt's locales know no UTF-8: a manifest's activeCodePage shows in GetACP() alone */
++	if (GetACP() == CP_UTF8)
++		return (CP_UTF8);
+ 	locale = setlocale(LC_CTYPE, NULL);
+ 	if (locale == NULL)
+ 		return (GetACP());
+@@ -1647,6 +1650,9 @@
+ 	char *locale, *p;
+ 	size_t len;
+ 
++	/* msvcrt's locales know no UTF-8: a manifest's activeCodePage shows in GetACP() alone */
++	if (GetACP() == CP_UTF8)
++		return (CP_UTF8);
+ 	locale = setlocale(LC_CTYPE, NULL);
+ 	if (locale == NULL)
+ 		return (GetOEMCP());

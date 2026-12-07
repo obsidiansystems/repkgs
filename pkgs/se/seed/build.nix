@@ -106,7 +106,21 @@ let
   };
 
   nu = ps.nushell.override { additionalFeatures = _p: [ ]; };
-  bsdtar = ps.libarchive;
+  # bsdtar opens files by ANSI name: a tar entry's UTF-8 name survives with the process code page
+  # UTF-8 (libgit2's tests/resources/status/这), which upstream's manifest can ask Windows for and
+  # libarchive then has to read from GetACP()
+  bsdtar =
+    if !windows then
+      ps.libarchive
+    else
+      ps.libarchive.overrideAttrs (o: {
+        patches = (o.patches or [ ]) ++ [ ./libarchive-utf8-acp.patch ];
+        postPatch = (o.postPatch or "") + ''
+          substituteInPlace tar/bsdtar.exe.manifest --replace-fail \
+            '<ws2:longPathAware>true</ws2:longPathAware>' \
+            '<ws2:longPathAware>true</ws2:longPathAware><activeCodePage xmlns="http://schemas.microsoft.com/SMI/2019/WindowsSettings">UTF-8</activeCodePage>'
+        '';
+      });
   # nu has no ln/chmod/readlink and configure scripts need expr/tr/sed/... before anything is built
   toybox = ps.toybox.overrideAttrs (_o: {
     configurePhase = "cp ${../../to/toybox/toybox.config} .config; chmod +w .config; make oldconfig </dev/null >/dev/null";
