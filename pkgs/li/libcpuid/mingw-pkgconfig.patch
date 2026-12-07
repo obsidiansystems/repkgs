@@ -1,0 +1,23 @@
+libcpuid.pc on mingw-w64 too: nix lists libcpuid in its own .pc's Requires, which a cmake-found
+dependency cannot be.
+
+--- a/CMakeLists.txt
++++ b/CMakeLists.txt
+@@ -47,7 +47,7 @@
+ endif()
+ 
+ # Global variables
+-if(UNIX)
++if(UNIX OR MINGW)
+   include(GNUInstallDirs)
+   set(prefix "${CMAKE_INSTALL_PREFIX}")
+   set(exec_prefix "\${prefix}")
+@@ -57,7 +57,7 @@
+   configure_file("${CMAKE_CURRENT_SOURCE_DIR}/libcpuid.pc.in" "${CMAKE_CURRENT_BINARY_DIR}/libcpuid.pc" ESCAPE_QUOTES
+                  @ONLY)
+   install(FILES "${PROJECT_BINARY_DIR}/libcpuid.pc" DESTINATION "${CMAKE_INSTALL_LIBDIR}/pkgconfig")
+-endif(UNIX)
++endif(UNIX OR MINGW)
+ 
+ # Include subdirectories
+ add_subdirectory(libcpuid)
