@@ -64,7 +64,14 @@ def unrecord-install-tool [out: string]: nothing -> nothing {
 # configure's recorded argv has no build paths
 export def --env configure []: nothing -> nothing {
   let c = (ctx); let o = (options autotools)
-  let script = $"(project-dir autotools)/($o.configureScript)"
+  let abs = $"(project-dir autotools)/($o.configureScript)"
+  # gettext's po/Makefile takes a srcdir not starting with / as relative and prefixes ../ to
+  # C:/..., so on Windows configure runs by a relative path
+  let script = (if $nu.os-info.name != "windows" { $abs } else {
+    let to = ($abs | path split); let from = ($env.PWD | path split)
+    let common = ($to | zip $from | take while {|p| $p.0 == $p.1 } | length)
+    [...($from | skip $common | each { ".." }) ...($to | skip $common)] | str join "/"
+  })
   # always passed: --build names the build machine, --host the target. Natively they
   # coincide, so configure runs its test programs; when cross they differ and it does not
   let host_flags = [$"--host=($c.platform.gnuTriple)" $"--build=($c.platform.buildTriple)"]
