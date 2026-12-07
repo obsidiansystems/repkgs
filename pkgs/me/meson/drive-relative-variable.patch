@@ -1,0 +1,14 @@
+On Windows a declare_dependency variable like /nix/store has a root but no drive: os.path.isabs
+is False for it, and is_parent_path asserts both sides agree.
+
+--- a/mesonbuild/interpreter/interpreter.py
++++ b/mesonbuild/interpreter/interpreter.py
+@@ -761,7 +761,7 @@
+         for k, v in variables.items():
+             if not v:
+                 FeatureNew.single_use('empty variable value in declare_dependency', '1.4.0', self.subproject, location=node)
+-            if path_has_root(v) \
++            if os.path.isabs(v) \
+                     and (self.is_subproject() or not is_parent_path(subproject_dir, v)) \
+                     and is_parent_path(project_root, v) \
+                     and os.path.isdir(v):

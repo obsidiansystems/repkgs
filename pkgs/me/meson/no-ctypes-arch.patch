@@ -1,0 +1,14 @@
+The env variables below give the same answer on x86_64 Windows; cpython there may lack _ctypes
+(it needs libffi).
+
+--- a/mesonbuild/utils/universal.py
++++ b/mesonbuild/utils/universal.py
+@@ -863,7 +863,7 @@
+                 return 'arm64'
+             elif native_arch.value == 0x01C4:
+                 return 'arm'
+-    except (OSError, AttributeError):
++    except (ImportError, OSError, AttributeError):
+         pass
+     # These env variables are always available. See:
+     # https://msdn.microsoft.com/en-us/library/aa384274(VS.85).aspx

@@ -1,0 +1,14 @@
+Python leaves a link target as given. Windows fails to resolve a relative one with / in it.
+
+--- a/mesonbuild/minstall.py
++++ b/mesonbuild/minstall.py
+@@ -463,7 +463,8 @@
+         if not self.printed_symlink_error:
+             self.log(f'Installing symlink pointing to {target} to {link}')
+         try:
+-            self.symlink(target, link, target_is_directory=os.path.isdir(abs_target))
++            # Windows does not resolve a relative link target spelled with /
++            self.symlink(target.replace('/', os.sep), link, target_is_directory=os.path.isdir(abs_target))
+         except (NotImplementedError, OSError):
+             if not self.printed_symlink_error:
+                 print("Symlink creation does not work on this platform. "
