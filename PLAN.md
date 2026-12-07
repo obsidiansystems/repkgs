@@ -166,7 +166,8 @@ Next, in order:
   vendored in Delft3D. Then the Delft3D package itself; netcdf-fortran on Windows needs
   flang built natively there.
 - Nix built by repkgs on Windows (`nix` takes `windows-slop-fixes` there) evaluates as far as
-  openssl, whose build needs perl, which is POSIX-only in repkgs. Perl is Amaan's now.
+  openssl, whose build needs perl. Both build natively on Windows now (Amaan's section): next
+  for it is evaluating past openssl.
 - Milestone 9, larger packages built natively on Windows: Chromium (gn, ninja, its own clang and
   Windows SDK expectations, Python for the build; a big test of jig's cache and of Windows
   Nix at scale), and an open-source game with real graphics: OpenTTD first (cmake, few
@@ -263,9 +264,18 @@ Found:
   resolve. Checked on the box: CA outputs with self references, a CA structured-attrs
   derivation depending on another CA one, and a CA `nu` built by unpacking a FOD.
 - repkgs: `uptrack` unpack skips `chmod` where there is none.
-- Now: perl natively on Windows, with upstream's MinGW makefile (`win32/GNUmakefile`), for
-  openssl and then Nix built by repkgs there. The box's store was garbage collected first
-  (the user's OK), for the disk space.
+- Done: perl and openssl natively on Windows, on the box after a garbage collection of its
+  store (the user's OK, 35.4 GiB freed). perl 5.40.5 builds with upstream's MinGW makefile
+  (`win32/GNUmakefile`, recipes in cmd.exe) and LLVM in place of gcc, with POSIX, Digest::SHA
+  and the rest of its XS modules working. `win32-llvm.patch` has what clang and LLVM's tools
+  needed, among them perl #19824's 16-byte aligned allocations, gated on gcc 12 upstream,
+  without which perl crashed on start. It builds with `-j1`: with `-j16` core objects saw a
+  `config.h` without IVTYPE, not yet understood. openssl 3.6.3 (`mingw64`) builds with it and
+  hashes, but upstream's MinGW build supports only MSYS's perl, with Unix paths: a module
+  (`unix-paths/UnixPaths.pm`, loaded through `PERL5OPT`) makes the native perl look like it,
+  so an openssl update may break it. The alternative is openssl's own Windows build, meant
+  for MSVC and nmake. On the way, jig hands a command line over Windows' 32767 cap (openssl's
+  link of 846 objects) to clang in a response file, which rebuilds every package once.
 - Now: milestone 5, the bootstrap on a Windows build machine, natively from source
   (the user's choice over shipping a Linux-built mingw sysroot in the seed). Design:
   - Seed: add busybox-w32 (sh, coreutils, sed, awk, grep) and GNU make, so the
@@ -368,6 +378,9 @@ Found:
   package (built natively, from GitHub as frippery.org refuses AWS), whose `sh.exe` its
   launchers put on PATH, as Git for Windows ships its own. The clone works without any `sh`
   on the caller's PATH.
+- Nix on Windows cannot replace a `result` link to a directory: a second `nix-build -o
+  result-openssl` builds, then fails "cannot rename: Permission denied" from
+  `result-openssl.tmp-*` onto the old link, and leaves the tmp link behind. Owner: nobody yet.
 - Fixed (Nix 3fc9d5efbd). An error thrown while evaluating (`BadFilename`) crashed Nix on
   Windows ("Nix crashed. This is a bug"). `OsFilename`'s check from a portable name is
   `noexcept`, an assertion, and the source accessor applied it to the evaluator's paths,
