@@ -4,6 +4,9 @@
   platform,
   on,
 }:
+let
+  windowsNative = platform.os == "windows" && !platform.cross;
+in
 package {
   name = "openssl";
   # engines and providers next to the loaded libcrypto (reloc.h) instead of a configured libdir
@@ -20,6 +23,19 @@ package {
     "no-tests"
   ]
   ++ on (platform.os == "linux") [ "enable-ktls" ];
+  # Windows runs no script by its #! line. Every perl of the build loads UnixPaths, and the
+  # Makefile names perl by PATH: $^X has backslashes, which sh drops
+  env = on windowsNative {
+    PERL = "perl";
+    PERL5LIB = "${./unix-paths}";
+    PERL5OPT = "-MUnixPaths";
+  };
+  phases.replace = on windowsNative {
+    "make.configure" = {
+      name = "configure";
+      run = ''x perl Configure $"--prefix=($c.out)" ...(options make).configureFlags'';
+    };
+  };
   make.installTarget = [
     "install_sw"
     "install_ssldirs"
