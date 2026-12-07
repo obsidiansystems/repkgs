@@ -378,11 +378,11 @@ Found:
   package (built natively, from GitHub as frippery.org refuses AWS), whose `sh.exe` its
   launchers put on PATH, as Git for Windows ships its own. The clone works without any `sh`
   on the caller's PATH.
-- Nix on Windows cannot replace a `result` link to a directory: a second `nix-build -o
-  result-openssl` builds, then fails "cannot rename: Permission denied" from
-  `result-openssl.tmp-*` onto the old link, and leaves the tmp link behind. Amaan's:
-  `IndirectRootStore::makeSymlink` renames over the link itself, without `replaceSymlink`'s
-  Windows fallback.
+- Fixed (Nix c363c0c59f). Nix on Windows could not replace a `result` link to a directory: a
+  second `nix-build -o result-openssl` built, then failed "cannot rename: Permission denied"
+  and left a `result-openssl.tmp-*` behind. `IndirectRootStore::makeSymlink` renamed over the
+  link itself, and now goes through `replaceSymlink` and its Windows fallback. Checked on the
+  box with two `nix-build -o result-openssl` in a row.
 - Fixed (Nix 3fc9d5efbd). An error thrown while evaluating (`BadFilename`) crashed Nix on
   Windows ("Nix crashed. This is a bug"). `OsFilename`'s check from a portable name is
   `noexcept`, an assertion, and the source accessor applied it to the evaluator's paths,
