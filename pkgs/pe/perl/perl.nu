@@ -1,4 +1,5 @@
 use core.nu *
+use systems/make.nu
 
 # perl's Configure is its own script, perl-cross adds cross support on top.
 # -Duserelocatableinc: @INC is found relative to the perl binary, so the tree relocates
@@ -52,3 +53,12 @@ export def scrub []: nothing -> nothing {
   let left = (open --raw $"($arch)/Config_heavy.pl" | lines | where { $in =~ '/nix/store/' and $in !~ $c.out })
   if ($left | is-not-empty) { error make {msg: $"Config_heavy.pl still names foreign store paths: ($left | first)"} }
 }
+
+# win32/GNUmakefile's recipes run in cmd.exe and call xcopy and attrib, all from System32
+def with-system32 [body: closure]: nothing -> nothing {
+  let path = ($env | columns | where { ($in | str lowercase) == path } | first)
+  with-env ({} | insert $path ($env | get $path | append $"($env.SystemRoot)\\System32")) $body
+}
+
+export def windows-build []: nothing -> nothing { with-system32 { make build } }
+export def windows-install []: nothing -> nothing { with-system32 { make install } }

@@ -1,0 +1,88 @@
+For LLVM's MinGW tools. llvm-dlltool writes no exports file (-e), so lld links the DLL
+from the .def itself, and LLVM's .def parser has no DESCRIPTION. clang rejects what gcc only
+warns about: POSIX.xs's _POSIX_ hides mingw-w64's putenv, and in C++ (perllib.c) a function
+goes into a noreturn function pointer only if it is noreturn itself. And clang needs vmem.h's
+16-byte aligned blocks as much as gcc 12 does (perl #19824): it stores the interpreter with
+vmovdqa, but says __GNUC__ is 4.
+--- a/makedef.pl
++++ b/makedef.pl
+@@ -1196,9 +1196,6 @@
+     print "LIBRARY $dll\n";
+     # The DESCRIPTION module definition file statement is not supported
+     # by VC7 onwards.
+-    if ($ARGS{CCTYPE} eq 'GCC') {
+-	print "DESCRIPTION 'Perl interpreter'\n";
+-    }
+     print "EXPORTS\n";
+ }
+ elsif (PLATFORM eq 'os2') {
+--- a/win32/GNUmakefile
++++ b/win32/GNUmakefile
+@@ -1466,7 +1466,7 @@
+ 
+ $(PERLIMPLIB) : perldll.def
+ ifeq ($(CCTYPE),GCC)
+-	$(IMPLIB) -k -d perldll.def -D $(PERLDLLBASE) -l $(PERLIMPLIB) -e $(PERLEXPLIB)
++	$(IMPLIB) -k -d perldll.def -D $(PERLDLLBASE) -l $(PERLIMPLIB)
+ else
+ 	lib -def:perldll.def -machine:$(ARCHITECTURE) /OUT:$(PERLIMPLIB)
+ endif
+@@ -1474,7 +1474,7 @@
+ $(PERLDLL): $(PERLEXPLIB) $(PERLDLL_OBJ) $(PERLDLL_RES) Extensions_static
+ ifeq ($(CCTYPE),GCC)
+ 	$(LINK32) -shared -o $@ $(BLINK_FLAGS) \
+-	   $(PERLDLL_OBJ) $(shell type Extensions_static) $(LIBFILES) $(PERLEXPLIB)
++	   $(PERLDLL_OBJ) $(shell type Extensions_static) $(LIBFILES) perldll.def
+ else
+ 	$(LINK32) -dll -out:$@ $(BLINK_FLAGS) \
+ 	    @Extensions_static \
+--- a/ext/POSIX/POSIX.xs
++++ b/ext/POSIX/POSIX.xs
+@@ -1722,7 +1722,7 @@
+         newenv = (char*)malloc((strlen(perl_tz_env) + 4) * sizeof(char));
+         if (newenv != NULL) {
+             sprintf(newenv, "TZ=%s", perl_tz_env);
+-            putenv(newenv);
++            _putenv(newenv);
+             if (oldenv != NULL)
+                 free(oldenv);
+             oldenv = newenv;
+--- a/win32/perlhost.h
++++ b/win32/perlhost.h
+@@ -1674,14 +1674,14 @@
+     return win32_crypt(clear, salt);
+ }
+ 
+-PERL_CALLCONV_NO_RET void
++PERL_CALLCONV_NO_RET void __attribute__noreturn__
+ PerlProcExit(struct IPerlProc* piPerl, int status)
+ {
+     PERL_UNUSED_ARG(piPerl);
+     exit(status);
+ }
+ 
+-PERL_CALLCONV_NO_RET void
++PERL_CALLCONV_NO_RET void __attribute__noreturn__
+ PerlProc_Exit(struct IPerlProc* piPerl, int status)
+ {
+     PERL_UNUSED_ARG(piPerl);
+--- a/win32/vmem.h
++++ b/win32/vmem.h
+@@ -76,7 +76,7 @@
+  * See https://github.com/Perl/perl5/issues/19824
+  */
+ 
+-#if defined(__MINGW64__) && __GNUC__ > 11
++#if defined(__MINGW64__) && (__GNUC__ > 11 || defined(__clang__))
+ typedef struct _MemoryBlockHeader* PMEMORY_BLOCK_HEADER __attribute__ ((aligned(16)));
+ #else
+ typedef struct _MemoryBlockHeader* PMEMORY_BLOCK_HEADER;
+@@ -87,7 +87,7 @@
+     PMEMORY_BLOCK_HEADER    pPrev;
+     VMem *owner;
+ 
+-#if defined(__MINGW64__) && __GNUC__ > 11
++#if defined(__MINGW64__) && (__GNUC__ > 11 || defined(__clang__))
+ } MEMORY_BLOCK_HEADER __attribute__ ((aligned(16))), *PMEMORY_BLOCK_HEADER;
+ #else
+ } MEMORY_BLOCK_HEADER, *PMEMORY_BLOCK_HEADER;
