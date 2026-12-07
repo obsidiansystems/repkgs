@@ -44,9 +44,22 @@ def build-machine-tools [plat: record]: nothing -> record {
 # files "newer" than their inputs for make
 def --env unpack [a: record, src: path, njobs: int]: nothing -> nothing {
   note unpack $a.src
-  ^cp -rp $"($a.src)/." $src
-  ^chmod -R u+w $src
-  cd $src
+  if $nu.os-info.name != "windows" {
+    ^cp -rp $"($a.src)/." $src
+    ^chmod -R u+w $src
+    cd $src
+  } else {
+    # busybox's cp and chmod stop at 260 characters (boost's sources pass it), robocopy and attrib
+    # do not. The store's read-only attribute goes, on directories too: perl's -w checks it there.
+    # A store from a Nix that sets no times holds each file's unpack time: the uniform mtime goes
+    # back on
+    let r = (^$"($env.SystemRoot)/System32/robocopy.exe" $a.src $src /E /SL /NFL /NDL /NJH /NJS /NP | complete)
+    if $r.exit_code >= 8 { error make {msg: $"robocopy ($a.src): ($r.stdout)"} }
+    let w = (^$"($env.SystemRoot)/System32/attrib.exe" -R /S /D $"($src | str replace -a '/' '\')\\*" | complete)
+    if $w.exit_code != 0 { error make {msg: $"attrib ($src): ($w.stdout)"} }
+    cd $src
+    touch -m -c -s -t (1970-01-01T00:00:01Z | into datetime) ...(files "**/*")
+  }
   # -F0: a hunk whose context does not match is an error, not applied somewhere similar
   # busybox's patch, a windows build machine's, never fuzzes and has no -F
   let fuzz = (if $nu.os-info.name == "windows" { [] } else { [-F0] })
