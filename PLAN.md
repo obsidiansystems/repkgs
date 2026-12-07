@@ -261,15 +261,26 @@ Found:
   resolve. Checked on the box: CA outputs with self references, a CA structured-attrs
   derivation depending on another CA one, and a CA `nu` built by unpacking a FOD.
 - repkgs: `uptrack` unpack skips `chmod` where there is none.
-- Now: Nix built by repkgs on Windows (`nix` takes `windows-slop-fixes` there), taken from
-  John's Next list now that perl and openssl build there.
+- Done: Nix built by repkgs natively on Windows. `nix-build -A nix` on the box builds Nix
+  2.37.0 from `windows-slop-fixes` (80db06945677), whose `nix.exe` evaluates, hashes and
+  opens the local store, and then builds zlib through the CA set itself.
   - msvc cpython 3.14 builds natively on the box (sqlite3, lzma, bz2, zlib-ng import), and the
-    mingw set takes `cpython314` and `meson` from the msvc set there.
-  - Blocked on the seed: its `bsdtar.exe` names a non-ASCII tar entry in the OEM code page
-    (libgit2's `tests/resources/status/这` comes out `Φ┐Ö`), so the unpacked tree misses its
-    hash. With `hdrcharset=UTF-8` bsdtar skips the entry, since it opens files by ANSI name.
-    Now: a seed with an `activeCodePage` UTF-8 manifest in `bsdtar.exe`
-    (`seed-4-windows-provisional-3`), which moves every Windows hash downstream of the seed.
+    mingw set takes `cpython314` and `meson` from the msvc set there. That cpython has no
+    `_ctypes` (no libffi for msvc yet), so meson gets a patch for its arch detection.
+  - Seed 3 (`seed-4-windows-provisional-3`, pinned): `bsdtar.exe` runs in the UTF-8 code page
+    and libarchive converts names through it. Seed 2 named a non-ASCII tar entry in the OEM
+    code page (libgit2's `tests/resources/status/这` came out `Φ┐Ö`), so libgit2 missed its
+    hash. This moves every Windows hash downstream of the seed.
+  - Nix needs boost 1.93 for Boost.URL fixes, so Windows takes the 1.93 beta. Windows Nix
+    reads with readline (no editline or lowdown there) and its parser comes from re2c and
+    bison, which needed bison to run m4 on Windows (path escaping, an inherited pipe handle,
+    CRLF).
+  - The box has `LongPathsEnabled=1` and `nix.exe` is long-path aware, as boost's sources
+    pass 260 characters. Unpacking uses robocopy for the same reason, and gives every source
+    file one mtime, since the store holds unpack times until a Nix that sets them.
+  - Found: jig gave boost 1.93 a cached object from 1.92 (`path_detail` in `operations.cpp`,
+    the source unchanged) and its link failed. A retry after an unrelated builder change
+    passed. Not understood yet.
 - Done: perl and openssl natively on Windows, on the box after a garbage collection of its
   store (the user's OK, 35.4 GiB freed). perl 5.40.5 builds with upstream's MinGW makefile
   (`win32/GNUmakefile`, recipes in cmd.exe) and LLVM in place of gcc, with POSIX, Digest::SHA
