@@ -12,6 +12,8 @@
 #include <cerrno>
 #include <cstddef>
 #include <cstdlib>
+#include <format>
+#include <optional>
 #include <span>
 #include <string>
 #include <vector>
@@ -68,6 +70,17 @@ auto Widen(std::string_view text) -> std::wstring {
   return out;
 }
 
+auto Narrow(std::wstring_view text) -> std::string {
+  if (text.empty()) {
+    return {};
+  }
+  const int size =
+      ::WideCharToMultiByte(CP_UTF8, 0, text.data(), static_cast<int>(text.size()), nullptr, 0, nullptr, nullptr);
+  std::string out(static_cast<size_t>(size), '\0');
+  ::WideCharToMultiByte(CP_UTF8, 0, text.data(), static_cast<int>(text.size()), out.data(), size, nullptr, nullptr);
+  return out;
+}
+
 // One argument quoted by the CommandLineToArgvW rules, which the C runtime's argv follows:
 // backslashes are literal unless they precede a quote, where they double. As Nix's escapeArg
 auto QuoteArg(const std::wstring& arg) -> std::wstring {
@@ -115,11 +128,30 @@ auto Run(const std::string& program, std::span<const std::string> args, StderrMo
     ::SetHandleInformation(read_end, HANDLE_FLAG_INHERIT, 0);
   }
 
-  std::wstring command_line = QuoteArg(Widen(program));
+  std::wstring quoted_args;
   for (const std::string& arg : args) {
-    command_line += L' ';
-    command_line += QuoteArg(Widen(arg));
+    quoted_args += L' ';
+    quoted_args += QuoteArg(Widen(arg));
   }
+  std::wstring command_line = QuoteArg(Widen(program)) + quoted_args;
+  // Windows caps a command line at 32767 characters, which OpenSSL's link of 846 objects passes.
+  // clang and lld on Windows read a response file by the command line's quoting rules
+  constexpr size_t kMaxCommandLine = 32767;
+  std::optional<fs::path> response_file;
+  if (command_line.size() >= kMaxCommandLine) {
+    static int count = 0;
+    response_file = fs::temp_directory_path() / std::format("jig-{}-{}.rsp", ::GetCurrentProcessId(), count++);
+    if (!WriteFile(*response_file, Narrow(quoted_args))) {
+      return RunResult{.status = kExecFailedStatus, .stderr_text = "jig: cannot write a response file\n"};
+    }
+    command_line = QuoteArg(Widen(program)) + L' ' + QuoteArg(Widen("@" + response_file->string()));
+  }
+  auto drop_response_file = [&] {
+    if (response_file) {
+      std::error_code ignored;
+      fs::remove(*response_file, ignored);
+    }
+  };
 
   STARTUPINFOW startup{};
   startup.cb = sizeof(startup);
@@ -139,6 +171,7 @@ auto Run(const std::string& program, std::span<const std::string> args, StderrMo
     if (read_end != nullptr) {
       ::CloseHandle(read_end);
     }
+    drop_response_file();
     return RunResult{.status = kExecFailedStatus, .stderr_text = "jig: CreateProcess failed\n"};
   }
   ::CloseHandle(process.hThread);
@@ -156,6 +189,7 @@ auto Run(const std::string& program, std::span<const std::string> args, StderrMo
   DWORD code = kExecFailedStatus;
   ::GetExitCodeProcess(process.hProcess, &code);
   ::CloseHandle(process.hProcess);
+  drop_response_file();
   // an NTSTATUS crash code (0xC0000005 and the like) would be negative as an int, and so look
   // deterministic: report anything past 255 as the highest, non-deterministic status
   constexpr DWORD kMaxStatus = 255;
