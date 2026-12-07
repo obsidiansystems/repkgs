@@ -166,8 +166,7 @@ Next, in order:
   vendored in Delft3D. Then the Delft3D package itself; netcdf-fortran on Windows needs
   flang built natively there.
 - Nix built by repkgs on Windows (`nix` takes `windows-slop-fixes` there) evaluates as far as
-  openssl, whose build needs perl, which is POSIX-only in repkgs. Next for it: perl natively
-  on Windows (upstream has a MinGW makefile).
+  openssl, whose build needs perl, which is POSIX-only in repkgs. Perl is Amaan's now.
 - Milestone 9, larger packages built natively on Windows: Chromium (gn, ninja, its own clang and
   Windows SDK expectations, Python for the build; a big test of jig's cache and of Windows
   Nix at scale), and an open-source game with real graphics: OpenTTD first (cmake, few
@@ -264,6 +263,9 @@ Found:
   resolve. Checked on the box: CA outputs with self references, a CA structured-attrs
   derivation depending on another CA one, and a CA `nu` built by unpacking a FOD.
 - repkgs: `uptrack` unpack skips `chmod` where there is none.
+- Now: perl natively on Windows, with upstream's MinGW makefile (`win32/GNUmakefile`), for
+  openssl and then Nix built by repkgs there. The box's store was garbage collected first
+  (the user's OK), for the disk space.
 - Now: milestone 5, the bootstrap on a Windows build machine, natively from source
   (the user's choice over shipping a Linux-built mingw sysroot in the seed). Design:
   - Seed: add busybox-w32 (sh, coreutils, sed, awk, grep) and GNU make, so the
