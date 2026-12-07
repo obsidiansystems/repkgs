@@ -19,7 +19,10 @@ export def --env properties []: nothing -> nothing {
     PySourcePath: $"($c.src)/", Py_OutDir: $"($c.build)/out", Py_IntDir: $"($c.build)/obj"
     IncludeSSL: "false", IncludeTkinter: "false", IncludeTests: "false", IncludeCTypes: "false", IncludeUwp: "false"
   }
-  $env.PKGS_CTX = ($c | upsert spec.vcxproj.properties ($props | merge $c.spec.vcxproj.properties))
+  # sqlite3.vcxproj reads these out of sqlite3Dir with a Regex property function
+  let sq = ($c.spec.vcxproj.properties.sqlite3Dir | parse -r '(?<v>(?<a>\d+)\.(?<b>\d+)\.(?<c>\d+)\.(?<d>\d+))/?$' | first)
+  let sqlite = {SqliteVersion: $sq.v, SqliteMajorVersion: $sq.a, SqliteMinorVersion: $sq.b, SqliteMicroVersion: $sq.c, SqlitePatchVersion: $sq.d}
+  $env.PKGS_CTX = ($c | upsert spec.vcxproj.properties ($props | merge $sqlite | merge $c.spec.vcxproj.properties))
 }
 
 # _freeze_module.vcxproj builds a host _freeze_module.exe and runs it over its <None> and

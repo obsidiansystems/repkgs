@@ -71,6 +71,12 @@ def eval-element [n: record, dir: string]: record -> record {
 def import [project: string, dir: string]: record -> record {
   let st = $in
   let f = (win-path $project $dir)
+  # Microsoft.Cpp.props sets TargetExt from ConfigurationType over an earlier value: sqlite3.vcxproj's
+  # .pyd, set before the import, comes out sqlite3.dll
+  if $f =~ '/Microsoft\.Cpp\.props$' and "TargetExt" not-in $st.seeded {
+    let ext = ({Application: ".exe", DynamicLibrary: ".dll", StaticLibrary: ".lib"} | get -o ($st.props.ConfigurationType? | default ""))
+    return (if $ext == null { $st } else { $st | upsert props.TargetExt $ext })
+  }
   if $f =~ '/Microsoft\.Cpp[^/]*$|\.targets$' or not ($f | path exists) { $st } else { $st | eval-file $f }
 }
 

@@ -65,7 +65,10 @@ def link-flags [meta: record, kind: string, dir: string]: nothing -> list<string
       [EntryPointSymbol {|v| $"/entry:($v)" }]
       [NoEntryPoint {|v| if $v == "true" { "/noentry" } }]
     ] | each {|o| let v = (do $m $o.0); if $v != "" { do $o.1 $v } } | compact)
-  let opts = ($simple ++ (list (do $m DelayLoadDLLs) | each {|d| $"/delayload:($d)" })
+  let delay = (list (do $m DelayLoadDLLs))
+  # Microsoft.Cpp.targets adds delayimp.lib (__delayLoadHelper2) to a link that delay-loads
+  let libs = ($libs ++ (if ($delay | is-empty) { [] } else { [-ldelayimp] }))
+  let opts = ($simple ++ ($delay | each {|d| $"/delayload:($d)" })
     ++ (list ((do $m AdditionalOptions) | str replace -a " " ";") | where { $in !~ '^[/-](LTCG|GENPROFILE|USEPROFILE|OPT:)' }))
   ($libs ++ (list (do $m AdditionalLibraryDirectories) | each {|d| $"-L(msbuild win-path $d $dir)" })
     ++ ($opts | each {|o| $"-Wl,($o)" }) ++ (if $kind == "DynamicLibrary" { [-shared] } else { [] }))
@@ -183,12 +186,21 @@ export def projects []: nothing -> list<record> {
   let c = (ctx)
   let o = (options vcxproj)
   if ($o.projects | is-empty) { error make {msg: "vcxproj.projects is empty"} }
-  $o.projects | each {|f|
+  let listed = ($o.projects | each {|f|
     if $f !~ '\.proj$' { return [$f] }
     let dir = ($"($c.src)/($f)" | path dirname)
     msbuild sub-projects (msbuild evaluate $"($c.src)/($f)" $o.properties) Build $dir | each { path relative-to $c.src | str replace -a '\' '/' }
   } | flatten | uniq | where { ($in | path parse | get stem) not-in $o.exclude }
-  | each {|f| project $c $f $o.properties }
+  | each {|f| project $c $f $o.properties })
+  # a ProjectReference outside the traversal (_sqlite3 -> sqlite3) is built too
+  mut ps = $listed
+  loop {
+    let have = ($ps | get file)
+    let missing = ($ps | get refs | flatten | uniq | where {|f| $f not-in $have and ($f | path parse | get stem) not-in $o.exclude })
+    if ($missing | is-empty) { break }
+    $ps = $ps ++ ($missing | each {|f| project $c $f $o.properties })
+  }
+  $ps
 }
 
 export def configure []: nothing -> nothing {
