@@ -95,7 +95,11 @@ let
     buildDependencies = on (platform.cross && !nativeFreeze) [ buildPkgs.cpython ];
     bin = [ (if msvc then "python" else "python3") ];
     # bin/ is where finish.nu looks; the Windows layout has python.exe at the root
-    links = lib.on msvc { "bin/python" = "../python"; };
+    # bin/python3 for what runs it by that name (the python build system)
+    links = lib.on msvc {
+      "bin/python" = "../python";
+      "bin/python3" = "../python";
+    };
   };
 in
 self
