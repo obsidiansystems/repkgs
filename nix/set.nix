@@ -80,11 +80,14 @@ let
   # build scripts in the wild need more than toybox. llvm brings the object tools, the seed bsdtar,
   # nu, sh. `bootstrap` is what the base userland itself is built with (`bootstrapTools = true`).
   # a windows build machine has no GNU userland (it needs posix): the seed's busybox-w32, GNU make
-  # and llvm stand in for it
+  # and llvm stand in for it, with pkgconf as on linux
   baseTools =
     if native.os == "windows" then
       {
-        full = [ bootstrap.seed ];
+        full = [
+          buildPkgs.pkgconf
+          bootstrap.seed
+        ];
         bootstrap = [ bootstrap.seed ];
       }
     else
@@ -258,7 +261,22 @@ let
       ) (builtins.attrNames (removeAttrs (builtins.readDir ../pkgs) [ "aliases.toml" ]))
     )
     // builtins.mapAttrs (n: dir: callPackage dir n) packages
-    // aliases;
+    // aliases
+    # cpython does not build for mingw-w64: a Windows build machine runs the msvc one, and the
+    # Python programs that need it at run time come from that set
+    // on (target.name == native.name && os == "windows") {
+      inherit (msvcSet) cpython314 meson;
+    };
+  msvcSet =
+    (import ./set.nix {
+      platform = "${target.cpu}-windows-msvc";
+      inherit
+        seed
+        system
+        overrides
+        packages
+        ;
+    }).pkgs;
   # unversioned names for the default line of multi-version packages (pkgs/aliases.toml)
   aliases = builtins.mapAttrs (
     alias: target:
