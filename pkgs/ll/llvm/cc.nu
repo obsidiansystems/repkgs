@@ -57,8 +57,10 @@ def smoke-test [out: string]: nothing -> nothing {
   if $env.os == "linux" and $env.cpu == $nu.os-info.arch { note hello $"(x ./hello)(x ./hello++)" }
 }
 
+# a build-machine program: the native cc builds it when the target is another (msvc)
 def shim [out: string, name: string, tool: string, args: string]: nothing -> nothing {
-  x clang ...(ccflags) -O2 $"-DTOOL=\"(llvm-bin $tool).exe\"" $"-DARGS=\"($args | str replace -a '"' '\"')\"" $env.shim -o $"($out)/bin/($name).exe"
+  let cc = (if "native" in $env { [$"($env.native)/bin/cc.exe"] } else { [clang ...(ccflags)] })
+  x ($cc | first) ...($cc | skip 1) -O2 $"-DTOOL=\"(llvm-bin $tool).exe\"" $"-DARGS=\"($args | str replace -a '"' '\"')\"" $env.shim -o $"($out)/bin/($name).exe"
 }
 
 # A windows build machine has no jig yet: cc-shim.c runs clang with etc/<name>.cfg instead.
@@ -73,15 +75,17 @@ def shim-cc [out: string, sysroot: string]: nothing -> nothing {
     # -no-canonical-prefixes counts only on clang's command line, not in the config file
     shim $out $c.name $c.clang $"-no-canonical-prefixes \"--config=($cfg)\""
   }
-  cp $"($out)/bin/cc.exe" $"($out)/bin/gcc.exe"
-  cp $"($out)/bin/c++.exe" $"($out)/bin/g++.exe"
-  # binutils that mingw build files call unprefixed, as on linux
   let p = (target-profile)
-  shim $out windres llvm-windres $"--target=($p.bfd) \"--preprocessor-arg=--sysroot=($sysroot)\""
-  shim $out dlltool llvm-dlltool $"-m ($p.dlltoolMachine)"
-  # windows finds a program's DLLs on PATH: what a build runs (configure probes, tests) gets the
-  # C++ runtime from beside cc
-  for d in (ls $"($sysroot)/bin/*.dll" | get name) { cp $d $"($out)/bin/" }
+  if "bfd" in $p {
+    cp $"($out)/bin/cc.exe" $"($out)/bin/gcc.exe"
+    cp $"($out)/bin/c++.exe" $"($out)/bin/g++.exe"
+    # binutils that mingw build files call unprefixed, as on linux
+    shim $out windres llvm-windres $"--target=($p.bfd) \"--preprocessor-arg=--sysroot=($sysroot)\""
+    shim $out dlltool llvm-dlltool $"-m ($p.dlltoolMachine)"
+    # windows finds a program's DLLs on PATH: what a build runs (configure probes, tests) gets the
+    # C++ runtime from beside cc
+    for d in (ls $"($sysroot)/bin/*.dll" | get name) { cp $d $"($out)/bin/" }
+  }
   let members = (if ($"($sysroot)/roots" | path exists) { open --raw $"($sysroot)/roots" | str trim } else { "" })
   $"($sysroot) ($env.llvm) ($members)\n" | save $"($out)/etc/roots"
 }

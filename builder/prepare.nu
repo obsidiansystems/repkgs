@@ -82,7 +82,8 @@ export def --env main [
   let deps = (dep-closure $a.dependencies)
   env $a $deps $out
   let plat = (resolve-platform $a.platform)
-  let cache = ($"($env.NIX_STORE | path dirname)/var/nix/jigd/socket" | path exists)
+  # a toolchain without jig (msvc on a windows build machine) has no client for it
+  let cache = (($"($env.NIX_STORE | path dirname)/var/nix/jigd/socket" | path exists) and (which jig | is-not-empty))
   if $cache { load-env (env compiler-caches) }
 
   let src = $"($env.NIX_BUILD_TOP)/source"
