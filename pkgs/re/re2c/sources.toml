@@ -1,0 +1,11 @@
+[upstream]
+purl = "pkg:github/skvadrik/re2c"
+
+[[source]]
+key = "default"
+url = "https://github.com/skvadrik/re2c/releases/download/{version}/re2c-{version}.tar.xz"
+hash = "sha256-JbyNUdP+mrFFL5O832xyMm4dZRgCMDVf6wYHHTIaIiA="
+
+[pin]
+version = "4.6"
+date = "2026-08-29"

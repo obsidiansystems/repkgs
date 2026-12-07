@@ -1,0 +1,45 @@
+--- a/CMakeLists.txt
++++ b/CMakeLists.txt
+@@ -155,7 +155,7 @@
+ # Makefile.am
+ set(RE2C_STDLIB_DIR "${CMAKE_INSTALL_PREFIX}/share/re2c/stdlib")
+ add_compile_definitions(
+-  "RE2C_STDLIB_DIR=\"${RE2C_STDLIB_DIR}\""
++  "RE2C_STDLIB_DIR=re2c_stdlib_dir()"
+   $<$<CONFIG:Debug>:RE2C_DEBUG>
+ )
+ include_directories(. "${CMAKE_CURRENT_BINARY_DIR}")
+@@ -248,6 +248,7 @@
+     src/skeleton/skeleton.cc
+     src/parse/ast.cc
+     src/parse/input.cc
++    src/parse/stdlib_dir.cc
+     src/util/file_utils.cc
+     src/util/string_utils.cc
+     src/util/range.cc
+@@ -571,6 +572,7 @@
+         lib/stubs.cc
+         src/parse/ast.cc
+         src/parse/input.cc
++    src/parse/stdlib_dir.cc
+         src/options/opt.cc
+         src/options/symtab.cc
+         src/cfg/cfg.cc
+--- a/src/parse/input.cc
++++ b/src/parse/input.cc
+@@ -4,6 +4,8 @@
+ #include <algorithm>
+ #include <limits>
+ 
++const char* re2c_stdlib_dir();
++
+ #include "src/msg/msg.h"
+ #include "src/options/opt.h"
+ #include "src/parse/input.h"
+--- a/src/parse/stdlib_dir.cc
++++ b/src/parse/stdlib_dir.cc
+@@ -0,0 +1,4 @@
++// reloc.h brings windows.h, whose macros collide with re2c's names: a file of its own
++#include <reloc.h>
++
++const char* re2c_stdlib_dir() { return RELOC("../share/re2c/stdlib"); }
