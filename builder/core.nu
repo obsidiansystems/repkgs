@@ -65,7 +65,12 @@ export def test-jobs []: nothing -> string { let c = (ctx); if ($c.spec.tests?.p
 # run an external, echoing the command line first (the build log is the `set -x` of this tree)
 export def --wrapped x [cmd: string, ...args: string]: nothing -> nothing {
   print -e $"+ ($cmd) ($args | str join ' ')"
-  ^$cmd ...$args
+  # Windows runs a bare name from the working directory first: sqlite's make.bat (nmake) over make
+  let shadowed = ($nu.os-info.name == "windows" and ($cmd | path basename) == $cmd and ([.bat .cmd .com .exe] | any {|e| $"($cmd)($e)" | path exists }))
+  let exe = (if not $shadowed { $cmd } else {
+    which -a $cmd | where {|w| $w.type == external and ($w.path | path dirname) != $env.PWD } | get -o 0.path | default $cmd
+  })
+  ^$exe ...$args
 }
 
 # absolute path of a tool on PATH
