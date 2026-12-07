@@ -24,8 +24,8 @@ def main []: nothing -> nothing {
   for p in ($a.payloads | where kind != crt) { ^ln -s $p.out $"($work)/in/($p.file)" }
   for m in ($a.payloads | where kind == msi) {
     let t = $"($work)/($m.file).t"; let x = $"($work)/($m.file).x"
-    ^7zz x -y $"-o($t)" $"($work)/in/($m.file)" o> /dev/null
-    for cab in (msi cabinets $t) { ^7zz x -y $"-o($x)" $"($work)/in/($cab)" o> /dev/null }
+    ^7zz x -y $"-o($t)" $"($work)/in/($m.file)" | ignore
+    for cab in (msi cabinets $t) { ^7zz x -y $"-o($x)" $"($work)/in/($cab)" | ignore }
     for e in (msi install-paths $t | transpose id rel) {
       let rel = ($e.rel | parse -r '^Windows Kits/10/(Include|Lib)/(.*)$')
       if ($rel | is-empty) or not ($"($x)/($e.id)" | path exists) { continue }
@@ -35,9 +35,11 @@ def main []: nothing -> nothing {
     }
   }
   ^chmod -R u+w $out
-  # clang's msvc driver appends the installer's spelling
-  ^ln -s include $"($out)/sdk/Include"
-  ^ln -s lib $"($out)/sdk/Lib"
+  # clang's msvc driver appends the installer's spelling, which Windows file names match already
+  if $nu.os-info.name != "windows" {
+    ^ln -s include $"($out)/sdk/Include"
+    ^ln -s lib $"($out)/sdk/Lib"
+  }
   # etc/cc/: the libc facts bootstrap/lib.nu documents. clang's msvc driver derives include and lib
   # paths for the arch from the two roots, for lld-link too. The STL is part of the CRT
   let v = (ls $"($out)/sdk/include" | get name | path basename | first)

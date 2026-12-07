@@ -55,5 +55,5 @@ export def install-paths [dir: path]: nothing -> record {
     let n = (do $long $d.0.DefaultDir)
     (dir-path $dirs $long $d.0.Directory_Parent) ++ (if $n in [. SourceDir] { [] } else { [$n] })
   }
-  read $dir File | each {|f| [$f.File ((dir-path $dirs $long ($comp_dir | get $f.Component_)) | append (do $long $f.FileName) | path join)] } | into record
+  read $dir File | each {|f| [$f.File ((dir-path $dirs $long ($comp_dir | get $f.Component_)) | append (do $long $f.FileName) | str join '/')] } | into record
 }

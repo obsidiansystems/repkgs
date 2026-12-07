@@ -27,13 +27,21 @@ export def fetchurls []: table -> table {
   $rows | merge ($made | select drv out)
 }
 
+# this directory as Nix writes store paths. On Windows `path self` has backslashes past the store
+# directory, where Nix has a slash, and the daemon takes no other spelling of an input
+def here []: nothing -> string {
+  const dir = path self .
+  let store = $env.NIX_STORE
+  $"($store)/($dir | str substring (($store | str length) + 1).. | str replace -a '\' '/')"
+}
+
 # a second producer stage, for locks whose hashes pin metadata that in turn pins the files (jsr):
 # `script` (a sibling of this file) runs exactly like the first stage (same environment plus
 # `stage_attrs`, the path of a JSON file with `attrs`) once `inputs` (.drv paths) are built. What
 # it submits is this producer's result, so nix/fetch.nix unwraps such fetchers with one more outputOf.
 export def stage [name: string, script: string, attrs: record, inputs: list<string>]: nothing -> nothing {
-  const here = path self .
-  let producers = ($here | path dirname)  # the store path; fetch/ is a directory inside it
+  let here = (here)
+  let producers = ($here | str replace -r '/[^/]+$' '')  # the store path; fetch/ is a directory inside it
   let drv_name = $"($name).drv"
   let attrs_file = ($attrs | to json --raw | ^jig nix-store add-text $"($name)-attrs.json" | str trim)
   let drv = ({
@@ -81,9 +89,9 @@ export def collect [name: string, layout: list<record<to: string>>, inputs: list
       }
     } | ignore
     ^$"($bin)/chmod" -R u+w,go-w,a-st $out'
-  const here = path self .
+  let here = (here)
   let seed = $env.seed
-  let srcs = ([$seed] ++ (if $script == null { [] } else { [($here | path dirname)] }) ++ $srcs)
+  let srcs = ([$seed] ++ (if $script == null { [] } else { [($here | str replace -r '/[^/]+$' '')] }) ++ $srcs)
   let drv = ({
     name: $name
     system: $env.system
