@@ -13,6 +13,8 @@ package {
     "--enable-column-metadata"
     # autosetup takes the shared library suffix from --host, else from the build machine
     "--host=${platform.gnuTriple}"
+    # config.guess knows no Windows_NT, the uname a native Windows build machine answers
+    "--build=${platform.buildTriple}"
   ];
   # upstream leaves the soname to the packager (main.mk LDFLAGS.libsqlite3.soname);
   # without one every DT_NEEDED naming libsqlite3.so keeps its absolute build-time path
