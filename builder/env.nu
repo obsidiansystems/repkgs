@@ -37,7 +37,7 @@ def toolchain [a: record, deps: list<record>]: nothing -> record {
   let mask = {|p: string, under: string| $"($p)=/($under)/($p | path basename | str substring 33..)" }
   {
     CC: cc, CXX: c++, AR: llvm-ar, RANLIB: llvm-ranlib, NM: llvm-nm, STRIP: llvm-strip
-    PKG_CONFIG_PATH: (dep-dirs $deps pkgconfigDirs | str join ":")
+    PKG_CONFIG_PATH: (dep-dirs $deps pkgconfigDirs | str join (char esep))
     CMAKE_PREFIX_PATH: ($deps | get root | str join ";")
     ACLOCAL_PATH: (dep-dirs $deps aclocalDirs | str join ":")
     JIG_LOG: $"($env.NIX_BUILD_TOP)/jig.log"

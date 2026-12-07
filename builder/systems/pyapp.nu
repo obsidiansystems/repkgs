@@ -23,7 +23,7 @@ export def --env setup []: nothing -> nothing {
   let c = (ctx)
   mkdir (site-packages)
   load-env {
-    PYTHONPATH: ([(site-packages)] ++ (tool-site-packages) | str join ":")
+    PYTHONPATH: ([(site-packages)] ++ (tool-site-packages) | str join (char esep))
     PYTHONDONTWRITEBYTECODE: "1", PYTHONNOUSERSITE: "1", PIP_NO_INDEX: "1"
   }
   sys-libs check (project-dir pyapp) $c.spec.sys
