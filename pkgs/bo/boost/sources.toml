@@ -6,6 +6,13 @@ key = "default"
 url = "https://github.com/boostorg/boost/releases/download/{tag}/boost-{version}-cmake.tar.xz"
 hash = "sha256-Dplx++3rh2UoZaVuvNYc6za12BF4rO9RCQq9l0WcBCw="
 
+# Windows: nix's windows-slop-fixes wants Boost.URL's fixes from 1.93, still in beta
+[[source]]
+key = "windows"
+url = "https://github.com/boostorg/boost/releases/download/boost-1.93.0.beta1/boost-1.93.0.beta1-cmake.tar.xz"
+frozen = "1.93 beta, until 1.93.0"
+hash = "sha256-xHjEzXkOz62vwdJhc7AQemJp+ITxlO3sb7i8nYgNE8o="
+
 [pin]
 version = "1.92.0"
 date = "2026-08-12"

@@ -1,9 +1,14 @@
 {
   package,
   pkgs,
+  platform,
 }:
+let
+  windows = platform.os == "windows";
+in
 package {
   name = "boost";
+  source = if windows then "windows" else "default";
   uses = [ "cmake" ];
   # libc++ _LIBCPP_BEGIN_NAMESPACE_STD opens a clang attribute region
   # triggering unused attribute warnings spam in build log
@@ -14,8 +19,9 @@ package {
   };
   patches = [
     ./upstream-redis-cmath.patch
-    ./upstream-cobalt-mingw-libs.patch # 66b967a: -lmswsock -lbcrypt on mingw
-  ];
+  ]
+  # 66b967a: -lmswsock -lbcrypt on mingw, in 1.93
+  ++ (if windows then [ ] else [ ./upstream-cobalt-mingw-libs.patch ]);
   dependencies = [
     pkgs.zlib
     pkgs.bzip2
