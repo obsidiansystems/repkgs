@@ -263,6 +263,13 @@ Found:
 - repkgs: `uptrack` unpack skips `chmod` where there is none.
 - Now: Nix built by repkgs on Windows (`nix` takes `windows-slop-fixes` there), taken from
   John's Next list now that perl and openssl build there.
+  - msvc cpython 3.14 builds natively on the box (sqlite3, lzma, bz2, zlib-ng import), and the
+    mingw set takes `cpython314` and `meson` from the msvc set there.
+  - Blocked on the seed: its `bsdtar.exe` names a non-ASCII tar entry in the OEM code page
+    (libgit2's `tests/resources/status/这` comes out `Φ┐Ö`), so the unpacked tree misses its
+    hash. With `hdrcharset=UTF-8` bsdtar skips the entry, since it opens files by ANSI name.
+    Now: a seed with an `activeCodePage` UTF-8 manifest in `bsdtar.exe`
+    (`seed-4-windows-provisional-3`), which moves every Windows hash downstream of the seed.
 - Done: perl and openssl natively on Windows, on the box after a garbage collection of its
   store (the user's OK, 35.4 GiB freed). perl 5.40.5 builds with upstream's MinGW makefile
   (`win32/GNUmakefile`, recipes in cmd.exe) and LLVM in place of gcc, with POSIX, Digest::SHA
