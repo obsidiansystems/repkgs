@@ -11,4 +11,7 @@ __attribute__((visibility("hidden"), used)) static void reloc_self(const void* a
     GetModuleFileNameA(module, out, (DWORD)n);
   for (char* p = out; *p; p++)
     if (*p == '\\') *p = '/';
+  // builder/pe.nu moves a launched program to bin/.real/: relative paths are the launcher's
+  char* name = strrchr(out, '/');
+  if (name && name - out >= 6 && !strncmp(name - 6, "/.real", 6)) memmove(name - 6, name, strlen(name) + 1);
 }
