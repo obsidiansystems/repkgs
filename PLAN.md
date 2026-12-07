@@ -165,9 +165,6 @@ Next, in order:
   is building. triangle needs no package: the `build-with-repkgs` branch builds the copy
   vendored in Delft3D. Then the Delft3D package itself; netcdf-fortran on Windows needs
   flang built natively there.
-- Nix built by repkgs on Windows (`nix` takes `windows-slop-fixes` there) evaluates as far as
-  openssl, whose build needs perl. Both build natively on Windows now (Amaan's section): next
-  for it is evaluating past openssl.
 - Milestone 9, larger packages built natively on Windows: Chromium (gn, ninja, its own clang and
   Windows SDK expectations, Python for the build; a big test of jig's cache and of Windows
   Nix at scale), and an open-source game with real graphics: OpenTTD first (cmake, few
@@ -264,6 +261,8 @@ Found:
   resolve. Checked on the box: CA outputs with self references, a CA structured-attrs
   derivation depending on another CA one, and a CA `nu` built by unpacking a FOD.
 - repkgs: `uptrack` unpack skips `chmod` where there is none.
+- Now: Nix built by repkgs on Windows (`nix` takes `windows-slop-fixes` there), taken from
+  John's Next list now that perl and openssl build there.
 - Done: perl and openssl natively on Windows, on the box after a garbage collection of its
   store (the user's OK, 35.4 GiB freed). perl 5.40.5 builds with upstream's MinGW makefile
   (`win32/GNUmakefile`, recipes in cmd.exe) and LLVM in place of gcc, with POSIX, Digest::SHA
