@@ -5,10 +5,13 @@
   platform,
   on,
 }:
+let
+  windows = platform.os == "windows";
+in
 package {
   name = "nix";
   # Windows builds the fixes branch, which no release has yet (sources.toml)
-  source = if platform.os == "windows" then "windows" else "default";
+  source = if windows then "windows" else "default";
   uses = [ "meson" ];
   meson.defs = {
     unit-tests = false;
@@ -18,7 +21,12 @@ package {
     "nix:mimalloc" = "enabled";
   }
   // on (platform.cpu == "x86_64") { "libutil:cpuid" = "enabled"; }
-  // on (platform.os == "linux") { "libstore:seccomp-sandboxing" = "enabled"; };
+  // on (platform.os == "linux") { "libstore:seccomp-sandboxing" = "enabled"; }
+  # lowdown and editline need POSIX
+  // on windows {
+    "libcmd:markdown" = "disabled";
+    "libcmd:readline-flavor" = "readline";
+  };
   dependencies = [
     pkgs.bzip2
     pkgs.curl
@@ -32,24 +40,39 @@ package {
     pkgs.blake3
     pkgs.boost
     pkgs.libsodium
-    pkgs.lowdown
     pkgs.brotli
     pkgs.nlohmann-json
     pkgs.libgit2
     pkgs.toml11
-    pkgs.editline
     pkgs.mimalloc
   ]
+  ++ (
+    if windows then
+      [ pkgs.readline ]
+    else
+      [
+        pkgs.lowdown
+        pkgs.editline
+      ]
+  )
   ++ on (platform.cpu == "x86_64") [ pkgs.libcpuid ]
   ++ on (platform.os == "linux") [ pkgs.libseccomp ];
   buildDependencies = [
     buildPkgs.bison
     buildPkgs.cmake
-    buildPkgs.flex
+    # the fixes branch's lexer is re2c's
+    (if windows then buildPkgs.re2c else buildPkgs.flex)
   ];
-  patches = [
-    ./upstream-clang23-nodiscard.patch
-    ./relocatable.patch
-  ];
+  # the fixes branch has the nodiscard casts already, and no systemd unit for Windows
+  patches =
+    if windows then
+      [ ./relocatable-windows.patch ]
+    else
+      [
+        ./upstream-clang23-nodiscard.patch
+        ./relocatable.patch
+      ];
   tests.run = false;
+  # the fixes branch is ahead of the pinned version
+  tests.version = !windows;
 }

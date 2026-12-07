@@ -15,6 +15,6 @@ date = "2026-08-12"
 # needs (the builder, symlinks, executable bit, CA). Highly provisional
 [[source]]
 key = "windows"
-url = "https://github.com/obsidiansystems/nix/archive/72024be36bf7d6f7dd4e06ac1c6ea5db9b99aaa4.tar.gz"
+url = "https://github.com/obsidiansystems/nix/archive/80db0694567777dbb3d39d4424d96f4d053fe03d.tar.gz"
 frozen = "windows-slop-fixes branch"
-hash = "sha256-ZND5q+5tlnRl5uNi4C9fnzWDf3MGYECUi/6thPXybVw="
+hash = "sha256-A6XpeudQVfz2GYEafm4EMqlr4XcdMnJmt5g9QKfHF2E="
