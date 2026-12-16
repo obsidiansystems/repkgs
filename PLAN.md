@@ -231,6 +231,17 @@ Now:
   `sshd`'s PATH), Defender settings, Windows features. Users and ssh can lock us out, so
   only with the user in the loop. Software itself (e.g. git instead of winget's) belongs in
   a Nix profile (`nix-env`), once repkgs builds it for Windows.
+- S3 binary caches from Windows (branch `aws-crt-s3`, 2026-12-16): `aws-crt-cpp` and the
+  `aws-c-*` libraries as packages, built natively on the box, and `pkgs/ni/nix` with
+  `libstore:s3-aws-auth` on Windows (Nix needs aws-crt-cpp only, for credentials; signing and
+  transfer are curl's, so no aws-sdk-cpp). That Nix reaches S3 (`nix store info --store
+  s3://…` gets S3's answer) and walks the credential chain. Not yet tried: an actual upload
+  with real credentials. On the way, Nix on Windows could not open non-ASCII file names
+  (aws-c-common's `Å Éxample.txt`): fixed with the UTF-8 code page in `nix.exe`'s manifest
+  (obsidiansystems/nix `windows-utf8-acp`, `44f5443c1a`, not yet in `windows-slop-fixes`).
+  The branch pins Nix's Windows source there, which also takes `e9867ff399`, without which
+  binary cache stores do not open on Windows. Linux side (`s2n-tls`, OpenSSL in `aws-c-cal`)
+  not yet built.
 
 Next, in order:
 
