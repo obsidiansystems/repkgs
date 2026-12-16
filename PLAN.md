@@ -15,8 +15,9 @@ lock, read-only `deletePath` and the fetchurl CA bundle on 2026-12-02.
 | obsidiansystems/repkgs | `windows-slop-fixes` | repkgs changes for a Windows build machine, and this file |
 | obsidiansystems/wfvm | `repkgs` | WFVM built from repkgs only (nixpkgs dropped), and configuring a Windows machine in situ |
 | obsidiansystems/Delft3D | `build-with-repkgs` | Delft3D FM patches for building with repkgs (flang, no MPI/PETSc/preCICE/FBC), on the `DIMRset_2027.01` tag. repkgs fetches Deltares' tarball and carries these as patch files, not the fork |
+| nix-windows/example-wfvm-config | `main` | The box's own in-situ WFVM configuration, public as an example. Its working copy is `C:\ProgramData\wfvm-config` on the box (pulls from GitHub); push via a clone with the box as a remote, as the box has no GitHub credentials |
 
-The box's own configuration (WFVM in situ) is a git repo at `C:\ProgramData\wfvm-config`, shared:
+The box's own configuration (WFVM in situ) is a git repo at `C:\ProgramData\wfvm-config` (published as nix-windows/example-wfvm-config), shared:
 both of us, and our agents, are welcome to change it when we change the machine (a nix.conf
 setting, a PATH entry, a service such as jigd), so it stays the record of how the box is set
 up. No remote; commit there directly. Administrators have full control, and system git trusts it
@@ -93,7 +94,12 @@ Done:
   (new `nix-conf` layer) and its user PATH entry for `.local\bin` (new `user-path` layer,
   idempotent; checked to add a missing directory once and change nothing on a re-apply).
   `win-exec` now runs its command from a .cmd file and fails with it, as quoting through
-  `cmd /c` mangled commands and errors went unnoticed.
+  `cmd /c` mangled commands and errors went unnoticed. Since then: XDG profiles
+  (`use-xdg-base-directories`), and jigd as a service. A new `boot-task` layer runs a command
+  at boot as SYSTEM, restarted on failure, as a scheduled task, and the `jigd` layer runs
+  repkgs' own jigd with it. For that, Go builds natively on Windows (`make.bat`), and so does
+  jigd, after a `file:///C:/` module proxy URL and JSON-escaped paths in jig's Go cache replies.
+  The cache lives in `C:\ProgramData\jigd`. Not yet checked across a reboot.
 
 Now:
 
