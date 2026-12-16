@@ -1,0 +1,68 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: John Ericson <John.Ericson@Obsidian.Systems>
+Date: Tue, 15 Dec 2026 20:37:16 -0500
+Subject: [PATCH 14/17] cmake: `D3D_SERIAL` means without MPI only; PETSc from
+ `petsc.pc` too
+
+D-Flow FM's PETSc solver code assumes PETSc: `solve_petsc.F90`
+declares PETSc types without any `HAVE_PETSC` guard. So a serial build
+keeps PETSc, a serial one using its MPIUNI stand-in, and defines
+`HAVE_PETSC` without `HAVE_MPI`. PETSc ships no CMake package config
+(upstream's comes from Conan), so without one it is found through
+`petsc.pc`.
+
+Assisted-by: Claude Code (claude-opus-5-5)
+---
+ src/cmake/CMakeLists.txt                            | 13 +++++++++----
+ .../dflowfm/packages/dflowfm_kernel/CMakeLists.txt  |  6 ++----
+ 2 files changed, 11 insertions(+), 8 deletions(-)
+
+diff --git a/src/cmake/CMakeLists.txt b/src/cmake/CMakeLists.txt
+index 22a9efa109..753c6bfe89 100644
+--- a/src/cmake/CMakeLists.txt
++++ b/src/cmake/CMakeLists.txt
+@@ -63,10 +63,15 @@ find_package(expat CONFIG REQUIRED)
+ find_package(TIFF CONFIG REQUIRED)
+ find_package(PROJ CONFIG REQUIRED)
+ find_package(GDAL CONFIG REQUIRED)
+-# D3D_SERIAL: no MPI or PETSc, for builds outside upstream's Conan setup
+-option(D3D_SERIAL "Build without MPI and PETSc" OFF)
+-if (NOT D3D_SERIAL)
+-    find_package(PETSc CONFIG REQUIRED)
++# D3D_SERIAL: no MPI, for builds outside upstream's Conan setup. PETSc then has to be a
++# serial one (its MPIUNI stand-in)
++option(D3D_SERIAL "Build without MPI" OFF)
++# PETSc ships no CMake package config of its own (upstream's comes from Conan): petsc.pc otherwise
++find_package(PETSc CONFIG QUIET)
++if (NOT PETSc_FOUND)
++    find_package(PkgConfig REQUIRED)
++    pkg_check_modules(PETSc REQUIRED IMPORTED_TARGET GLOBAL petsc)
++    add_library(PETSc::PETSc ALIAS PkgConfig::PETSc)
+ endif()
+ # triangle: the copy vendored here, as upstream's Conan recipe builds it, rather than a package
+ add_subdirectory(${CMAKE_CURRENT_SOURCE_DIR}/../third_party_open/triangle ${CMAKE_BINARY_DIR}/triangle)
+diff --git a/src/engines_gpl/dflowfm/packages/dflowfm_kernel/CMakeLists.txt b/src/engines_gpl/dflowfm/packages/dflowfm_kernel/CMakeLists.txt
+index af7e20829c..d4516b5092 100644
+--- a/src/engines_gpl/dflowfm/packages/dflowfm_kernel/CMakeLists.txt
++++ b/src/engines_gpl/dflowfm/packages/dflowfm_kernel/CMakeLists.txt
+@@ -168,10 +168,8 @@ target_link_libraries(${library_name} PRIVATE
+                       waq_utils_c
+                       waq_utils_f
+                       spherepack
++    PETSc::PETSc
+ )
+-if (NOT D3D_SERIAL)
+-    target_link_libraries(${library_name} PRIVATE PETSc::PETSc)
+-endif()
+ 
+ if (UNIX)
+     target_link_libraries(${library_name} PRIVATE
+@@ -274,7 +272,7 @@ endif(WIN32)
+ 
+ if (UNIX)
+     if (D3D_SERIAL)
+-        target_compile_definitions(${library_name} PUBLIC "HAVE_METIS")
++        target_compile_definitions(${library_name} PUBLIC "HAVE_METIS;HAVE_PETSC")
+     else()
+         target_compile_definitions(${library_name} PUBLIC "HAVE_METIS;HAVE_MPI;HAVE_PETSC")
+     endif()

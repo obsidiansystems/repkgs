@@ -1,0 +1,70 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: John Ericson <John.Ericson@Obsidian.Systems>
+Date: Tue, 15 Dec 2026 20:52:38 -0500
+Subject: [PATCH 17/17] `flow1d_implicit`: no trailing comma before the closing
+ parenthesis of a call
+
+Four calls ended their argument list with `, &` and a line holding
+only `&)`, an empty last argument. Intel Fortran tolerates it, flang
+rejects it (reported at a confusing position in the statement).
+
+Assisted-by: Claude Code (claude-opus-5-5)
+---
+ src/utils_gpl/flow1d_implicit/flow1d_implicit/src/FLHYPA.f90    | 2 +-
+ src/utils_gpl/flow1d_implicit/flow1d_implicit/src/FLOW.f90      | 2 +-
+ src/utils_gpl/flow1d_implicit/flow1d_implicit/src/FLOWIT.f90    | 2 +-
+ .../flow1d_implicit/flow1d_implicit/src/SOFLOW_wrap.f90         | 2 +-
+ 4 files changed, 4 insertions(+), 4 deletions(-)
+
+diff --git a/src/utils_gpl/flow1d_implicit/flow1d_implicit/src/FLHYPA.f90 b/src/utils_gpl/flow1d_implicit/flow1d_implicit/src/FLHYPA.f90
+index 250d04ea3e..43cacc9bff 100644
+--- a/src/utils_gpl/flow1d_implicit/flow1d_implicit/src/FLHYPA.f90
++++ b/src/utils_gpl/flow1d_implicit/flow1d_implicit/src/FLHYPA.f90
+@@ -272,7 +272,7 @@ subroutine FLHYPA(time   ,iter   ,nbran  ,ngrid  ,branch ,typcr  ,&
+    &waoft(1,7)     ,waoft(1,8)     ,waoft(1,9)     ,&
+ !  <wf>
+    &waoft(1,1)     ,juer   ,ker                    ,&
+-   &fm1dimp                                        ,&
++   &fm1dimp                                         &
+    &)
+ 
+ !     FM1DIMP2DO: remove debug
+diff --git a/src/utils_gpl/flow1d_implicit/flow1d_implicit/src/FLOW.f90 b/src/utils_gpl/flow1d_implicit/flow1d_implicit/src/FLOW.f90
+index ffa6196fe9..2dd2239ac1 100644
+--- a/src/utils_gpl/flow1d_implicit/flow1d_implicit/src/FLOW.f90
++++ b/src/utils_gpl/flow1d_implicit/flow1d_implicit/src/FLOW.f90
+@@ -507,7 +507,7 @@ subroutine sre_FLOW (time   ,dt1    ,steady ,iter   ,istep  ,itim,&
+    &omqlat ,ibuf   ,lfrou  ,qtyp   ,indx   ,bicg   ,solbuf ,&
+    &stdbq  ,nstdb                                          ,&
+    &debug_wr                                               ,&
+-   &fm1dimp                                                ,&
++   &fm1dimp                                                 &
+    &)
+ !
+    if (ker .eq. fatal) goto 1000
+diff --git a/src/utils_gpl/flow1d_implicit/flow1d_implicit/src/FLOWIT.f90 b/src/utils_gpl/flow1d_implicit/flow1d_implicit/src/FLOWIT.f90
+index 888e2f0bfd..d41853e070 100644
+--- a/src/utils_gpl/flow1d_implicit/flow1d_implicit/src/FLOWIT.f90
++++ b/src/utils_gpl/flow1d_implicit/flow1d_implicit/src/FLOWIT.f90
+@@ -395,7 +395,7 @@ subroutine FLOWIT(g      ,istep  ,time   ,dt1    ,steady ,iter   ,&
+    &prslot  ,psltvr  ,waoft   ,cpa    ,rpa     ,alfab  ,&
+    &tauwi   ,ksi     ,a1m     ,ker    ,dt1     ,theta2 ,&
+    &exrstp  ,omalfa  ,omc     ,omr    ,omw             ,&
+-   &fm1dimp                                            ,&
++   &fm1dimp                                             &
+    &)
+ !
+ !     Debug variables FM1DIMP2DO: remove
+diff --git a/src/utils_gpl/flow1d_implicit/flow1d_implicit/src/SOFLOW_wrap.f90 b/src/utils_gpl/flow1d_implicit/flow1d_implicit/src/SOFLOW_wrap.f90
+index d3cff6e5b0..7228a6b072 100644
+--- a/src/utils_gpl/flow1d_implicit/flow1d_implicit/src/SOFLOW_wrap.f90
++++ b/src/utils_gpl/flow1d_implicit/flow1d_implicit/src/SOFLOW_wrap.f90
+@@ -300,7 +300,7 @@ subroutine SOFLOW_wrap(time1)
+ !units  
+         &   juer                                       , &
+ !derived type with all info
+-        &   f1dimppar                                 , &
++        &   f1dimppar                                   &
+ !close
+         &)
+     

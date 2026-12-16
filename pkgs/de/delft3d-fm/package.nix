@@ -5,6 +5,7 @@
 {
   package,
   pkgs,
+  platform,
 }:
 package {
   name = "delft3d-fm";
@@ -25,6 +26,15 @@ package {
     # no C++ modules here anyway
     CMAKE_CXX_SCAN_FOR_MODULES = false;
     CMAKE_Fortran_COMPILER = "${pkgs.flang-rt}/bin/flang";
+    # flang links -fopenmp with -lomp but, unlike cc, finds no dependency library directories
+    # OpenMP's Fortran modules, which flang looks for only in its own resource directory;
+    # appended to every Fortran compile, as flang.cmake overwrites CMAKE_Fortran_FLAGS
+    # and netCDF's, for targets that use a module (m_ec_provider) built against netcdf.mod without
+    # linking netCDF-Fortran themselves, which upstream's Conan setup lets them find
+    CMAKE_Fortran_STANDARD_INCLUDE_DIRECTORIES = "${pkgs.libomp-fortran}/lib/clang/23/finclude/flang/${platform.clangTarget};${pkgs.netcdf-fortran}/include";
+    CMAKE_EXE_LINKER_FLAGS = "-L${pkgs.libomp}/lib";
+    CMAKE_SHARED_LINKER_FLAGS = "-L${pkgs.libomp}/lib";
+    CMAKE_MODULE_LINKER_FLAGS = "-L${pkgs.libomp}/lib";
   };
   tests.version = false;
   dependencies = [
@@ -38,6 +48,7 @@ package {
     pkgs.gdal
     pkgs.boost
     pkgs.precice
+    pkgs.petsc # serial
     pkgs.pugixml
     pkgs.util-linux # libuuid
     pkgs.libomp

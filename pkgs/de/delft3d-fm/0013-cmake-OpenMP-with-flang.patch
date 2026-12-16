@@ -1,7 +1,7 @@
 From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
 From: John Ericson <John.Ericson@Obsidian.Systems>
 Date: Sat, 5 Dec 2026 00:31:08 -0500
-Subject: [PATCH 13/13] cmake: OpenMP with flang
+Subject: [PATCH 13/17] cmake: OpenMP with flang
 
 D-WAQ and others use `omp_lib` without a guard, and upstream always
 builds with OpenMP. With flang, the runtime is LLVM's libomp, and its

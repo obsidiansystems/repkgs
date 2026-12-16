@@ -1,0 +1,29 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: John Ericson <John.Ericson@Obsidian.Systems>
+Date: Tue, 15 Dec 2026 20:46:16 -0500
+Subject: [PATCH 16/17] `BICGST`: standard `PARAMETER` for `BREAKTOL`
+
+`PARAMETER BREAKTOL=1.0D-32`, with no parentheses, is a DEC extension in
+which the constant also types the name. flang rejects it. It is now
+declared `DOUBLE PRECISION` and set with the standard form, so it keeps
+its precision.
+
+Assisted-by: Claude Code (claude-opus-5-5)
+---
+ src/utils_gpl/flow1d_implicit/flow1d_implicit/src/BICGST.f90 | 3 ++-
+ 1 file changed, 2 insertions(+), 1 deletion(-)
+
+diff --git a/src/utils_gpl/flow1d_implicit/flow1d_implicit/src/BICGST.f90 b/src/utils_gpl/flow1d_implicit/flow1d_implicit/src/BICGST.f90
+index 18ff23d65e..13484aa922 100644
+--- a/src/utils_gpl/flow1d_implicit/flow1d_implicit/src/BICGST.f90
++++ b/src/utils_gpl/flow1d_implicit/flow1d_implicit/src/BICGST.f90
+@@ -197,7 +197,8 @@ SUBROUTINE BICGST( N, B, X, WORK, LDW, ITER, RESID, MATVC1,&
+ !     .. Parameters ..
+    DOUBLE PRECISION   ZERO, ONE
+    PARAMETER        ( ZERO = 0.0D+0, ONE = 1.0D+0 )
+-   PARAMETER          BREAKTOL=1.0D-32
++   DOUBLE PRECISION   BREAKTOL
++   PARAMETER        ( BREAKTOL=1.0D-32 )
+ !     ..
+ !     .. Local Scalars ..
+    INTEGER            R, RTLD, P, PHAT, V, S, SHAT, T, MAXIT

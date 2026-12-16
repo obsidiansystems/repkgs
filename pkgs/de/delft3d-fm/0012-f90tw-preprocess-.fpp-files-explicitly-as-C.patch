@@ -1,7 +1,7 @@
 From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
 From: John Ericson <John.Ericson@Obsidian.Systems>
 Date: Thu, 3 Dec 2026 10:36:49 -0500
-Subject: [PATCH 12/13] f90tw: preprocess `.fpp` files explicitly as C
+Subject: [PATCH 12/17] f90tw: preprocess `.fpp` files explicitly as C
 
 clang treats `.fpp` as Fortran and hands it to `gcc`. Where `gcc` is
 a wrapper that runs clang again, as repkgs' jig is, that loops forever.

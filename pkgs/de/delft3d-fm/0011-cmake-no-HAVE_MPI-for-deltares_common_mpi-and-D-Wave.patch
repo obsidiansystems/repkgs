@@ -1,7 +1,7 @@
 From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
 From: John Ericson <John.Ericson@Obsidian.Systems>
 Date: Thu, 3 Dec 2026 10:33:59 -0500
-Subject: [PATCH 11/13] cmake: no `HAVE_MPI` for `deltares_common_mpi` and
+Subject: [PATCH 11/17] cmake: no `HAVE_MPI` for `deltares_common_mpi` and
  D-Waves data under `D3D_SERIAL`
 
 Both defined it unconditionally, so `use mpi` was compiled in a serial

@@ -1,7 +1,7 @@
 From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
 From: John Ericson <John.Ericson@Obsidian.Systems>
 Date: Thu, 3 Dec 2026 10:26:29 -0500
-Subject: [PATCH 10/13] `rdpart`: `get_leeway_params_from_csv` imports the `sp`
+Subject: [PATCH 10/17] `rdpart`: `get_leeway_params_from_csv` imports the `sp`
  and `dp` kinds it uses
 
 Its sibling `rdpart` imports `m_waq_precision` locally, which doesn't

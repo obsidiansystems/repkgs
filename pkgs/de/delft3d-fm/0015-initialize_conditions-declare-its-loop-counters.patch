@@ -1,0 +1,26 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: John Ericson <John.Ericson@Obsidian.Systems>
+Date: Tue, 15 Dec 2026 20:43:23 -0500
+Subject: [PATCH 15/17] `initialize_conditions`: declare its loop counters
+
+`cell_i` was undeclared, and implicit typing made it REAL, used as an
+array index. gfortran accepts that as a legacy extension, flang rejects
+it. `i1` is declared along with it.
+
+Assisted-by: Claude Code (claude-opus-5-5)
+---
+ .../waq/waq_kernel/kernel/calculation/initialize_conditions.f90  | 1 +
+ 1 file changed, 1 insertion(+)
+
+diff --git a/src/engines_gpl/waq/waq_kernel/kernel/calculation/initialize_conditions.f90 b/src/engines_gpl/waq/waq_kernel/kernel/calculation/initialize_conditions.f90
+index 5c42a61efe..192a8cbcfa 100644
+--- a/src/engines_gpl/waq/waq_kernel/kernel/calculation/initialize_conditions.f90
++++ b/src/engines_gpl/waq/waq_kernel/kernel/calculation/initialize_conditions.f90
+@@ -92,6 +92,7 @@ subroutine initialize_all_conditions(buffer, num_files, max_real_arr_size, max_i
+         LOGICAL ::    initial_mass
+         LOGICAL ::    calculate_mass
+         integer(kind = int_wp) :: ithandl = 0
++        integer(kind = int_wp) :: cell_i, i1 ! loop counters, implicitly REAL and integer before
+ 
+         if (timon) call timstrt ("initialize_all_conditions", ithandl)
+ 
