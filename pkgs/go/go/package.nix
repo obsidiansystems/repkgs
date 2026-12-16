@@ -29,9 +29,9 @@ package {
         cd src
       ''
       # Windows: Go's own make.bat, which finds the bootstrap toolchain's bin\go.exe, where
-      # make.bash looks for bin/go
+      # make.bash looks for bin/go. cmd by path, as System32 is not on a build's PATH
       + (if platform.os == "windows" then ''
-        x cmd /c make.bat
+        x $"($env.SystemRoot? | default 'C:\Windows')\\System32\\cmd.exe" /c make.bat
       '' else ''
         x sh make.bash
       '')
