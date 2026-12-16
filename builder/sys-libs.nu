@@ -60,9 +60,9 @@ export def sdist-packages []: nothing -> list<string> { (tables).python | transp
 # --- builder side (cargo.nu, go.nu, bundler.nu, pyapp.nu): configure for the libraries present ----
 
 # table entries of `ecosystem` whose library is among `deps` ({name, root, …} records from ctx),
-# each with that dependency's root attached
+# each with that dependency's root attached: its `dev` tree, where headers and libraries are
 def active [ecosystem: string, deps: list<record<name: string, root: string>>]: nothing -> table {
-  let roots = ($deps | select name root | rename pkg root)
+  let roots = ($deps | each {|d| {pkg: $d.name, root: ($d.dev? | default $d.root)} })
   (tables) | get $ecosystem | transpose locked entry | flatten entry | join $roots pkg
 }
 

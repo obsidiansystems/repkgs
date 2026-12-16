@@ -95,8 +95,49 @@ export def to-store [prefix: string, dest: string, inv: table]: nothing -> nothi
 ($detail | str join "
 ")($more)"}
   }
+  let a = (attrs)
+  if $a.outputs.dev? != null { split-dev $prefix $dest $a.outputs.dev (ctx).deps }
   # a Windows store (and tar on a runner) holds no symlinks: openssl's 5600 man aliases become copies
   if (ctx).platform.os == "windows" { ^cp -rL $prefix $dest; ^rm -rf $prefix } else { ^mv $prefix $dest }
+}
+
+# Windows (nix/package.nix `dev`): what dependents build against moves from `out` to `dev`:
+# include/, import and static libraries (lib/*.a, lib/*.lib), pkg-config, cmake and aclocal
+# files. DLLs and everything else stay, so what runs a program refers to `out` alone. `dev` may
+# refer to `out`, never the other way: a cmake config names the DLL there (IMPORTED_LOCATION) by
+# absolute path. exports.json in both: `out`'s keeps what runs (dllDirs, env, `out`s propagated),
+# `dev`'s names `out` and propagates the dependencies' `dev`s, which is what dep-closure walks
+def split-dev [prefix: string, dest: string, dev: string, deps: list<record>]: nothing -> nothing {
+  let slashed = {|s| $s | str replace -a '\' '/' }
+  let libs = (if ($"($prefix)/lib" | path exists) { ls $"($prefix)/lib" | where type == file and name =~ '(?i)\.(a|lib)$' | get name | each { $"lib/($in | path basename)" } } else { [] })
+  let moved = ([include lib/pkgconfig share/pkgconfig lib/cmake share/aclocal] | where { $"($prefix)/($in)" | path exists }) ++ $libs
+  mkdir $dev
+  for m in $moved {
+    mkdir ($"($dev)/($m)" | path dirname)
+    ^cp -rL $"($prefix)/($m)" $"($dev)/($m)"
+    ^rm -rf $"($prefix)/($m)"
+  }
+  for d in [lib share] {
+    if ($"($prefix)/($d)" | path exists) and (ls $"($prefix)/($d)" | is-empty) { rm -r $"($prefix)/($d)" }
+  }
+  # bin/ is not in `dev`: what a config found relative to itself there is in `out`
+  let bin = $"(do $slashed $dest)/bin/"
+  for f in (files $"($dev)/**/*.cmake") {
+    let text = (open --raw $f)
+    let fixed = ($text | str replace -ar '\$\{(_IMPORT_PREFIX|PACKAGE_PREFIX_DIR)\}/bin/' $bin | str replace -ar '\$\{CMAKE_CURRENT_LIST_DIR\}(/\.\.)+/bin/' $bin)
+    if $fixed != $text { $fixed | save -f $f }
+  }
+  let e = (open $"($prefix)/exports.json")
+  let none = {includeDirs: [], libDirs: [], pkgconfigDirs: [], aclocalDirs: []}
+  $e | merge $none | to json | save -f $"($prefix)/exports.json"
+  # {root} in `dev`'s copy would mean `dev`: spelled as `out` instead
+  let outrel = $"{store}/($dest | path basename)"
+  let devs = ($deps | each {|d| {root: (do $slashed $d.root), dev: $d.dev} })
+  let tr = {|p| $devs | where root == (do $slashed $p) | get -o 0.dev | default $p }
+  ($e | to json | str replace -a "{root}" $outrel | from json
+    | upsert out $outrel | update propagate { each {|p| do $tr $p } }
+    | to json | save -f $"($dev)/exports.json")
+  note dev $"($moved | length) entries to dev: ($moved | first 6 | str join ' ')"
 }
 
 # tests derivation output: a result marker. The package itself is untouched

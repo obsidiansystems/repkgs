@@ -141,7 +141,10 @@ Hardening and `-O2 -g` are compiler defaults, injected by the driver and not thr
 `cc.hardening.fortify = false` turns one off, `cc.cflags = [ "-DFOO" ]` (and `cxxflags`,
 `ldflags`) adds to every compile regardless of build system. Debug info lands in a separate
 `debug` output by build-id (`nix-build -A curl.debug`, then
-`gdb -iex "set debug-file-directory ./result-debug/lib/debug"`).
+`gdb -iex "set debug-file-directory ./result-debug/lib/debug"`). On Windows it holds the `.pdb`
+files, and headers, import and static libraries, pkg-config and cmake files go to a `dev` output
+that dependents build against, so a program's closure holds only the DLLs it runs with
+(`dev = false` keeps them in `out`).
 
 Choices a user may want to make differently are `features`. The package declares them with a
 default and reads the chosen values back:

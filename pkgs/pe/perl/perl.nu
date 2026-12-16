@@ -7,7 +7,7 @@ export def configure []: nothing -> nothing {
   let c = (ctx)
   cd $c.src
   "osvers=\"gnulinux\"\nmyuname=\"pkgs\"\nmyhostname=\"pkgs\"\ncf_by=\"pkgs\"\ncf_time=\"1970-01-01\"\n" | save -f config.over
-  let z = (dep-root zlib "Compress::Raw::Zlib links it")
+  let z = (dep-dev zlib "Compress::Raw::Zlib links it")
   $"BUILD_ZLIB = False\nINCLUDE = ($z)/include\nLIB = ($z)/lib\nOLD_ZLIB = False\nGZIP_OS_CODE = AUTO_DETECT\nUSE_ZLIB_NG = False\nZLIB_INCLUDE = ($z)/include\nZLIB_LIB = ($z)/lib\n" | save -f cpan/Compress-Raw-Zlib/config.in
   # relocatable @INC starts from $^X, which is argv[0] unless perl can ask the OS. The Linux probe
   # runs `ls -l /proc/self/exe` and looks for "/ls" (ours is .coreutils), the macOS one cannot run

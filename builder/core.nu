@@ -44,6 +44,14 @@ export def dep-root [name: string, why: string]: nothing -> string {
   $d.0.root
 }
 
+# where that dependency's headers and libraries are: its `dev` output where it has one (Windows),
+# else the same as dep-root
+export def dep-dev [name: string, why: string]: nothing -> string {
+  let d = ((ctx).deps | where name == $name)
+  if ($d | is-empty) { error make {msg: $"($why): pkgs.($name) must be in dependencies"} }
+  $d.0.dev
+}
+
 # store path of the build dependency called `name`, for tools that are not a bin/ on PATH
 export def tool-root [name: string]: nothing -> string {
   let r = ((attrs).buildDependencies | where { (exports-of $in).name == $name })

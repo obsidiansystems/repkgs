@@ -27,7 +27,7 @@ def reproducible [a: record]: nothing -> record {
 # tools, and what the toolchain lists in its etc/roots (sysroot, seed headers). jig maps masked
 # manifest paths back to files through exactly this list
 def store-roots [a: record, deps: list<record>]: nothing -> list<string> {
-  ($deps | get root) ++ $a.buildDependencies ++ (which cc | each {|c| open --raw ($c.path | path dirname -n 2 | path join etc/roots) | split row " " } | flatten | compact -e) | uniq
+  ($deps | get root) ++ ($deps | get dev) ++ $a.buildDependencies ++ (which cc | each {|c| open --raw ($c.path | path dirname -n 2 | path join etc/roots) | split row " " } | flatten | compact -e) | uniq
 }
 
 # how compilers and build systems find the dependencies, and what jig needs for its cache keys:
@@ -38,13 +38,13 @@ def toolchain [a: record, deps: list<record>]: nothing -> record {
   {
     CC: cc, CXX: c++, AR: llvm-ar, RANLIB: llvm-ranlib, NM: llvm-nm, STRIP: llvm-strip
     PKG_CONFIG_PATH: (dep-dirs $deps pkgconfigDirs | str join (char esep))
-    CMAKE_PREFIX_PATH: ($deps | get root | str join ";")
+    CMAKE_PREFIX_PATH: ($deps | get dev | str join ";")
     ACLOCAL_PATH: (dep-dirs $deps aclocalDirs | str join ":")
     JIG_LOG: $"($env.NIX_BUILD_TOP)/jig.log"
     JIG_LOG_ARGS: $"($env.NIX_BUILD_TOP)/jig-uncached.log"
     JIG_STORE_IDENTITY: content
     JIG_STORE_ROOTS: (store-roots $a $deps | str join " ")
-    PKGS_PREFIX_MAP: ([$"($env.NIX_BUILD_TOP)=/build"] ++ ($deps | get root | each { do $mask $in deps }) ++ ($a.buildDependencies | each { do $mask $in tools }) | str join ":")
+    PKGS_PREFIX_MAP: ([$"($env.NIX_BUILD_TOP)=/build"] ++ ($deps | each { [$in.root $in.dev] } | flatten | uniq | each { do $mask $in deps }) ++ ($a.buildDependencies | each { do $mask $in tools }) | str join ":")
   }
 }
 
