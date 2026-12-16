@@ -20,13 +20,18 @@ import ../../ll/llvm/subproject.nix
   }
   "flang"
   {
-    cmake.defs.merge = {
-      CLANG_DIR = "${pkgs.clang}/lib/cmake/clang";
-      MLIR_DIR = "${pkgs.mlir}/lib/cmake/mlir";
-      MLIR_TABLEGEN_EXE = "${buildPkgs.mlir}/bin/mlir-tblgen";
-      FLANG_INCLUDE_TESTS = false;
-      FLANG_INCLUDE_DOCS = false;
-    };
+    cmake.defs.merge =
+      # on Windows find_package finds them through CMAKE_PREFIX_PATH, as CMake paths: given
+      # here, their build-time backslashes break generated test projects (subproject.nix)
+      on (platform.os != "windows") {
+        CLANG_DIR = "${pkgs.clang}/lib/cmake/clang";
+        MLIR_DIR = "${pkgs.mlir}/lib/cmake/mlir";
+      }
+      // {
+        MLIR_TABLEGEN_EXE = "${buildPkgs.mlir}/bin/mlir-tblgen${platform.ext.exe}";
+        FLANG_INCLUDE_TESTS = false;
+        FLANG_INCLUDE_DOCS = false;
+      };
     dependencies.append = [
       pkgs.clang
       pkgs.mlir
