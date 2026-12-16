@@ -1,0 +1,11 @@
+[upstream]
+purl = "pkg:generic/libressl?url=https://cdn.openbsd.org/pub/OpenBSD/LibreSSL/"
+allow = "==4.3.*"
+
+[[source]]
+key = "default"
+url = "https://cdn.openbsd.org/pub/OpenBSD/LibreSSL/libressl-{version}.tar.gz"
+hash = "sha256-Zkjy4LtnY6iwnUaNq+Pxsl1SLp98YAZkWUv4+3fUvMY="
+
+[pin]
+version = "4.3.5"
