@@ -38,7 +38,7 @@ def toolchain [a: record, deps: list<record>]: nothing -> record {
   {
     CC: cc, CXX: c++, AR: llvm-ar, RANLIB: llvm-ranlib, NM: llvm-nm, STRIP: llvm-strip
     PKG_CONFIG_PATH: (dep-dirs $deps pkgconfigDirs | str join (char esep))
-    CMAKE_PREFIX_PATH: ($deps | get dev | str join ";")
+    CMAKE_PREFIX_PATH: ($deps | each { [$in.dev $in.root] } | flatten | uniq | str join ";")
     ACLOCAL_PATH: (dep-dirs $deps aclocalDirs | str join ":")
     JIG_LOG: $"($env.NIX_BUILD_TOP)/jig.log"
     JIG_LOG_ARGS: $"($env.NIX_BUILD_TOP)/jig-uncached.log"

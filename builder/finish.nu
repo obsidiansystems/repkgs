@@ -109,14 +109,15 @@ export def to-store [prefix: string, dest: string, inv: table]: nothing -> nothi
 # `dev`'s names `out` and propagates the dependencies' `dev`s, which is what dep-closure walks
 def split-dev [prefix: string, dest: string, dev: string, deps: list<record>]: nothing -> nothing {
   let slashed = {|s| $s | str replace -a '\' '/' }
-  let libs = (if ($"($prefix)/lib" | path exists) { ls $"($prefix)/lib" | where type == file and name =~ '(?i)\.(a|lib)$' | get name | each { $"lib/($in | path basename)" } } else { [] })
-  let moved = ([include lib/pkgconfig share/pkgconfig lib/cmake share/aclocal] | where { $"($prefix)/($in)" | path exists }) ++ $libs
+  let libs = (if ($"($prefix)/lib" | path exists) { ls $"($prefix)/lib" | where type in [file symlink] and name =~ '(?i)\.(a|lib)$' | get name | each { $"lib/($in | path basename)" } } else { [] })
+  let moved = ([include lib/pkgconfig share/pkgconfig lib/cmake share/cmake share/aclocal] | where { $"($prefix)/($in)" | path exists }) ++ $libs
   mkdir $dev
+  # all copied before any is removed: a compat link (ncurses' libform.dll.a) names another
   for m in $moved {
     mkdir ($"($dev)/($m)" | path dirname)
     ^cp -rL $"($prefix)/($m)" $"($dev)/($m)"
-    ^rm -rf $"($prefix)/($m)"
   }
+  for m in $moved { ^rm -rf $"($prefix)/($m)" }
   for d in [lib share] {
     if ($"($prefix)/($d)" | path exists) and (ls $"($prefix)/($d)" | is-empty) { rm -r $"($prefix)/($d)" }
   }
