@@ -214,26 +214,35 @@ export def layout-check [out: path]: nothing -> nothing {
 
 # absolute links become relative to their place in the store, none may dangle
 def relativize-links [prefix: string, dest: string]: nothing -> nothing {
+  # slashes forward throughout, compared without case on windows: its store dir and the build's
+  # paths come spelled with backslashes, a drive letter, and an 8.3 TEMP or not
+  let s = {|p| $p | str replace -a '\' '/' }
+  let win = ($nu.os-info.name == "windows")
+  let key = {|p| if $win { $p | str lowercase } else { $p } }
+  let sprefix = (do $s $prefix)
+  let sdest = (do $s $dest)
+  let store = (do $s $env.NIX_STORE)
   # listed afresh: launchers added links
   for l in (walk $prefix | where type == l | select rel target) {
+    let t = (do $s $l.target)
+    let abs = ($t =~ '^([A-Za-z]:)?/')
     # where it points once the tree is at dest
-    let target = (if ($l.target | str starts-with $"($prefix)/") { $"($dest)/($l.target | path relative-to $prefix)" } else { $"($dest)/($l.rel)" | path dirname | path join $l.target | path expand -n | str replace -a '\' '/' })
-    # slashes forward on both sides: windows spells the store dir with backslashes
-    let store = ($env.NIX_STORE | str replace -a '\' '/')
-    let sdest = ($dest | str replace -a '\' '/')
-    if not ($target | str starts-with $"($store)/") { error make {msg: $"symlink ($l.rel) -> ($l.target) leaves the store"} }
-    if ($l.target | str starts-with "/") { ^ln -sfn (relative-link $"($dest)/($l.rel)" $target) $"($prefix)/($l.rel)" }
-    let here = (if ($target | str starts-with $"($sdest)/") { $"($prefix)/($target | path relative-to $sdest)" } else { $target })
+    let target = (if $abs and ((do $key $t) | str starts-with $"(do $key $sprefix)/") {
+      $"($sdest)/($t | str substring (($sprefix | str length) + 1)..)"
+    } else if $abs { $t } else { $"($sdest)/($l.rel)" | path dirname | path join $t | path expand -n | do $s $in })
+    if not ((do $key $target) | str starts-with $"(do $key $store)/") { error make {msg: $"symlink ($l.rel) -> ($l.target) leaves the store"} }
+    if $abs { ^ln -sfn (relative-link $"($sdest)/($l.rel)" $target) $"($prefix)/($l.rel)" }
+    let here = (if ((do $key $target) | str starts-with $"(do $key $sdest)/") { $"($prefix)/($target | str substring (($sdest | str length) + 1)..)" } else { $target })
     if not ($here | path exists -n) { error make {msg: $"symlink ($l.rel) -> ($l.target) dangles"} }
   }
 }
 
-# link at `from` pointing to `to`, both absolute: the relative target
+# link at `from` pointing to `to`, both absolute with forward slashes: the relative target
 def relative-link [from: string, to: string]: nothing -> string {
-  let f = ($from | path split | drop 1 | skip 1)
-  let t = ($to | path split | skip 1)
+  let f = ($from | split row "/" | compact -e | drop 1)
+  let t = ($to | split row "/" | compact -e)
   let common = ($f | zip $t | take while { $in.0 == $in.1 } | length)
-  $f | skip $common | each { ".." } | append ($t | skip $common) | path join
+  $f | skip $common | each { ".." } | append ($t | skip $common) | str join "/"
 }
 
 # What the binaries of each format need before reloc-fixup. prebuilt `true` implants interp +
