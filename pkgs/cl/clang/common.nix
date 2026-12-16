@@ -28,7 +28,8 @@ import ../../ll/llvm/subproject.nix
   "clang"
   {
     cmake.defs.merge = {
-      CLANG_LINK_CLANG_DYLIB = true;
+      # libclang-cpp.dll leaves no import library where the tools link it (23.1, MinGW)
+      CLANG_LINK_CLANG_DYLIB = platform.os != "windows";
       CLANG_INCLUDE_TESTS = false;
       CLANG_INCLUDE_DOCS = false;
       CLANG_BUILD_TOOLS = false;
