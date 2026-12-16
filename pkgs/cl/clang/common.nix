@@ -28,7 +28,7 @@ import ../../ll/llvm/subproject.nix
   "clang"
   {
     cmake.defs.merge = {
-      # libclang-cpp.dll leaves no import library where the tools link it (23.1, MinGW)
+      # the MinGW link of libclang-cpp.dll leaves nothing behind (23.1, past the 2^16 exports?)
       CLANG_LINK_CLANG_DYLIB = platform.os != "windows";
       CLANG_INCLUDE_TESTS = false;
       CLANG_INCLUDE_DOCS = false;
@@ -40,6 +40,8 @@ import ../../ll/llvm/subproject.nix
       LIBCLANG_BUILD_STATIC = false;
     }
     // on platform.cross { CLANG_TABLEGEN = "${buildClang}/bin/clang-tblgen"; };
+    # and without its tools linking it, it is not built at all
+    patches.append = on (platform.os == "windows") [ ./windows-no-clang-shlib.patch ];
     buildDependencies.append = on platform.cross [ buildClang ];
     # not installed upstream, a cross clang needs the build machine's
     phases.after.set."cmake.install" = [

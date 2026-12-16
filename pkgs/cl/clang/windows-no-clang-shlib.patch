@@ -1,0 +1,28 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: John Ericson <John.Ericson@Obsidian.Systems>
+Date: Tue, 15 Dec 2026 22:44:54 -0500
+Subject: [PATCH] [clang][CMake] MinGW: libclang-cpp only with
+ CLANG_LINK_CLANG_DYLIB
+
+With LLVM_LINK_LLVM_DYLIB, the MinGW link of libclang-cpp.dll can still
+pass the 2^16 export limit and leaves no DLL behind, failing the install.
+Build it only when the clang tools are to link it.
+---
+ clang/tools/CMakeLists.txt | 3 ++-
+ 1 file changed, 2 insertions(+), 1 deletion(-)
+
+diff --git a/clang/tools/CMakeLists.txt b/clang/tools/CMakeLists.txt
+index a16089be041b..1f9fbce6b948 100644
+--- a/clang/tools/CMakeLists.txt
++++ b/clang/tools/CMakeLists.txt
+@@ -32,8 +32,9 @@ endif()
+ add_clang_subdirectory(clang-refactor)
+ # For MinGW/Cygwin we only enable shared library if LLVM_LINK_LLVM_DYLIB=ON.
+ # Without that option resulting library is too close to 2^16 DLL exports limit.
++# Even then it can pass the limit, so only when the tools link it.
+ if((UNIX AND NOT CYGWIN) OR (MSVC AND LLVM_BUILD_LLVM_DYLIB_VIS) OR
+-  ((MINGW OR CYGWIN) AND LLVM_LINK_LLVM_DYLIB))
++  ((MINGW OR CYGWIN) AND LLVM_LINK_LLVM_DYLIB AND CLANG_LINK_CLANG_DYLIB))
+   add_clang_subdirectory(clang-shlib)
+ endif()
+ 
