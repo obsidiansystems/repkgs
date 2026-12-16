@@ -32,7 +32,8 @@ export def split-debug [out: path, debug: path, njobs: int, files: table]: nothi
 # objcopy fails on archives with non-object members (LTO bitcode, lib.rmeta): those keep DWARF
 export def strip-archives [out: path, archives: table]: nothing -> nothing {
   if ($archives | is-empty) { return }
-  ^chmod u+w ...$archives.path
+  # windows caps a command line at 32767 characters, and mlir installs hundreds of archives
+  for c in ($archives.path | chunks 128) { ^chmod u+w ...$c }
   for f in $archives {
     if (^llvm-objcopy --strip-debug $f.path | complete).exit_code != 0 { note debug $"DWARF left in ($f.rel)" }
   }
