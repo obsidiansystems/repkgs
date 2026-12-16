@@ -1,0 +1,12 @@
+[upstream]
+purl = "pkg:github/awslabs/aws-c-io"
+
+[[source]]
+key = "default"
+url = "https://github.com/awslabs/aws-c-io/archive/refs/tags/v{version}.tar.gz"
+hash = "sha256-IIJvCMRIJDJOdXshUx/IuI2hTYHMBQOnvdSFtD/9wsY="
+
+[pin]
+version = "1.1.4"
+date = "2026-12-03"
+tag = "v1.1.4"

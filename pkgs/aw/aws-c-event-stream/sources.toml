@@ -1,0 +1,12 @@
+[upstream]
+purl = "pkg:github/awslabs/aws-c-event-stream"
+
+[[source]]
+key = "default"
+url = "https://github.com/awslabs/aws-c-event-stream/archive/refs/tags/v{version}.tar.gz"
+hash = "sha256-J8bcDIK6rEM2AyhTiRvPA2ikbv8gfDxEY8izuKLBNac="
+
+[pin]
+version = "1.0.0"
+date = "2026-08-25"
+tag = "v1.0.0"

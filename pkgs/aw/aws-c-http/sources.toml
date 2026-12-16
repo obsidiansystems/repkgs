@@ -1,0 +1,12 @@
+[upstream]
+purl = "pkg:github/awslabs/aws-c-http"
+
+[[source]]
+key = "default"
+url = "https://github.com/awslabs/aws-c-http/archive/refs/tags/v{version}.tar.gz"
+hash = "sha256-H8fIZl7euRYeHtBYJsqADQcstIYTlkWAr9zQME/C2MI="
+
+[pin]
+version = "1.3.2"
+date = "2026-12-11"
+tag = "v1.3.2"
