@@ -46,5 +46,20 @@ key = "rust-std-riscv64"
 url = "https://static.rust-lang.org/dist/rust-std-{version}-riscv64gc-unknown-linux-gnu.tar.xz"
 hash = "sha256-qfK/yM+XJqg5XkrJ+5Jdp17eM/b/tQ4YxeFX1VUuTRk="
 
+[[source]]
+key = "rustc-x86_64-windows"
+url = "https://static.rust-lang.org/dist/rustc-{version}-x86_64-pc-windows-gnullvm.tar.xz"
+hash = "sha256-AfT41BR2IWo8zoh7XZUMjPTNJZkUGTNaAsa/ucEG0Oc="
+
+[[source]]
+key = "cargo-x86_64-windows"
+url = "https://static.rust-lang.org/dist/cargo-{version}-x86_64-pc-windows-gnullvm.tar.xz"
+hash = "sha256-dlr9k5bbPaV9OyivhbG5VaFCs7SVKxAB5cyMuq3BDO8="
+
+[[source]]
+key = "rust-std-x86_64-windows"
+url = "https://static.rust-lang.org/dist/rust-std-{version}-x86_64-pc-windows-gnullvm.tar.xz"
+hash = "sha256-RE8CkncU6lN5wFw9SwcDmLnXnjX7mKWNFGZZbKfEudQ="
+
 [pin]
 version = "1.97.1"

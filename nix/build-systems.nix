@@ -156,8 +156,9 @@ builtins.mapAttrs
     };
     cargo = {
       # `cargo.tool = buildPkgs.rust-bootstrap` for what must exist before llvm and rust are
-      # built (formatelf, git). Cross: std for the target is its own package, <tool>-std
-      tool = buildPkgs.rust;
+      # built (formatelf, git). Cross: std for the target is its own package, <tool>-std.
+      # Windows has no `rust` from source yet: upstream's gnullvm binaries are the toolchain
+      tool = if platform.os == "windows" then buildPkgs.rust-bootstrap else buildPkgs.rust;
       tools = spec: lib.on platform.cross [ pkgs."${spec.cargo.tool.pname}-std" ];
       deps = fetch.cargoVendor;
     };
