@@ -1,0 +1,59 @@
+clang: a struct first named in a prototype is scoped to that prototype,
+so the definitions in w32fd.c and win32_sshpty.c conflicted with these
+declarations (cl.exe takes them). Declared ahead.
+
+ssh-agent: the address of a cast (an rvalue) taken, and a pointer
+subtraction across `const u_char *` and `const char *`, both of which
+cl.exe lets by.
+
+--- a/contrib/win32/win32compat/inc/sys/select.h
++++ b/contrib/win32/win32compat/inc/sys/select.h
+@@ -26,6 +26,7 @@
+ #undef FD_SETSIZE
+ #define FD_SETSIZE MAX_FDS
+ 
++struct w32_timeval;
+ int w32_select(int fds, w32_fd_set * , w32_fd_set * , w32_fd_set * ,
+ 	const struct w32_timeval *);
+ #define select(a,b,c,d,e)	w32_select((a), (b), (c), (d), (e))
+--- a/contrib/win32/win32compat/inc/sys/stat.h
++++ b/contrib/win32/win32compat/inc/sys/stat.h
+@@ -27,6 +27,7 @@
+ #define WRITE_PERMISSIONS (FILE_WRITE_DATA | FILE_APPEND_DATA | FILE_WRITE_ATTRIBUTES | FILE_WRITE_EA)
+ #define EXECUTE_PERMISSIONS (READ_PERMISSIONS | FILE_EXECUTE)
+ 
++struct w32_stat;
+ int w32_fstat(int fd, struct w32_stat *buf);
+ #define fstat(a,b)	w32_fstat((a), (b))
+ 
+--- a/sshpty.h
++++ b/sshpty.h
+@@ -24,5 +24,6 @@
+ void	 pty_release(const char *);
+ void	 pty_make_controlling_tty(int *, const char *);
+ void	 pty_change_window_size(int, u_int, u_int, u_int, u_int);
++struct passwd;
+ void	 pty_setowner(struct passwd *, const char *);
+ void	 disconnect_controlling_tty(void);
+--- a/contrib/win32/win32compat/ssh-agent/agent.c
++++ b/contrib/win32/win32compat/ssh-agent/agent.c
+@@ -80,7 +80,7 @@
+ 	while (1) {
+ 		con = NULL;
+ 		p_ol = NULL;
+-		if (GetQueuedCompletionStatus(ioc_port, &bytes, &(ULONG_PTR)con, &p_ol, INFINITE) == FALSE) {
++		if (GetQueuedCompletionStatus(ioc_port, &bytes, (PULONG_PTR)&con, &p_ol, INFINITE) == FALSE) {
+ 			debug("iocp error: %d on %p", GetLastError(), con);
+ 			if (con)
+ 				agent_connection_on_error(con, GetLastError());
+--- a/contrib/win32/win32compat/ssh-agent/keyagent-request.c
++++ b/contrib/win32/win32compat/ssh-agent/keyagent-request.c
+@@ -303,7 +303,7 @@
+ 	memset(&sa, 0, sizeof(SECURITY_ATTRIBUTES));
+ 	blob = sshbuf_ptr(request);
+ 	if (sshkey_private_deserialize(request, &key) != 0 ||
+-	   (blob_len = (sshbuf_ptr(request) - blob) & 0xffffffff) == 0 ||
++	   (blob_len = ((const char *)sshbuf_ptr(request) - blob) & 0xffffffff) == 0 ||
+ 	    sshbuf_get_cstring(request, &comment, &comment_len) != 0) {
+ 		debug("key add request is invalid");
+ 		request_invalid = 1;

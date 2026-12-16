@@ -1,0 +1,11 @@
+[upstream]
+purl = "pkg:github/PowerShell/openssh-portable"
+
+[[source]]
+key = "default"
+url = "https://github.com/PowerShell/openssh-portable/archive/refs/tags/v{version}.tar.gz"
+hash = "sha256-8oXKte991drmVW+1JICXbKWKfPHx1bj8XGghaniGSOE="
+
+[pin]
+version = "10.4.0.0"
+tag = "v10.4.0.0"
