@@ -1,0 +1,32 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: John Ericson <John.Ericson@Obsidian.Systems>
+Date: Tue, 15 Dec 2026 20:00:34 -0500
+Subject: [PATCH] [mlir][CMake] Skip tblgen-to-irdl on Windows with the LLVM
+ dylib
+
+It links the static TableGen libraries, and with them LLVMSupport, next to
+libLLVM. On ELF the duplicate symbols are tolerated, but a PE link (MinGW
+lld) rejects them.
+
+Assisted-by: Claude Code (claude-opus-5-5)
+---
+ mlir/tools/CMakeLists.txt | 6 +++++-
+ 1 file changed, 5 insertions(+), 1 deletion(-)
+
+diff --git a/mlir/tools/CMakeLists.txt b/mlir/tools/CMakeLists.txt
+index a9d0eb106f18..c64c5eec209d 100644
+--- a/mlir/tools/CMakeLists.txt
++++ b/mlir/tools/CMakeLists.txt
+@@ -8,7 +8,11 @@ add_subdirectory(mlir-rewrite)
+ add_subdirectory(mlir-shlib)
+ add_subdirectory(mlir-translate)
+ add_subdirectory(tblgen-lsp-server)
+-add_subdirectory(tblgen-to-irdl)
++# links the static TableGen libraries, and so LLVMSupport, next to the LLVM dylib: a PE link
++# rejects the duplicate symbols that ELF tolerates. A developer tool nothing here needs
++if(NOT (WIN32 AND LLVM_LINK_LLVM_DYLIB))
++  add_subdirectory(tblgen-to-irdl)
++endif()
+ 
+ # mlir-runner requires ExecutionEngine.
+ if(MLIR_ENABLE_EXECUTION_ENGINE)

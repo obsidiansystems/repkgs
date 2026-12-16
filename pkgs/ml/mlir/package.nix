@@ -30,6 +30,9 @@ import ../../ll/llvm/subproject.nix
       MLIR_LINK_MLIR_DYLIB = false;
     };
     platforms.set.cross = false;
+    # tblgen-to-irdl links LLVMSupport twice over, statically and through the DLL, which a PE
+    # link rejects; a developer tool flang does not need
+    patches.append = on (platform.os == "windows") [ ./windows-no-tblgen-to-irdl.patch ];
     # not installed upstream, flang's configure wants it
     phases.after.set."cmake.install" = [
       {
