@@ -103,14 +103,15 @@ export def to-store [prefix: string, dest: string, inv: table]: nothing -> nothi
 
 # Windows (nix/package.nix `dev`): what dependents build against moves from `out` to `dev`:
 # include/, import and static libraries (lib/*.a, lib/*.lib), pkg-config, cmake and aclocal
-# files. DLLs and everything else stay, so what runs a program refers to `out` alone. `dev` may
+# files, and section 3 man pages (the library API: openssl's 5600 aliases are copies on
+# Windows). DLLs and everything else stay, so what runs a program refers to `out` alone. `dev` may
 # refer to `out`, never the other way: a cmake config names the DLL there (IMPORTED_LOCATION) by
 # absolute path. exports.json in both: `out`'s keeps what runs (dllDirs, env, `out`s propagated),
 # `dev`'s names `out` and propagates the dependencies' `dev`s, which is what dep-closure walks
 def split-dev [prefix: string, dest: string, dev: string, deps: list<record>]: nothing -> nothing {
   let slashed = {|s| $s | str replace -a '\' '/' }
   let libs = (if ($"($prefix)/lib" | path exists) { ls $"($prefix)/lib" | where type in [file symlink] and name =~ '(?i)\.(a|lib)$' | get name | each { $"lib/($in | path basename)" } } else { [] })
-  let moved = ([include lib/pkgconfig share/pkgconfig lib/cmake share/cmake share/aclocal] | where { $"($prefix)/($in)" | path exists }) ++ $libs
+  let moved = ([include lib/pkgconfig share/pkgconfig lib/cmake share/cmake share/aclocal share/man/man3] | where { $"($prefix)/($in)" | path exists }) ++ $libs
   mkdir $dev
   # all copied before any is removed: a compat link (ncurses' libform.dll.a) names another
   for m in $moved {
@@ -118,7 +119,7 @@ def split-dev [prefix: string, dest: string, dev: string, deps: list<record>]: n
     ^cp -rL $"($prefix)/($m)" $"($dev)/($m)"
   }
   for m in $moved { ^rm -rf $"($prefix)/($m)" }
-  for d in [lib share] {
+  for d in [share/man lib share] {
     if ($"($prefix)/($d)" | path exists) and (ls $"($prefix)/($d)" | is-empty) { rm -r $"($prefix)/($d)" }
   }
   # bin/ is not in `dev`: what a config found relative to itself there is in `out`
