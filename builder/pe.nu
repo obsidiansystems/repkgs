@@ -29,11 +29,12 @@ export def main [c: record, renv: record]: nothing -> nothing {
   let pes = (files $"($c.out)/**/*.{exe,dll,pyd}")
   let exports = ($deps | each { exports-of $in })
   # the toolchain's runtime DLLs (libc++, libunwind) count like a dependency's, by their real dir:
-  # the member package that built them (runtimes), named in the sysroot's roots file. The sysroot's
-  # bin/ holds copies, and with them its headers and import libraries
+  # the member package that holds them, named in the sysroot's roots file: the last that does, as in
+  # the sysroot's merge (runtimes-dll, the DLLs alone, after runtimes). The sysroot's bin/ holds
+  # copies, and with them its headers and import libraries
   let roots = $"($c.platform.sysroot)/roots"
   let members = (if ($roots | path exists) { open --raw $roots | str trim | split row " " | compact -e } else { [] })
-  let runtime = ($members | each { $"($in)/bin" }) ++ [$"($c.platform.sysroot)/bin"]
+  let runtime = ($members | reverse | each { $"($in)/bin" }) ++ [$"($c.platform.sysroot)/bin"]
   let dirs = (($pes | path dirname) ++ ($deps | each {|d| [$"($d)/bin" $"($d)/lib"] } | flatten) ++ $runtime | uniq | where { path exists })
   let has = ($dirs | each {|d| {d: $d, dlls: (ls -l $d | update name { path basename | str lowercase })} })
   let need = ($pes | each { imports $in } | flatten | uniq | each {|n|
