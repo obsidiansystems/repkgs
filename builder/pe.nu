@@ -26,7 +26,7 @@ export def main [c: record, renv: record]: nothing -> nothing {
   # be named another way (an 8.3 short TEMP), making the package's own dir look like another's
   let norm = {|p| $p | path expand | str replace -a '\' '/' }
   let out = (do $norm $c.out)
-  let pes =(files $"($c.out)/**/*.{exe,dll,pyd}")
+  let pes = (files $"($c.out)/**/*.{exe,dll,pyd}")
   let exports = ($deps | each { exports-of $in })
   # the toolchain's runtime DLLs (libc++, libunwind) count like a dependency's, by their real dir
   let dirs = (($pes | path dirname) ++ ($deps | each {|d| [$"($d)/bin" $"($d)/lib"] } | flatten) ++ [$"($c.platform.sysroot)/bin"] | uniq | where { path exists })
