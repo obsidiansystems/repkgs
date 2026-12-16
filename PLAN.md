@@ -155,8 +155,19 @@ Done:
   putting dependency dirs on PATH, and remain only where something else needs them. A
   builder check fails a package whose PE imports a non-system DLL that is not beside it. Then
   a `bin` works on its own, from a profile, or copied flat with links resolved, which is all
-  an "old school" installer has to do. Being done with the symlink round of the closure
-  shrinking (`windows-slim`).
+  an "old school" installer has to do. Done in the symlink rounds of the closure shrinking
+  (`windows-slim`, merged): nix, git and busybox-w32 at 120.7 MB in 26 paths, the full MSI
+  35.9 MB, down from 1109 MB / 182 MB.
+- More closure shrinking, saved for later:
+  - git, 45 MB: its builtins are links now, but `git.exe` and the remote helpers are still
+    separate binaries.
+  - openssl 9.9, libarchive 8.9, pcre2 8.0, boost 6.8 (MB): not looked at yet.
+  - The remaining launchers (nix 1, git 11, curl 1) exist only because `runtime-env` puts every
+    dependency `bin` with programs on PATH (curl, expat's `xmlwf`, pcre2's tools); narrowing it
+    to the programs a package actually runs (busybox `sh` for git) would remove most.
+  - Profiles: `nix-env`'s buildenv calls two links to the same DLL a conflict (curl's
+    `libcurl.dll` and nix's link to it); it should treat entries resolving to the same file as
+    one (a Nix change).
 - WFVM in situ, to be NixOS-like: one activation script generated from a declarative machine
   description (system and user packages as one `buildEnv`-like store path, which also leaves
   out the colliding `exports.json`; services, users, firewall, registry, PATH), converging the
