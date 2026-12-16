@@ -156,7 +156,9 @@ def main []: nothing -> nothing {
     binfmt: $env.binfmt
     flags: ([$"-B($out)/bin" $"-isystem($out)/include"] ++ $d.flags)
     cxxflags: $d.cxxflags
-    prefix-map: [$"($sysroot)=/sysroot" $"($out)=/cc"]
+    # the sysroot's members too (mingw-w64, runtimes, compiler-rt): their headers are reached
+    # through their own store paths, which would otherwise land in __FILE__ and debug info
+    prefix-map: ([$"($sysroot)=/sysroot" $"($out)=/cc"] ++ ($members | split row " " | compact -e | each {|m| $"($m)=/sysroot/($m | path basename | str substring 33..)" }))
   }
   let policy = (if $env.binfmt == "elf" { elf-policy $out $sysroot } else { {} })
   $conf | merge $policy | save $"($out)/etc/jig.json"
