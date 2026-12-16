@@ -78,3 +78,24 @@ export def split-debug-macho [out: path, debug: path, njobs: int, files: table]:
   } | ignore
   note debug $"($ours.uuid | uniq | length) files, (du $debug | get 0.apparent)"
 }
+
+# COFF: lld writes CodeView to a .pdb beside each .exe/.dll (env.nu's --pdb), and the binary
+# names it by file name alone (pdbaltpath). The .pdbs move to `debug` at the same relative path:
+# a debugger finds them with `debug`'s dirs on its symbol path. A binary with no .pdb beside it is
+# noted, not an error: launchers, and upstream ones built without us
+export def split-debug-coff [out: path, debug: path, files: table]: nothing -> nothing {
+  strip-archives $out ($files | where rel =~ '\.(lib|obj|a)$')
+  let pdbs = ($files | where rel =~ '(?i)\.pdb$')
+  let bins = ($files | where rel =~ '(?i)\.(exe|dll)$')
+  let missing = ($bins | where {|b| ($b.path | str replace -r '(?i)\.(exe|dll)$' '.pdb') not-in $pdbs.path })
+  if ($missing | is-not-empty) {
+    note debug $"($missing | length) binaries with no .pdb \(($missing.rel | first 2 | path basename | str join ' ')…)"
+  }
+  if ($pdbs | is-empty) { return }
+  for p in $pdbs {
+    let d = ($debug | path join $p.rel)
+    mkdir ($d | path dirname)
+    mv $p.path $d
+  }
+  note debug $"($pdbs | length) .pdb files, (du $debug | get 0.apparent)"
+}

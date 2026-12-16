@@ -56,12 +56,17 @@ def package-cc [a: record, deps: list<record>]: nothing -> record {
   let h = (hardening enabled-flags $a.platform $cc)
   # spec.debug for cc and for cargo's release profile
   let g = (if $a.spec.debug { [-g full] } else { [-g0 none] })
+  # Windows: CodeView into a .pdb beside each binary (lld's --pdb, named by file alone so the build
+  # dir is not baked in), which finish.nu moves to `debug`. Not DWARF inside the binaries
+  let pdb = ($a.spec.debug and $a.platform.binfmt == "coff")
+  let gcv = (if $pdb { [-gcodeview] } else { [] })
+  let ldpdb = (if $pdb { ["-Wl,--pdb=" "-Wl,-Xlink=-pdbaltpath:%_PDB%"] } else { [] })
   # dependency dirs as -isystem and trailing -L: searched after the project's own, like /usr would be
   let flags = {
     cflags: ((dep-dirs $deps includeDirs | each { $"-isystem($in)" })
-      ++ ["-O2" $g.0 "-fno-omit-frame-pointer" "-mno-omit-leaf-frame-pointer"] ++ $h.cflags ++ ($cc.cflags? | default []))
+      ++ ["-O2" $g.0] ++ $gcv ++ ["-fno-omit-frame-pointer" "-mno-omit-leaf-frame-pointer"] ++ $h.cflags ++ ($cc.cflags? | default []))
     cxxflags: ($h.cxxflags ++ ($cc.cxxflags? | default []))
-    ldflags: ((dep-dirs $deps libDirs | each { $"-L($in)" }) ++ $h.ldflags ++ ($cc.ldflags? | default []))
+    ldflags: ((dep-dirs $deps libDirs | each { $"-L($in)" }) ++ $ldpdb ++ $h.ldflags ++ ($cc.ldflags? | default []))
   }
   let root = (which cc | get 0.path | path expand | path dirname -n 2)
   {PKGS_CC: ({$root: $flags} | to json -r), CARGO_PROFILE_RELEASE_DEBUG: $g.1, CARGO_PROFILE_RELEASE_STRIP: none}

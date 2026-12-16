@@ -1,6 +1,6 @@
 # Everything after the last phase, in the order `main` lists it.
 use core.nu *
-use debug.nu [split-debug split-debug-macho strip-archives]
+use debug.nu [split-debug split-debug-macho split-debug-coff strip-archives]
 use implant.nu
 use launchers.nu
 
@@ -201,9 +201,8 @@ def binaries-macho [c: record, inv: table]: nothing -> nothing {
   if $c.spec.debug { split-debug-macho $c.out (attrs).outputs.debug $c.njobs ($inv | where type == f) }
 }
 
-# no debug output yet, but CodeView LF_BUILDINFO in static libraries names the compiler's store path
 def binaries-coff [c: record, inv: table]: nothing -> nothing {
-  strip-archives $c.out ($inv | where type == f and rel =~ '\.(lib|obj|a)$')
+  if $c.spec.debug { split-debug-coff $c.out (attrs).outputs.debug ($inv | where type == f) }
   launchers $c
 }
 
