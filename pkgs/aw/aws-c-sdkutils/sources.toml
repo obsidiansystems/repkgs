@@ -1,0 +1,12 @@
+[upstream]
+purl = "pkg:github/awslabs/aws-c-sdkutils"
+
+[[source]]
+key = "default"
+url = "https://github.com/awslabs/aws-c-sdkutils/archive/refs/tags/v{version}.tar.gz"
+hash = "sha256-OVKIDnnFxF1VBg7FajKsCZ1PwIMW/pP35K+VYNGTxXQ="
+
+[pin]
+version = "1.0.1"
+date = "2026-10-23"
+tag = "v1.0.1"

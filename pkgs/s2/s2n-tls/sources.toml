@@ -1,0 +1,12 @@
+[upstream]
+purl = "pkg:github/aws/s2n-tls"
+
+[[source]]
+key = "default"
+url = "https://github.com/aws/s2n-tls/archive/refs/tags/v{version}.tar.gz"
+hash = "sha256-eDDs8rhSbI+JMTenWIC7la2BA+OYso5UDbAMAAcA2Js="
+
+[pin]
+version = "1.7.16"
+date = "2026-12-10"
+tag = "v1.7.16"

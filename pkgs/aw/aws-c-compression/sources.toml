@@ -1,0 +1,12 @@
+[upstream]
+purl = "pkg:github/awslabs/aws-c-compression"
+
+[[source]]
+key = "default"
+url = "https://github.com/awslabs/aws-c-compression/archive/refs/tags/v{version}.tar.gz"
+hash = "sha256-JEByt04Rg3Yl/IgqTNSIzF+zb2TQpqkqKZgiKpnsoi0="
+
+[pin]
+version = "1.0.0"
+date = "2026-08-26"
+tag = "v1.0.0"

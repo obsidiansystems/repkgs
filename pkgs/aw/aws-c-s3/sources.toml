@@ -1,0 +1,12 @@
+[upstream]
+purl = "pkg:github/awslabs/aws-c-s3"
+
+[[source]]
+key = "default"
+url = "https://github.com/awslabs/aws-c-s3/archive/refs/tags/v{version}.tar.gz"
+hash = "sha256-p7VHV4I8EFhJn2qs0vf7H1o3SRY+gE7BfoDNXlDaKjY="
+
+[pin]
+version = "1.5.3"
+date = "2026-12-04"
+tag = "v1.5.3"
