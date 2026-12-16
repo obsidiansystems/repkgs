@@ -129,8 +129,12 @@ Done:
   floating CA output's scratch path before a build; WFVM: `nix-conf` writes the machine's
   `%ProgramData%\nix\conf\nix.conf` (SYSTEM reads only that), `system-packages` uses repkgs'
   nix-env and ranks packages (their `exports.json` collide), `service` registers a launcher's
-  real program with its PATH. With `nix` building natively, the MSI (`nix-installer`) is
-  unblocked.
+  real program with its PATH. With `nix` building natively, the MSI builds too:
+  `nix-build -A nix-installer` on the box gives `nix-2.35.2-x86_64.msi`, 182 MB, 42306 files
+  (1.15 GB of nix, git and busybox-w32's closure; boost's cmake files and the toolchain
+  included, worth slimming), which Windows Installer opens as a per-machine package. Not
+  installed anywhere yet: that is the fresh AMI's job. Its version is the release pin's
+  (2.35.2), not the Windows source's.
   MSI so far: `pkgs/mk/mkmsi` (C on `msi.dll` and `cabinet.dll`, deterministic; builds with
   `nix-build -A mkmsi` on the box) and `pkgs/ni/nix-installer` (`nix-<version>-x86_64.msi`: the
   closure of nix, git and busybox-w32 under `C:\ProgramData\nix\store`, `conf\nix.conf`, the
