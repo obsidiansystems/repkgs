@@ -14,13 +14,20 @@ export const OPTIONS = {
 }
 
 # offline module resolution, cgo per `go.cgo`
+# A file:// URL for a local directory: file:///C:/... for a Windows path, whose drive would
+# otherwise parse as a host and port
+def file-url [dir: string]: nothing -> string {
+  let d = ($dir | str replace -a '\' '/')
+  if ($d | str starts-with '/') { $"file://($d)" } else { $"file:///($d)" }
+}
+
 export def --env setup []: nothing -> nothing {
   let c = (ctx); let o = (options go)
   load-env {
     GOCACHE: $"($c.build)/go-cache", GOPATH: $"($c.build)/go", GOSUMDB: "off", GOTOOLCHAIN: "local"
     # compile/asm/link take a host-wide jigd slot like cc and rustc do (jig slot)
     GOFLAGS: $"-mod=(if $o.deps != null { 'mod' } else { 'vendor' }) -trimpath -buildvcs=false '-toolexec=(tool jig) slot'"
-    GOPROXY: (if $o.deps != null { $"file://($o.deps)" } else { "off" })
+    GOPROXY: (if $o.deps != null { file-url $o.deps } else { "off" })
     CGO_ENABLED: (if $o.cgo { "1" } else { "0" })
     # cross: cc already targets the platform, go needs GOARCH; build-machine helpers use CC_FOR_BUILD
     GOOS: $c.platform.osNames.go, GOARCH: $c.platform.names.go
