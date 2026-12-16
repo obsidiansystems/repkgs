@@ -1,7 +1,6 @@
 # Windows demo: who is doing what
 
-Goal: repkgs evaluating and building natively on Windows Nix, on the shared EC2 box
-(`i-091a84a47b2830ede`, `ssh jcericson@18.206.171.108` / `ssh amaanq@18.206.171.108`).
+Goal: repkgs evaluating and building natively on Windows Nix, on a shared EC2 machine.
 
 Edit this file before starting something, so the two of us (and our agents) do not
 fix the same bug twice. That already happened once: both sides fixed the temp dir
