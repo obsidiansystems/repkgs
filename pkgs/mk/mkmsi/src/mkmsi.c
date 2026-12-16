@@ -10,6 +10,7 @@
 //         --path-append VALUE            appended to the machine PATH (formatted, e.g. [NIXROOT]bin)
 //         --install-action CMDLINE       run deferred as SYSTEM after the files, on install
 //         --uninstall-action CMDLINE     run deferred as SYSTEM before the files go, on uninstall
+//         --skip-symlinks                leave symlinks out (an MSI cannot make them), else an error
 //
 // Deterministic: files in sorted order, every GUID a hash of the upgrade code and what it names
 // (the product and package codes also of every file's path and contents), cabinet and summary
@@ -177,9 +178,33 @@ typedef struct {
 static entry *dirs, *files;
 static int ndirs, nfiles, capdirs, capfiles;
 
+// directories by case-folded relative path: open addressing over indices into dirs
+static int *dir_index;
+static size_t dir_index_cap;
+
+static size_t dir_hash(const wchar_t *s) {
+  size_t h = 1469598103934665603ULL;
+  for (; *s; s++) h = (h ^ towlower(*s)) * 1099511628211ULL;
+  return h;
+}
+
+static void dir_index_put(int i) {
+  size_t m = dir_index_cap - 1, h = dir_hash(dirs[i].rel) & m;
+  while (dir_index[h] >= 0) h = (h + 1) & m;
+  dir_index[h] = i;
+}
+
 static int add_dir(const wchar_t *rel, int parent) {
-  for (int i = 0; i < ndirs; i++)
-    if (_wcsicmp(dirs[i].rel, rel) == 0) return i;
+  if ((size_t)ndirs * 2 >= dir_index_cap) {
+    free(dir_index);
+    dir_index_cap = dir_index_cap ? dir_index_cap * 2 : 1024;
+    dir_index = xmalloc(dir_index_cap * sizeof(int));
+    for (size_t i = 0; i < dir_index_cap; i++) dir_index[i] = -1;
+    for (int i = 0; i < ndirs; i++) dir_index_put(i);
+  }
+  size_t m = dir_index_cap - 1;
+  for (size_t h = dir_hash(rel) & m; dir_index[h] >= 0; h = (h + 1) & m)
+    if (_wcsicmp(dirs[dir_index[h]].rel, rel) == 0) return dir_index[h];
   if (ndirs == capdirs) dirs = xrealloc(dirs, (capdirs = capdirs * 2 + 64) * sizeof(entry));
   entry *e = &dirs[ndirs];
   memset(e, 0, sizeof *e);
@@ -188,6 +213,7 @@ static int add_dir(const wchar_t *rel, int parent) {
   e->name = wdup(slash ? slash + 1 : rel);
   e->parent = parent;
   e->is_dir = 1;
+  dir_index_put(ndirs);
   return ndirs++;
 }
 
@@ -222,6 +248,9 @@ static void add_file(wchar_t *src, wchar_t *rel, const wchar_t *name, int d, LON
   dirs[d].has_files = 1;
 }
 
+// --skip-symlinks: leave symlinks out, for the caller to make (an MSI cannot)
+static int skip_symlinks;
+
 static void walk(const wchar_t *src, const wchar_t *rel) {
   int d = dir_path(rel);
   wchar_t *pat = wcat3(src, L"\\", L"*");
@@ -233,8 +262,12 @@ static void walk(const wchar_t *src, const wchar_t *rel) {
     if (!wcscmp(fd.cFileName, L".") || !wcscmp(fd.cFileName, L"..")) continue;
     wchar_t *s = wcat3(src, L"\\", fd.cFileName);
     wchar_t *r = *rel ? wcat3(rel, L"\\", fd.cFileName) : wdup(fd.cFileName);
-    if (fd.dwFileAttributes & FILE_ATTRIBUTE_REPARSE_POINT)
-      die("%s: a symlink or reparse point, which an MSI cannot install", utf8(s));
+    if (fd.dwFileAttributes & FILE_ATTRIBUTE_REPARSE_POINT) {
+      if (!skip_symlinks) die("%s: a symlink or reparse point, which an MSI cannot install", utf8(s));
+      free(s);
+      free(r);
+      continue;
+    }
     if (fd.dwFileAttributes & FILE_ATTRIBUTE_DIRECTORY) {
       walk(s, r);
       free(s);
@@ -275,7 +308,17 @@ static void sql(const wchar_t *q) {
 
 // INSERT with a record: fields are strings, NULL for a null, or num(123) (a \001 prefix) for an integer
 // MSI SQL wants the columns named: the table's own, in order
-static void insert(const wchar_t *table, int n, ...) {
+// one INSERT view per table, kept open and executed once per row
+static struct {
+  const wchar_t *table;
+  MSIHANDLE view;
+} views[32];
+static int nviews;
+
+static MSIHANDLE insert_view(const wchar_t *table, int n) {
+  for (int i = 0; i < nviews; i++)
+    if (!wcscmp(views[i].table, table)) return views[i].view;
+  if (nviews == 32) die("too many tables");
   wchar_t q[1024];
   int k = swprintf(q, 1024, L"SELECT * FROM `%ls`", table);
   MSIHANDLE cv, names;
@@ -294,6 +337,21 @@ static void insert(const wchar_t *table, int n, ...) {
   k += swprintf(q + k, 1024 - k, L") VALUES (");
   for (int i = 0; i < n; i++) k += swprintf(q + k, 1024 - k, i ? L", ?" : L"?");
   swprintf(q + k, 1024 - k, L")");
+  MSIHANDLE v;
+  check(MsiDatabaseOpenViewW(db, q, &v), "insert view");
+  views[nviews].table = table;
+  views[nviews].view = v;
+  nviews++;
+  return v;
+}
+
+static void close_views(void) {
+  for (int i = 0; i < nviews; i++) MsiCloseHandle(views[i].view);
+  nviews = 0;
+}
+
+static void insert(const wchar_t *table, int n, ...) {
+  MSIHANDLE v = insert_view(table, n);
   MSIHANDLE rec = MsiCreateRecord(n);
   va_list ap;
   va_start(ap, n);
@@ -303,12 +361,9 @@ static void insert(const wchar_t *table, int n, ...) {
     else if (f) check(MsiRecordSetStringW(rec, i, f), "record string");
   }
   va_end(ap);
-  MSIHANDLE v;
-  check(MsiDatabaseOpenViewW(db, q, &v), "insert view");
   UINT r = MsiViewExecute(v, rec);
   if (r != ERROR_SUCCESS) die("insert into %s failed (%u)", utf8(table), r);
   MsiViewClose(v);
-  MsiCloseHandle(v);
   MsiCloseHandle(rec);
 }
 
@@ -445,6 +500,10 @@ int wmain(int argc, wchar_t **argv) {
   int ntrees = 0;
   for (int i = 1; i < argc; i++) {
     wchar_t *a = argv[i];
+    if (!wcscmp(a, L"--skip-symlinks")) {
+      skip_symlinks = 1;
+      continue;
+    }
     if (i + 1 >= argc) die("%s wants a value", utf8(a));
     wchar_t *v = argv[++i];
     if (!wcscmp(a, L"-o")) out = v;
@@ -514,6 +573,7 @@ int wmain(int argc, wchar_t **argv) {
     }
   }
   qsort(files, nfiles, sizeof(entry), cmp_rel);
+  fprintf(stderr, "mkmsi: %d directories, %d files\n", ndirs, nfiles);
 
   // keys, and the longest path the install makes
   size_t rp = wcslen(root_path);
@@ -737,6 +797,7 @@ int wmain(int argc, wchar_t **argv) {
   check(MsiSummaryInfoPersist(si), "summary persist");
   MsiCloseHandle(si);
 
+  close_views();
   check(MsiDatabaseCommit(db), "commit");
   MsiCloseHandle(db);
   zero_root_times(out);
