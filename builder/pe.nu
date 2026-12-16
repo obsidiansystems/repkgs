@@ -116,8 +116,8 @@ export def main [c: record, renv: record]: nothing -> nothing {
   })
   let libs = ($pes | where { not ($in ends-with .exe) } | each {|f| {file: $f, need: (do $closure $f)} })
   # each DLL linked beside whatever needs it: relative, as the tree will be at $dest
-  for g in ($moved ++ $libs | group-by { $in.file | path dirname } --to-table) {
-    let dir = $g.group
+  for g in ($moved ++ $libs | insert dir { $in.file | path dirname } | group-by dir --to-table) {
+    let dir = $g.dir
     let ndir = (do $norm $dir)
     let at = ($ndir | str replace $out $dest)
     for n in ($g.items.need | flatten | uniq) {
