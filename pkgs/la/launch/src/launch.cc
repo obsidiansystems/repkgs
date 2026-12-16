@@ -143,9 +143,11 @@ auto InvokedPath(std::string_view /*argv0*/) -> fs::path {
     Die("GetModuleFileName failed");
   }
   buf.resize(len);
-  // Wine does not resolve unix symlinks here: run store paths, not result links
+  // Wine does not resolve unix symlinks here: run store paths, not result links. The whole path is
+  // resolved, not just its directory: in a Nix profile bin/foo.exe is a symlink to the package's,
+  // whose record sits beside it in the store, not in the profile
   const fs::path self(buf);
-  return Canonical(self.parent_path()) / self.filename();
+  return Canonical(self);
 }
 
 auto LastError(std::string_view call) -> std::string { return std::format("{} failed ({})", call, GetLastError()); }
