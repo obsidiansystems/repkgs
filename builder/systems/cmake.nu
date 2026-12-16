@@ -34,7 +34,7 @@ export def configure []: nothing -> nothing {
     # a RUNTIME DESTINATION lands beside the prefix root where nothing looks for a DLL
     CMAKE_INSTALL_INCLUDEDIR: "include"
     CMAKE_INSTALL_BINDIR: "bin"
-    CMAKE_PREFIX_PATH: ($c.deps | get root | str join ";")
+    CMAKE_PREFIX_PATH: ($c.deps | each { [$in.dev $in.root] } | flatten | uniq | str join ";")
     CMAKE_SYSTEM_PREFIX_PATH: $c.platform.sysroot
     # find_library results inside the sysroot become -l / -framework
     CMAKE_PROJECT_TOP_LEVEL_INCLUDES: $SYSROOT_LIBS

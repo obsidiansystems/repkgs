@@ -44,6 +44,14 @@ export def dep-root [name: string, why: string]: nothing -> string {
   $d.0.root
 }
 
+# where that dependency's headers and libraries are: its `dev` output where it has one (Windows),
+# else the same as dep-root
+export def dep-dev [name: string, why: string]: nothing -> string {
+  let d = ((ctx).deps | where name == $name)
+  if ($d | is-empty) { error make {msg: $"($why): pkgs.($name) must be in dependencies"} }
+  $d.0.dev
+}
+
 # store path of the build dependency called `name`, for tools that are not a bin/ on PATH
 export def tool-root [name: string]: nothing -> string {
   let r = ((attrs).buildDependencies | where { (exports-of $in).name == $name })
@@ -128,8 +136,10 @@ export def walk [root: path]: nothing -> table {
       | rename size path target | insert type $t
     } | flatten | update size { into int } | insert rel { $in.path | str substring $n.. })
   }
+  # a link's target as written (readlink): --full-paths makes ls report it resolved, so a relative
+  # link out of the tree (pe.nu's to another store object) would look absolute
   ls -la --full-paths ($"($root)/**/*" | into glob)
-  | each {|e| {size: ($e.size | into int), path: ($e.name | str replace -a '\' '/'), target: ($e.target? | default "" | str replace -a '\' '/'), type: ({file: f, symlink: l, dir: d} | get $e.type)} }
+  | each {|e| {size: ($e.size | into int), path: ($e.name | str replace -a '\' '/'), target: (if $e.type == symlink { ^readlink $e.name | str trim } else { "" } | str replace -a '\' '/'), type: ({file: f, symlink: l, dir: d} | get $e.type)} }
   | insert rel { $in.path | str substring $n.. }
 }
 

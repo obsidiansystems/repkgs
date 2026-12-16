@@ -69,6 +69,7 @@ let
     "bootstrapTools"
     "prebuilt"
     "debug"
+    "dev"
     "install"
     "links"
     "completions"
@@ -530,6 +531,10 @@ let
   prebuilt = args.prebuilt or (any (u: buildSystems.${u}.prebuilt == true) uses);
   # DWARF goes to the `debug` output (finish.nu). false when the build cannot be made to keep it
   debug = args.debug or (prebuilt == false);
+  # Windows: headers, import and static libraries, pkg-config, cmake and aclocal files go to the
+  # `dev` output (finish.nu), which dependents build against, the DLLs stay in `out` for them to
+  # run with. false keeps them in `out` (a compiler whose include/ is what it runs with)
+  dev = platform.os == "windows" && (args.dev or true);
   # [pin] sys of sources.toml. null: no sources.toml, dependencies are all by hand
   sys = args.sys or (if sources == null then null else sources.sys);
   spec =
@@ -553,6 +558,7 @@ let
         phases
         prebuilt
         debug
+        dev
         sys
         ;
     }
@@ -579,13 +585,21 @@ let
       tests = if separate then [ ] else testDeps;
       base = if args.bootstrapTools or false then baseTools.bootstrap else baseTools.full;
     };
-    # [pin] sys: libraries the lock files can link (builder/sys-libs.nu). Those the set lacks
-    # here are left to the locked package (vendored copy or feature off)
-    dependencies =
-      (args.dependencies or [ ])
-      ++ map (n: pkgs.${n}) (filter (n: pkgs.${n}.supported or false) (if sys == null then [ ] else sys))
-      ++ concatMap (u: buildSystems.${u}.dependencies) uses;
-  };
+    inherit dependencies;
+  }
+  # what the build compiles and links against: each dependency's `dev` where it has one
+  // (
+    if platform.os == "windows" then
+      { devDependencies = map (d: if isAttrs d then d.dev or d else d) dependencies; }
+    else
+      { }
+  );
+  # [pin] sys: libraries the lock files can link (builder/sys-libs.nu). Those the set lacks
+  # here are left to the locked package (vendored copy or feature off)
+  dependencies =
+    (args.dependencies or [ ])
+    ++ map (n: pkgs.${n}) (filter (n: pkgs.${n}.supported or false) (if sys == null then [ ] else sys))
+    ++ concatMap (u: buildSystems.${u}.dependencies) uses;
   drv = derivation (
     common
     // {
@@ -594,6 +608,7 @@ let
         "out"
         "debug"
       ]
+      ++ (if dev then [ "dev" ] else [ ])
       ++ (if separate then [ "tree" ] else [ ]);
       args = nuArgs ++ [ script ];
     }

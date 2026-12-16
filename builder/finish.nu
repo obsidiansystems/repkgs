@@ -95,8 +95,52 @@ export def to-store [prefix: string, dest: string, inv: table]: nothing -> nothi
 ($detail | str join "
 ")($more)"}
   }
-  # a Windows store (and tar on a runner) holds no symlinks: openssl's 5600 man aliases become copies
-  if (ctx).platform.os == "windows" { ^cp -rL $prefix $dest; ^rm -rf $prefix } else { ^mv $prefix $dest }
+  let a = (attrs)
+  if $a.outputs.dev? != null { split-dev $prefix $dest $a.outputs.dev (ctx).deps }
+  # windows: copied, the prefix (TEMP) and the store need not share a volume. Links stay links
+  # (relative, relativize-links made them so): a man alias, a multi-call program's names
+  if (ctx).platform.os == "windows" { ^cp -rP $prefix $dest; ^rm -rf $prefix } else { ^mv $prefix $dest }
+}
+
+# Windows (nix/package.nix `dev`): what dependents build against moves from `out` to `dev`:
+# include/, import and static libraries (lib/*.a, lib/*.lib), pkg-config, cmake and aclocal
+# files, and section 3 man pages (the library API: openssl's 5600 aliases are copies on
+# Windows). DLLs and everything else stay, so what runs a program refers to `out` alone. `dev` may
+# refer to `out`, never the other way: a cmake config names the DLL there (IMPORTED_LOCATION) by
+# absolute path. exports.json in both: `out`'s keeps what runs (dllDirs, env, `out`s propagated),
+# `dev`'s names `out` and propagates the dependencies' `dev`s, which is what dep-closure walks
+def split-dev [prefix: string, dest: string, dev: string, deps: list<record>]: nothing -> nothing {
+  let slashed = {|s| $s | str replace -a '\' '/' }
+  let libs = (if ($"($prefix)/lib" | path exists) { ls $"($prefix)/lib" | where type in [file symlink] and name =~ '(?i)\.(a|lib)$' | get name | each { $"lib/($in | path basename)" } } else { [] })
+  let moved = ([include lib/pkgconfig share/pkgconfig lib/cmake share/cmake share/aclocal share/man/man3] | where { $"($prefix)/($in)" | path exists }) ++ $libs
+  mkdir $dev
+  # all copied before any is removed: a compat link (ncurses' libform.dll.a) names another
+  for m in $moved {
+    mkdir ($"($dev)/($m)" | path dirname)
+    ^cp -rL $"($prefix)/($m)" $"($dev)/($m)"
+  }
+  for m in $moved { ^rm -rf $"($prefix)/($m)" }
+  for d in [share/man lib share] {
+    if ($"($prefix)/($d)" | path exists) and (ls $"($prefix)/($d)" | is-empty) { rm -r $"($prefix)/($d)" }
+  }
+  # bin/ is not in `dev`: what a config found relative to itself there is in `out`
+  let bin = $"(do $slashed $dest)/bin/"
+  for f in (files $"($dev)/**/*.cmake") {
+    let text = (open --raw $f)
+    let fixed = ($text | str replace -ar '\$\{(_IMPORT_PREFIX|PACKAGE_PREFIX_DIR)\}/bin/' $bin | str replace -ar '\$\{CMAKE_CURRENT_LIST_DIR\}(/\.\.)+/bin/' $bin)
+    if $fixed != $text { $fixed | save -f $f }
+  }
+  let e = (open $"($prefix)/exports.json")
+  let none = {includeDirs: [], libDirs: [], pkgconfigDirs: [], aclocalDirs: []}
+  $e | merge $none | to json | save -f $"($prefix)/exports.json"
+  # {root} in `dev`'s copy would mean `dev`: spelled as `out` instead
+  let outrel = $"{store}/($dest | path basename)"
+  let devs = ($deps | each {|d| {root: (do $slashed $d.root), dev: $d.dev} })
+  let tr = {|p| $devs | where root == (do $slashed $p) | get -o 0.dev | default $p }
+  ($e | to json | str replace -a "{root}" $outrel | from json
+    | upsert out $outrel | update propagate { each {|p| do $tr $p } }
+    | to json | save -f $"($dev)/exports.json")
+  note dev $"($moved | length) entries to dev: ($moved | first 6 | str join ' ')"
 }
 
 # tests derivation output: a result marker. The package itself is untouched
@@ -170,23 +214,35 @@ export def layout-check [out: path]: nothing -> nothing {
 
 # absolute links become relative to their place in the store, none may dangle
 def relativize-links [prefix: string, dest: string]: nothing -> nothing {
+  # slashes forward throughout, compared without case on windows: its store dir and the build's
+  # paths come spelled with backslashes, a drive letter, and an 8.3 TEMP or not
+  let s = {|p| $p | str replace -a '\' '/' }
+  let win = ($nu.os-info.name == "windows")
+  let key = {|p| if $win { $p | str lowercase } else { $p } }
+  let sprefix = (do $s $prefix)
+  let sdest = (do $s $dest)
+  let store = (do $s $env.NIX_STORE)
   # listed afresh: launchers added links
   for l in (walk $prefix | where type == l | select rel target) {
+    let t = (do $s $l.target)
+    let abs = ($t =~ '^([A-Za-z]:)?/')
     # where it points once the tree is at dest
-    let target = (if ($l.target | str starts-with $"($prefix)/") { $"($dest)/($l.target | path relative-to $prefix)" } else { $"($dest)/($l.rel)" | path dirname | path join $l.target | path expand -n })
-    if not ($target | str starts-with $"($env.NIX_STORE)/") { error make {msg: $"symlink ($l.rel) -> ($l.target) leaves the store"} }
-    if ($l.target | str starts-with "/") { ^ln -sfn (relative-link $"($dest)/($l.rel)" $target) $"($prefix)/($l.rel)" }
-    let here = (if ($target | str starts-with $"($dest)/") { $"($prefix)/($target | path relative-to $dest)" } else { $target })
+    let target = (if $abs and ((do $key $t) | str starts-with $"(do $key $sprefix)/") {
+      $"($sdest)/($t | str substring (($sprefix | str length) + 1)..)"
+    } else if $abs { $t } else { $"($sdest)/($l.rel)" | path dirname | path join $t | path expand -n | do $s $in })
+    if not ((do $key $target) | str starts-with $"(do $key $store)/") { error make {msg: $"symlink ($l.rel) -> ($l.target) leaves the store"} }
+    if $abs { ^ln -sfn (relative-link $"($sdest)/($l.rel)" $target) $"($prefix)/($l.rel)" }
+    let here = (if ((do $key $target) | str starts-with $"(do $key $sdest)/") { $"($prefix)/($target | str substring (($sdest | str length) + 1)..)" } else { $target })
     if not ($here | path exists -n) { error make {msg: $"symlink ($l.rel) -> ($l.target) dangles"} }
   }
 }
 
-# link at `from` pointing to `to`, both absolute: the relative target
+# link at `from` pointing to `to`, both absolute with forward slashes: the relative target
 def relative-link [from: string, to: string]: nothing -> string {
-  let f = ($from | path split | drop 1 | skip 1)
-  let t = ($to | path split | skip 1)
+  let f = ($from | split row "/" | compact -e | drop 1)
+  let t = ($to | split row "/" | compact -e)
   let common = ($f | zip $t | take while { $in.0 == $in.1 } | length)
-  $f | skip $common | each { ".." } | append ($t | skip $common) | path join
+  $f | skip $common | each { ".." } | append ($t | skip $common) | str join "/"
 }
 
 # What the binaries of each format need before reloc-fixup. prebuilt `true` implants interp +
