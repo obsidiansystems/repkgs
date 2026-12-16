@@ -11,7 +11,7 @@ export def --env properties []: nothing -> nothing {
     Configuration: Release, Platform: x64, PlatformToolset: ClangCL
     SolutionDir: $sln, VcpkgTriplet: ""
     OpenSSH_Src_Path: $"($c.src)/", OpenSSH_Bin_Path: $"($c.build)/bin/", OpenSSH_Lib_Path: $"($c.build)/lib/"
-    LibreSSL_Path: $"(dep-root libressl 'its headers')/", ZLib_Path: $"(dep-root zlib 'its headers')/include"
+    LibreSSL_Path: $"(dep-dev libressl 'its headers')/", ZLib_Path: $"(dep-dev zlib 'its headers')/include"
     UseOpenSSL: "true", SSLLib: "crypto.lib;", ZLibName: "zs.lib", MinimalCoreWin: "false"
     AdditionalDependentLibs: (open --raw $"($sln)paths.targets" | parse -r '<AdditionalDependentLibs>(?<v>[^<]*)<' | get 0.v)
   }
@@ -25,7 +25,7 @@ export def config []: nothing -> nothing {
   # builder/msbuild.nu reads $(Name) as a word: properties with dashes (OpenSSH-Src-Path,
   # LibreSSL-Path) renamed with underscores, where they are set and where they are read
   let projects = (files $"($c.src)/contrib/win32/openssh/*.{vcxproj,targets,props}")
-  let deps = [(dep-root libressl "its headers and crypto.lib") (dep-root zlib "its headers and zs.lib")]
+  let deps = [(dep-dev libressl "its headers and crypto.lib") (dep-dev zlib "its headers and zs.lib")]
   let names = ($projects | each { open --raw $in | parse -r '\$\((?<n>\w+(?:-\w+)+)\)' | get n } | flatten | uniq)
   for f in $projects {
     edit $f {
