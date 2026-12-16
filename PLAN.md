@@ -100,6 +100,23 @@ Done:
   repkgs' own jigd with it. For that, Go builds natively on Windows (`make.bat`), and so does
   jigd, after a `file:///C:/` module proxy URL and JSON-escaped paths in jig's Go cache replies.
   The cache lives in `C:\ProgramData\jigd`. Not yet checked across a reboot.
+- Milestone 7, the config as a flake, toward a bare machine needing only Nix (2026-12-16):
+  nix-windows/example-wfvm-config has a `flake.nix` (inputs WFVM, whose `repkgs` input it
+  follows), so it applies with `nix build github:nix-windows/example-wfvm-config` then
+  `result\bin\wfvm-activate.cmd`: no git, no checkouts. That took Windows Nix fixes for
+  flakes: store paths in the evaluator spelled as root filesystem paths
+  (`/ProgramData/nix/store/...`), pure eval's allow-list, `outPath` strings, and `path:C:/...`
+  (obsidiansystems/nix `windows-slop-fixes`, up to `e4f49811bb`). New layers: a shared
+  profile (`system-packages`: git, busybox-w32 with `sh` and `less`) on the machine PATH
+  (`machine-path`), and real Windows services (`service`, `85d553e`), which `jigd` (`jigd
+  --service`, repkgs `4ac4f3c`) and `nix-daemon` (`nix daemon --service`, Nix `4f14a362a0`)
+  use. The Nix daemon runs on Windows (rebased NixOS/nix#15184, `3a41f83856`: a worker per
+  connection, peer identity from `SIO_AF_UNIX_GETPEERPID` and the process token,
+  `trusted-users` defaulting to `@Administrators SYSTEM`); clients still open the store
+  directly until a config sets `store = daemon`. Next: an MSI for Nix built by repkgs
+  (`pkgs/ni/nix-installer`, `mkmsi` on `msi.dll`; maybe the `msi` crate once Rust builds on
+  Windows), then an AMI made from a stock Windows one by installing the MSI and applying the
+  flake.
 
 Now:
 
