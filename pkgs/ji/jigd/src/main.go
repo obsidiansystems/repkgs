@@ -159,10 +159,13 @@ func serve(conn *net.UnixConn) {
 	}
 }
 
-const usage = `usage: jigd <socket>
+const usage = `usage: jigd [--service] <socket>
 
 The compile cache and job-slot daemon jig talks to. Nix builds reach it through
 sandbox-paths /nix/var/nix/jigd/socket=<socket>.
+
+  --service       (Windows) run as a service the Service Control Manager started,
+                  logging to $XDG_CACHE_HOME/jigd/jigd.log
 
   NIX_STORE_DIR   the only tree IDS answers for (default /nix/store)
   XDG_CACHE_HOME  packs live in $XDG_CACHE_HOME/jigd/packs (default ~/.cache)
@@ -173,15 +176,20 @@ sandbox-paths /nix/var/nix/jigd/socket=<socket>.
 `
 
 func main() {
-	if len(os.Args) == 2 && (os.Args[1] == "--help" || os.Args[1] == "-h") {
+	args := os.Args[1:]
+	if len(args) == 1 && (args[0] == "--help" || args[0] == "-h") {
 		fmt.Print(usage)
 		return
 	}
-	if len(os.Args) != 2 {
+	service := len(args) == 2 && args[0] == "--service"
+	if service {
+		args = args[1:]
+	}
+	if len(args) != 1 {
 		fmt.Fprint(os.Stderr, usage)
 		os.Exit(2)
 	}
-	sock := os.Args[1]
+	sock := args[0]
 	cache := os.Getenv("XDG_CACHE_HOME")
 	if cache == "" {
 		home, err := os.UserHomeDir()
@@ -190,6 +198,28 @@ func main() {
 		}
 		cache = filepath.Join(home, ".cache")
 	}
+	if service {
+		if err := runService(filepath.Join(cache, "jigd", "jigd.log"), func(stop <-chan struct{}) error {
+			return run(sock, cache, stop)
+		}); err != nil {
+			log.Fatal(err)
+		}
+		return
+	}
+	stop := make(chan struct{})
+	go func() {
+		sig := make(chan os.Signal, 1)
+		signal.Notify(sig, os.Interrupt, syscall.SIGTERM)
+		<-sig
+		close(stop)
+	}()
+	if err := run(sock, cache, stop); err != nil {
+		log.Fatal(err)
+	}
+}
+
+// serve on sock until stop is closed
+func run(sock, cache string, stop <-chan struct{}) error {
 	gib := func(env string, def int64) int64 {
 		if n, err := strconv.ParseInt(os.Getenv(env), 10, 64); err == nil {
 			return n << 30
@@ -215,24 +245,22 @@ func main() {
 	var err error
 	store, err = OpenStore(tiers)
 	if err != nil {
-		log.Fatal(err)
+		return err
 	}
 	// build users have to reach the socket (0666). serve() checks who is on the other end
 	if err := os.MkdirAll(filepath.Dir(sock), 0o755); err != nil {
-		log.Fatal(err)
+		return err
 	}
 	os.Remove(sock)
 	listener, err := net.ListenUnix("unix", &net.UnixAddr{Name: sock, Net: "unix"})
 	if err != nil {
-		log.Fatal(err)
+		return err
 	}
 	if err := os.Chmod(sock, 0o666); err != nil {
-		log.Fatal(err)
+		return err
 	}
 	go func() {
-		sig := make(chan os.Signal, 1)
-		signal.Notify(sig, os.Interrupt, syscall.SIGTERM)
-		<-sig
+		<-stop
 		listener.Close()
 	}()
 	log.Printf("listening on %s, %d slots, %s", sock, limit, store.Stats())
@@ -243,7 +271,5 @@ func main() {
 		}
 		go serve(conn)
 	}
-	if err := store.Close(); err != nil {
-		log.Fatal(err)
-	}
+	return store.Close()
 }
