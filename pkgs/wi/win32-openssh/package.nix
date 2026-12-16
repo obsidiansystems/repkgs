@@ -9,7 +9,11 @@ package {
   name = "win32-openssh";
   platforms.libc = [ "msvc" ];
   uses = [ "vcxproj" ];
-  patches = [ ./clang.patch ];
+  patches = [
+    ./clang.patch
+    # opt-in UAC filtering of administrators' session tokens (`FilterAdministratorToken`)
+    ./filter-admin-token.patch
+  ];
   # the server with its helpers (sftp-server, ssh-shellhost for pty sessions), the client tools
   # and the agent, with the static libraries they link by name
   # (posix_compat, libssh, openbsd_compat). None of them names the others in a ProjectReference

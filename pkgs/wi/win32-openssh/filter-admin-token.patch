@@ -1,0 +1,207 @@
+sshd: optionally give administrators a UAC-filtered token
+
+sshd's S4U (or password) logon is a Network logon, which UAC does not
+split, so an administrator's session runs with the full, High-integrity
+token. With HKLM\SOFTWARE\OpenSSH FilterAdministratorToken (DWORD) set
+to nonzero, the processes sshd starts as the user get the filtered
+token instead: the linked one if the token has one, else one made with
+CreateRestrictedToken (LUA_TOKEN; the administrative builtin groups
+deny-only, privileges cut to the five UAC keeps), Medium integrity,
+owned by the user. Off (upstream behaviour) when the value is absent.
+
+--- a/contrib/win32/win32compat/spawn-ext.c
++++ b/contrib/win32/win32compat/spawn-ext.c
+@@ -1,4 +1,5 @@
+ #include <Windows.h>
++#include <stdlib.h>
+ #include "misc_internal.h"
+ #include "signal_internal.h"
+ #include "inc\unistd.h"
+@@ -6,6 +7,167 @@
+ 
+ int posix_spawn_internal(pid_t *pidp, const char *path, const posix_spawn_file_actions_t *file_actions, const posix_spawnattr_t *attrp, char *const argv[], char *const envp[], HANDLE user_token, BOOLEAN prepend_module_path, BOOLEAN load_user_env);
+ 
++/*
++ * HKLM\SOFTWARE\OpenSSH FilterAdministratorToken (DWORD, default 0): when
++ * nonzero, the processes sshd starts as an administrator get a UAC-filtered
++ * token (Administrators deny-only, Medium integrity), as an interactive logon
++ * does, rather than the full token of the Network logon sshd makes.
++ */
++static int
++filter_administrator_token_enabled(void)
++{
++	HKEY reg_key = NULL;
++	DWORD value = 0, size = sizeof(value), type = 0;
++
++	if (RegOpenKeyExW(HKEY_LOCAL_MACHINE, SSH_REGISTRY_ROOT, 0,
++	    KEY_QUERY_VALUE | KEY_WOW64_64KEY, &reg_key) != ERROR_SUCCESS)
++		return 0;
++	if (RegQueryValueExW(reg_key, L"FilterAdministratorToken", 0, &type,
++	    (LPBYTE)&value, &size) != ERROR_SUCCESS || type != REG_DWORD)
++		value = 0;
++	RegCloseKey(reg_key);
++	return value != 0;
++}
++
++static DWORD
++token_integrity_rid(HANDLE token)
++{
++	DWORD buf[16];
++	DWORD len = 0;
++	TOKEN_MANDATORY_LABEL *label = (TOKEN_MANDATORY_LABEL *)buf;
++
++	if (!GetTokenInformation(token, TokenIntegrityLevel, buf, sizeof(buf), &len))
++		return 0;
++	return *GetSidSubAuthority(label->Label.Sid,
++	    *GetSidSubAuthorityCount(label->Label.Sid) - 1);
++}
++
++/*
++ * A new primary token, the UAC-filtered form of `token`; NULL when `token`
++ * needs no filtering (Medium integrity or below), or on failure (logged).
++ */
++static HANDLE
++filter_administrator_token(HANDLE token)
++{
++	/* the groups UAC makes deny-only in a filtered token */
++	static const DWORD admin_rids[] = {
++		DOMAIN_ALIAS_RID_ADMINS, DOMAIN_ALIAS_RID_POWER_USERS,
++		DOMAIN_ALIAS_RID_ACCOUNT_OPS, DOMAIN_ALIAS_RID_SYSTEM_OPS,
++		DOMAIN_ALIAS_RID_PRINT_OPS, DOMAIN_ALIAS_RID_BACKUP_OPS,
++		DOMAIN_ALIAS_RID_RAS_SERVERS, DOMAIN_ALIAS_RID_NETWORK_CONFIGURATION_OPS,
++		DOMAIN_ALIAS_RID_CRYPTO_OPERATORS,
++	};
++	/* the privileges UAC leaves in a filtered token */
++	static const wchar_t *kept_privileges[] = {
++		SE_CHANGE_NOTIFY_NAME, SE_SHUTDOWN_NAME, SE_UNDOCK_NAME,
++		SE_INC_WORKING_SET_NAME, SE_TIME_ZONE_NAME,
++	};
++	SID_IDENTIFIER_AUTHORITY nt_authority = SECURITY_NT_AUTHORITY;
++	SID_IDENTIFIER_AUTHORITY label_authority = SECURITY_MANDATORY_LABEL_AUTHORITY;
++	SID_AND_ATTRIBUTES deny[ARRAYSIZE(admin_rids)] = { 0 };
++	DWORD n_deny = 0, len = 0, i, j, n_removed = 0;
++	TOKEN_ELEVATION_TYPE elevation_type;
++	TOKEN_LINKED_TOKEN linked = { 0 };
++	TOKEN_PRIVILEGES *privs = NULL;
++	LUID_AND_ATTRIBUTES *removed = NULL;
++	TOKEN_USER *user = NULL;
++	TOKEN_MANDATORY_LABEL label = { 0 };
++	TOKEN_OWNER owner = { 0 };
++	PSID medium_sid = NULL;
++	HANDLE restricted = NULL, filtered = NULL;
++
++	/* a token UAC already split: take its filtered half */
++	if (GetTokenInformation(token, TokenElevationType, &elevation_type,
++	    sizeof(elevation_type), &len) && elevation_type == TokenElevationTypeFull &&
++	    GetTokenInformation(token, TokenLinkedToken, &linked, sizeof(linked), &len)) {
++		debug3("%s: using the linked (filtered) token", __func__);
++		if (!DuplicateTokenEx(linked.LinkedToken, MAXIMUM_ALLOWED, NULL,
++		    SecurityImpersonation, TokenPrimary, &filtered))
++			error("%s: DuplicateTokenEx failed with %d", __func__, GetLastError());
++		CloseHandle(linked.LinkedToken);
++		return filtered;
++	}
++
++	if (token_integrity_rid(token) <= SECURITY_MANDATORY_MEDIUM_RID)
++		return NULL;
++
++	for (i = 0; i < ARRAYSIZE(admin_rids); i++) {
++		if (!AllocateAndInitializeSid(&nt_authority, 2, SECURITY_BUILTIN_DOMAIN_RID,
++		    admin_rids[i], 0, 0, 0, 0, 0, 0, &deny[n_deny].Sid))
++			goto done;
++		n_deny++;
++	}
++
++	len = 0;
++	GetTokenInformation(token, TokenPrivileges, NULL, 0, &len);
++	if ((privs = malloc(len)) == NULL ||
++	    !GetTokenInformation(token, TokenPrivileges, privs, len, &len) ||
++	    (removed = calloc(privs->PrivilegeCount + 1, sizeof(*removed))) == NULL)
++		goto done;
++	for (i = 0; i < privs->PrivilegeCount; i++) {
++		BOOL keep = FALSE;
++		for (j = 0; j < ARRAYSIZE(kept_privileges); j++) {
++			LUID luid;
++			if (LookupPrivilegeValueW(NULL, kept_privileges[j], &luid) &&
++			    luid.LowPart == privs->Privileges[i].Luid.LowPart &&
++			    luid.HighPart == privs->Privileges[i].Luid.HighPart)
++				keep = TRUE;
++		}
++		if (!keep)
++			removed[n_removed++] = privs->Privileges[i];
++	}
++
++	if (!CreateRestrictedToken(token, LUA_TOKEN, n_deny, deny, n_removed, removed,
++	    0, NULL, &restricted)) {
++		error("%s: CreateRestrictedToken failed with %d", __func__, GetLastError());
++		goto done;
++	}
++	if (!DuplicateTokenEx(restricted, MAXIMUM_ALLOWED, NULL, SecurityImpersonation,
++	    TokenPrimary, &filtered)) {
++		error("%s: DuplicateTokenEx failed with %d", __func__, GetLastError());
++		goto done;
++	}
++
++	if (!AllocateAndInitializeSid(&label_authority, 1, SECURITY_MANDATORY_MEDIUM_RID,
++	    0, 0, 0, 0, 0, 0, 0, &medium_sid))
++		goto fail;
++	label.Label.Sid = medium_sid;
++	label.Label.Attributes = SE_GROUP_INTEGRITY;
++	if (!SetTokenInformation(filtered, TokenIntegrityLevel, &label,
++	    sizeof(label) + GetLengthSid(medium_sid))) {
++		error("%s: setting Medium integrity failed with %d", __func__, GetLastError());
++		goto fail;
++	}
++
++	/* an administrator's new objects are owned by Administrators: the user's instead */
++	len = 0;
++	GetTokenInformation(filtered, TokenUser, NULL, 0, &len);
++	if ((user = malloc(len)) == NULL ||
++	    !GetTokenInformation(filtered, TokenUser, user, len, &len))
++		goto fail;
++	owner.Owner = user->User.Sid;
++	if (!SetTokenInformation(filtered, TokenOwner, &owner, sizeof(owner)))
++		debug("%s: setting the token owner failed with %d", __func__, GetLastError());
++
++	debug("%s: filtered the administrator token", __func__);
++	goto done;
++
++fail:
++	CloseHandle(filtered);
++	filtered = NULL;
++done:
++	for (i = 0; i < n_deny; i++)
++		FreeSid(deny[i].Sid);
++	if (medium_sid)
++		FreeSid(medium_sid);
++	if (restricted)
++		CloseHandle(restricted);
++	free(privs);
++	free(removed);
++	free(user);
++	return filtered;
++}
++
+ int
+ __posix_spawn_asuser(pid_t *pidp, const char *path, const posix_spawn_file_actions_t *file_actions, const posix_spawnattr_t *attrp, char *const argv[], char *const envp[], char* user)
+ {
+@@ -42,6 +204,19 @@
+ 	 * environment block.
+ 	 */
+ 	BOOLEAN is_privsep = (strcmp(user, "sshd") == 0);
++	if (!is_privsep && filter_administrator_token_enabled()) {
++		HANDLE filtered = filter_administrator_token(user_token);
++		if (filtered != NULL) {
++			/* the original token is released as it would be after the spawn */
++			if (!token_from_sspi)
++				CloseHandle(user_token);
++			if (token_from_password_auth)
++				password_auth_token = NULL;
++			user_token = filtered;
++			token_from_sspi = FALSE;
++			token_from_password_auth = FALSE;
++		}
++	}
+ 	if (!is_privsep) {
+ 		profile = load_user_profile(user_token, user);
+ 		if (profile != NULL) {
