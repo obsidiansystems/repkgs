@@ -136,8 +136,10 @@ export def walk [root: path]: nothing -> table {
       | rename size path target | insert type $t
     } | flatten | update size { into int } | insert rel { $in.path | str substring $n.. })
   }
+  # a link's target as written (readlink): --full-paths makes ls report it resolved, so a relative
+  # link out of the tree (pe.nu's to another store object) would look absolute
   ls -la --full-paths ($"($root)/**/*" | into glob)
-  | each {|e| {size: ($e.size | into int), path: ($e.name | str replace -a '\' '/'), target: ($e.target? | default "" | str replace -a '\' '/'), type: ({file: f, symlink: l, dir: d} | get $e.type)} }
+  | each {|e| {size: ($e.size | into int), path: ($e.name | str replace -a '\' '/'), target: (if $e.type == symlink { ^readlink $e.name | str trim } else { "" } | str replace -a '\' '/'), type: ({file: f, symlink: l, dir: d} | get $e.type)} }
   | insert rel { $in.path | str substring $n.. }
 }
 

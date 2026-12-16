@@ -154,6 +154,6 @@ export def main [c: record, renv: record]: nothing -> nothing {
   # dependents find these DLLs' own imports through dllDirs (version-check links them beside a copy)
   if ($foreign | is-not-empty) {
     let f = $"($c.out)/exports.json"
-    (if ($f | path exists) { open $f } else { {} }) | upsert dllDirs ($foreign | each { storerel $in $out }) | to json | save -f $f
+    (if ($f | path exists) { open $f } else { {} }) | upsert dllDirs $foreign | to json | save -f $f
   }
 }

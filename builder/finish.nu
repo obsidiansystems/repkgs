@@ -217,10 +217,13 @@ def relativize-links [prefix: string, dest: string]: nothing -> nothing {
   # listed afresh: launchers added links
   for l in (walk $prefix | where type == l | select rel target) {
     # where it points once the tree is at dest
-    let target = (if ($l.target | str starts-with $"($prefix)/") { $"($dest)/($l.target | path relative-to $prefix)" } else { $"($dest)/($l.rel)" | path dirname | path join $l.target | path expand -n })
-    if not ($target | str starts-with $"($env.NIX_STORE)/") { error make {msg: $"symlink ($l.rel) -> ($l.target) leaves the store"} }
+    let target = (if ($l.target | str starts-with $"($prefix)/") { $"($dest)/($l.target | path relative-to $prefix)" } else { $"($dest)/($l.rel)" | path dirname | path join $l.target | path expand -n | str replace -a '\' '/' })
+    # slashes forward on both sides: windows spells the store dir with backslashes
+    let store = ($env.NIX_STORE | str replace -a '\' '/')
+    let sdest = ($dest | str replace -a '\' '/')
+    if not ($target | str starts-with $"($store)/") { error make {msg: $"symlink ($l.rel) -> ($l.target) leaves the store"} }
     if ($l.target | str starts-with "/") { ^ln -sfn (relative-link $"($dest)/($l.rel)" $target) $"($prefix)/($l.rel)" }
-    let here = (if ($target | str starts-with $"($dest)/") { $"($prefix)/($target | path relative-to $dest)" } else { $target })
+    let here = (if ($target | str starts-with $"($sdest)/") { $"($prefix)/($target | path relative-to $sdest)" } else { $target })
     if not ($here | path exists -n) { error make {msg: $"symlink ($l.rel) -> ($l.target) dangles"} }
   }
 }
