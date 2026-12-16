@@ -97,8 +97,9 @@ export def to-store [prefix: string, dest: string, inv: table]: nothing -> nothi
   }
   let a = (attrs)
   if $a.outputs.dev? != null { split-dev $prefix $dest $a.outputs.dev (ctx).deps }
-  # a Windows store (and tar on a runner) holds no symlinks: openssl's 5600 man aliases become copies
-  if (ctx).platform.os == "windows" { ^cp -rL $prefix $dest; ^rm -rf $prefix } else { ^mv $prefix $dest }
+  # windows: copied, the prefix (TEMP) and the store need not share a volume. Links stay links
+  # (relative, relativize-links made them so): a man alias, a multi-call program's names
+  if (ctx).platform.os == "windows" { ^cp -rP $prefix $dest; ^rm -rf $prefix } else { ^mv $prefix $dest }
 }
 
 # Windows (nix/package.nix `dev`): what dependents build against moves from `out` to `dev`:

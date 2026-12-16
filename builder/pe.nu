@@ -1,4 +1,4 @@
-# PE has no RUNPATH and no dependable symlinks: bin/foo.exe is a *copy* of launch.exe, the record's
+# PE has no RUNPATH: bin/foo.exe is a *copy* of launch.exe, the record's
 # PATH names the store dirs holding its DLLs (also the reference Nix sees). The program itself moves
 # to bin/.real/foo.exe, keeping its name: the loader names a process after the file it was started
 # from, and LLVM's multi-call tools (ld.lld, clang++) pick their personality from that, not argv[0].
@@ -30,7 +30,7 @@ export def main [c: record, renv: record]: nothing -> nothing {
   let exports = ($deps | each { exports-of $in })
   # the toolchain's runtime DLLs (libc++, libunwind) count like a dependency's, by their real dir:
   # the member package that built them (runtimes), named in the sysroot's roots file. The sysroot's
-  # bin/ holds copies (no symlinks on windows), and with them its headers and import libraries
+  # bin/ holds copies, and with them its headers and import libraries
   let roots = $"($c.platform.sysroot)/roots"
   let members = (if ($roots | path exists) { open --raw $roots | str trim | split row " " | compact -e } else { [] })
   let runtime = ($members | each { $"($in)/bin" }) ++ [$"($c.platform.sysroot)/bin"]
@@ -44,14 +44,18 @@ export def main [c: record, renv: record]: nothing -> nothing {
     $hit
   } | compact) ++ ($exports.dllDirs | flatten) | uniq
   let foreign = ($need | where { not ($in | str starts-with $out) })
-  let exes = ($pes | where { $in ends-with .exe })
-  # an alias (ld.lld.exe -> lld.exe) becomes a copy of what it names, before any of them is moved
-  # aside: once lld.exe is a launcher the link would name that, and the store holds no symlinks on
-  # windows anyway (finish.nu copies with cp -rL)
-  for f in ($exes | where { ($in | path type) == symlink }) {
+  # an alias of one of our programs (nix-store.exe -> nix.exe, git-core's git-*.exe -> bin/git.exe)
+  # stays a link, and so comes to name that program's launcher: launch resolves the invoked path,
+  # links included, to find the record, and passes the alias as argv0, by which multi-call programs
+  # pick what to be. An alias of another package's program becomes a copy, made before anything
+  # here is moved aside
+  let links = ($pes | where { ($in ends-with .exe) and ($in | path type) == symlink })
+  let ours = ($links | where { do $norm $in | str starts-with $"($out)/" })
+  for f in ($links | where { $in not-in $ours }) {
     ^cp -L $f $"($f).tmp"
     ^mv -f $"($f).tmp" $f
   }
+  let exes = ($pes | where { ($in ends-with .exe) and $in not-in $ours })
   for f in $exes {
     let dir = ($f | path dirname)
     let ndir = (do $norm $dir)
