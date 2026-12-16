@@ -83,20 +83,52 @@ export def split-debug-macho [out: path, debug: path, njobs: int, files: table]:
 # COFF: lld writes CodeView to a .pdb beside each .exe/.dll (env.nu's --pdb), and the binary
 # names it by file name alone (pdbaltpath). The .pdbs move to `debug` at the same relative path:
 # a debugger finds them with `debug`'s dirs on its symbol path. A binary with no .pdb beside it is
-# noted, not an error: launchers, and upstream ones built without us
+# noted, not an error: launchers, and upstream ones built without us.
+# Most install steps copy the .exe/.dll and leave its .pdb in the build tree: that one is found
+# there by the name and GUID the binary records. DWARF a binary still carries (linked without our
+# flags) is stripped: it names the store dirs of whatever static libs went in
 export def split-debug-coff [out: path, debug: path, files: table]: nothing -> nothing {
   strip-archives $out ($files | where rel =~ '\.(lib|obj|a)$')
   let pdbs = ($files | where rel =~ '(?i)\.pdb$')
-  let bins = ($files | where rel =~ '(?i)\.(exe|dll)$')
-  let missing = ($bins | where {|b| ($b.path | str replace -r '(?i)\.(exe|dll)$' '.pdb') not-in $pdbs.path })
-  if ($missing | is-not-empty) {
-    note debug $"($missing | length) binaries with no .pdb \(($missing.rel | first 2 | path basename | str join ' ')…)"
-  }
-  if ($pdbs | is-empty) { return }
+  let bins = ($files | where rel =~ '(?i)\.(exe|dll|pyd)$')
   for p in $pdbs {
     let d = ($debug | path join $p.rel)
     mkdir ($d | path dirname)
     mv $p.path $d
   }
-  note debug $"($pdbs | length) .pdb files, (du $debug | get 0.apparent)"
+  let beside = ($pdbs.path | each { str lowercase })
+  let lone = ($bins | where {|b| ($b.path | str replace -r '(?i)\.(exe|dll|pyd)$' '.pdb' | str lowercase) not-in $beside })
+  let tree = (if ($lone | is-empty) { [] } else { files $"($env.NIX_BUILD_TOP)/**/*.pdb" })
+  let found = ($lone | each {|b|
+    let p = (build-pdb $b.path $tree)
+    if $p != null {
+      let d = ($debug | path join ($b.rel | path dirname) ($p | path basename))
+      mkdir ($d | path dirname)
+      cp $p $d
+    }
+    {rel: $b.rel, pdb: $p}
+  })
+  let missing = ($found | where pdb == null)
+  if ($missing | is-not-empty) {
+    note debug $"($missing | length) binaries with no .pdb \(($missing.rel | first 2 | path basename | str join ' ')…)"
+  }
+  let dwarf = ($bins | where {|b| ^llvm-objdump -h $b.path | str contains ' .debug_' })
+  if ($dwarf | is-not-empty) {
+    for b in $dwarf.path { ^llvm-strip --strip-debug $b }
+    note debug $"DWARF stripped from ($dwarf | length) binaries \(($dwarf.rel | first 2 | path basename | str join ' ')…)"
+  }
+  note debug $"($pdbs | length) .pdb files installed, ($found | where pdb != null | length) from the build tree, (du $debug | get 0.apparent)"
+}
+
+# The .pdb lld wrote for `bin`, one of `tree`: named as the binary's CodeView record says, and
+# holding its GUID (in the PDB info stream as stored: the first three fields little-endian, as
+# llvm-readobj prints them swapped). null when the binary names none or no such file is there
+def build-pdb [bin: path, tree: list<string>]: nothing -> any {
+  let r = (^llvm-readobj --coff-debug-directory $bin | parse -r 'PDBGUID: \{(?<g>[0-9A-Fa-f-]+)\}\s+PDBAge: \S+\s+PDBFileName: (?<n>[^\r\n]*)')
+  if ($r | is-empty) or ($r.0.n | str trim | is-empty) { return null }
+  let name = ($r.0.n | str trim | path basename)
+  let f = ($r.0.g | split row "-")
+  let swap = {|h| $h | split chars | chunks 2 | each { str join } | reverse | str join }
+  let guid = ([(do $swap $f.0) (do $swap $f.1) (do $swap $f.2) $f.3 $f.4] | str join | decode hex)
+  $tree | where { ($in | path basename | str lowercase) == ($name | str lowercase) } | where { open --raw $in | into binary | bytes index-of $guid | $in >= 0 } | get -o 0
 }

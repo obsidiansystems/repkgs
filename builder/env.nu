@@ -57,10 +57,14 @@ def package-cc [a: record, deps: list<record>]: nothing -> record {
   # spec.debug for cc and for cargo's release profile
   let g = (if $a.spec.debug { [-g full] } else { [-g0 none] })
   # Windows: CodeView into a .pdb beside each binary (lld's --pdb, named by file alone so the build
-  # dir is not baked in), which finish.nu moves to `debug`. Not DWARF inside the binaries
-  let pdb = ($a.spec.debug and $a.platform.binfmt == "coff")
+  # dir is not baked in), which finish.nu moves to `debug`. Not DWARF inside the binaries: lld's
+  # mingw default (-debug:dwarf) copies whatever DWARF the inputs carry, mingw-w64's crt and the
+  # runtimes' static libs included, naming their store dirs. -s makes that -debug:nodwarf,nosymtab
+  # beside --pdb, and no debug info at all without it
+  let coff = ($a.platform.binfmt == "coff")
+  let pdb = ($a.spec.debug and $coff)
   let gcv = (if $pdb { [-gcodeview] } else { [] })
-  let ldpdb = (if $pdb { ["-Wl,--pdb=" "-Wl,-Xlink=-pdbaltpath:%_PDB%"] } else { [] })
+  let ldpdb = (if $pdb { ["-Wl,--pdb=" "-Wl,-Xlink=-pdbaltpath:%_PDB%"] } else { [] }) ++ (if $coff { ["-Wl,-s"] } else { [] })
   # dependency dirs as -isystem and trailing -L: searched after the project's own, like /usr would be
   let flags = {
     cflags: ((dep-dirs $deps includeDirs | each { $"-isystem($in)" })
