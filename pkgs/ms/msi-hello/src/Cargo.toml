@@ -1,0 +1,7 @@
+[package]
+name = "msi-hello"
+version = "0.1.0"
+edition = "2021"
+
+[dependencies]
+msi = "0.11"
