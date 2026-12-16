@@ -117,6 +117,18 @@ Done:
   (`pkgs/ni/nix-installer`, `mkmsi` on `msi.dll`; maybe the `msi` crate once Rust builds on
   Windows), then an AMI made from a stock Windows one by installing the MSI and applying the
   flake.
+  MSI so far: `pkgs/mk/mkmsi` (C on `msi.dll` and `cabinet.dll`, deterministic; builds with
+  `nix-build -A mkmsi` on the box) and `pkgs/ni/nix-installer` (`nix-<version>-x86_64.msi`: the
+  closure of nix, git and busybox-w32 under `C:\ProgramData\nix\store`, `conf\nix.conf`, the
+  default profile `var\nix\profiles\default` with its `bin` on the machine PATH; a deferred
+  SYSTEM action `installer\install.cmd` remakes symlinks (`mklink`) and `nix-executable` streams,
+  runs `nix-store --load-db` and `nix-env -p … -i`). Checked piecewise on the box, never
+  installed for real there (its own Nix lives in `C:\ProgramData\nix`): a test MSI installs and
+  uninstalls cleanly (PATH restored); over git's closure the registration loads into a scratch
+  `NIX_STATE_DIR` and passes `--verify --check-contents`, and an `msiexec /a` image plus
+  `install.cmd`'s links and streams hashes like the store. Blocked: `nix` itself does not build
+  natively yet (cpython314's `_freeze_module` link line is over CreateProcess' limit under a
+  long `TEMP`; under WMI's 8.3 `TEMP`, `C:\Users\JCERIC~1\…`, boost's CMake fails instead).
 
 Now:
 
