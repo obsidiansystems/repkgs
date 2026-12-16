@@ -22,7 +22,11 @@ def imports [f: path]: nothing -> list<string> {
 export def main [c: record, renv: record]: nothing -> nothing {
   # the closure: linking libgit2 through pkg-config also links its Requires, libssh2
   let deps = $c.deps.root
-  let pes = (files $"($c.out)/**/*.{exe,dll,pyd}")
+  # dirs are compared as `path expand` spells them, as the DLL hits below are: the build dir may
+  # be named another way (an 8.3 short TEMP), making the package's own dir look like another's
+  let norm = {|p| $p | path expand | str replace -a '\' '/' }
+  let out = (do $norm $c.out)
+  let pes =(files $"($c.out)/**/*.{exe,dll,pyd}")
   let exports = ($deps | each { exports-of $in })
   # the toolchain's runtime DLLs (libc++, libunwind) count like a dependency's, by their real dir
   let dirs = (($pes | path dirname) ++ ($deps | each {|d| [$"($d)/bin" $"($d)/lib"] } | flatten) ++ [$"($c.platform.sysroot)/bin"] | uniq | where { path exists })
@@ -34,7 +38,7 @@ export def main [c: record, renv: record]: nothing -> nothing {
     }
     $hit
   } | compact) ++ ($exports.dllDirs | flatten) | uniq
-  let foreign = ($need | where { not ($in | str starts-with $c.out) })
+  let foreign = ($need | where { not ($in | str starts-with $out) })
   let exes = ($pes | where { $in ends-with .exe })
   # an alias (ld.lld.exe -> lld.exe) becomes a copy of what it names, before any of them is moved
   # aside: once lld.exe is a launcher the link would name that, and the store holds no symlinks on
@@ -45,14 +49,15 @@ export def main [c: record, renv: record]: nothing -> nothing {
   }
   for f in $exes {
     let dir = ($f | path dirname)
-    let path = ($need | where { $in != $dir } | each { storerel $in $c.out }) ++ ($renv.PATH?.prepend? | default [])
+    let ndir = (do $norm $dir)
+    let path = ($need | where { $in != $ndir } | each { storerel $in $out }) ++ ($renv.PATH?.prepend? | default [])
     if ($path | is-empty) and ($renv | is-empty) { continue }
     let rel = ($f | path relative-to $c.out)
     mkdir $"($dir)/.real"
     mv $f $"($dir)/.real/($f | path basename)"
     # out of its own dir the program no longer finds the package's DLLs beside it: that dir goes
     # on PATH as well, first, though the loader searches it only after System32
-    let own = (if $dir in $need { [(storerel $dir $c.out)] } else { [] })
+    let own = (if $ndir in $need { [(storerel $ndir $out)] } else { [] })
     # argv0 as invoked, for programs that read their name from the command line
     # launch takes {root} to be its own dir's parent unless told how deep it is (libexec/git-core)
     let depth = ($rel | path dirname | path split | length)
