@@ -11,9 +11,6 @@
 }:
 let
   windows = platform.os == "windows";
-  # CMake writes these into generated test projects, where a Windows store path's backslashes
-  # read as escapes (`\P`): forward slashes there, which Windows accepts too
-  slashes = s: builtins.replaceStrings [ "\\" ] [ "/" ] (toString s);
 in
 root: tree:
 variant llvm [
@@ -21,10 +18,17 @@ variant llvm [
     # LLVM is built without Python on Windows, where there is none
     patches.set = on windows [ ./python-optional.patch ];
     cmake.root.set = root;
-    cmake.defs.set = {
-      LLVM_DIR = slashes "${llvm}/lib/cmake/llvm";
-      LLVM_TOOLS_BINARY_DIR = slashes "${buildLlvm}/bin";
-      LLVM_TABLEGEN_EXE = slashes "${buildLlvm}/bin/llvm-tblgen";
+    cmake.defs.set =
+      # CMake writes LLVM_DIR into generated test projects, where a Windows store path's
+      # backslashes read as escapes (`\P`), and they appear only at build time (the drv holds a
+      # placeholder). There find_package finds llvm through CMAKE_PREFIX_PATH instead, as a
+      # CMake path, and LLVMConfig.cmake supplies the tools: Windows builds are native
+      on (!windows) {
+        LLVM_DIR = "${llvm}/lib/cmake/llvm";
+        LLVM_TOOLS_BINARY_DIR = "${buildLlvm}/bin";
+        LLVM_TABLEGEN_EXE = "${buildLlvm}/bin/llvm-tblgen";
+      }
+      // {
       LLVM_LINK_LLVM_DYLIB = true;
       BUILD_SHARED_LIBS = false;
       LLVM_INCLUDE_TESTS = false;
