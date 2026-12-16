@@ -147,6 +147,16 @@ Done:
   layout and all, under `C:\Program Files\<Name>\store\` with the root's `bin` on PATH: a
   generic `msi` helper, of which the Nix installer is one use. Not now because whatever
   relocation fixes it needs (launchers, `pe.nu`) would mean another mass rebuild.
+- The "rebuild the world" plan for Windows packages: every `bin` directory carries its own DLL
+  closure, cheaply: each DLL a PE there imports is beside it, the package's own as a file and
+  every other store object's as a symlink to it (the store does hold symlinks on Windows;
+  `cp -L` and copied aliases were a needless choice). Store programs never rely on PATH for
+  their DLLs; PATH is only for what Windows itself provides (System32). Launchers stop
+  putting dependency dirs on PATH, and remain only where something else needs them. A
+  builder check fails a package whose PE imports a non-system DLL that is not beside it. Then
+  a `bin` works on its own, from a profile, or copied flat with links resolved, which is all
+  an "old school" installer has to do. Being done with the symlink round of the closure
+  shrinking (`windows-slim`).
 - WFVM in situ, to be NixOS-like: one activation script generated from a declarative machine
   description (system and user packages as one `buildEnv`-like store path, which also leaves
   out the colliding `exports.json`; services, users, firewall, registry, PATH), converging the
