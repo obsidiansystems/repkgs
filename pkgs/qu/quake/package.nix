@@ -4,17 +4,13 @@ package {
   name = "quake";
   inherit (pkgs.librequake) version;
   source = ./.; # nothing to build: the launcher is all there is
-  dependencies = [
-    pkgs.chocolate-quake
-    pkgs.librequake
-  ];
+  # The two are named in the phase, not `dependencies`: a dependency's DLL dirs would make
+  # builder/pe.nu wrap bin/quake.exe, itself a launcher, in a second one, overwriting its record
   phases = [
     {
       name = "launcher";
       run = ''
-        let engine = (dep-root chocolate-quake "the engine")
-        let data = (dep-root librequake "the game data")
-        write-launcher quake $"($engine)/bin/chocolate-quake($c.platform.ext.exe)" [-basedir $"($data)/share/quake"]
+        write-launcher quake $"${pkgs.chocolate-quake}/bin/chocolate-quake($c.platform.ext.exe)" [-basedir "${pkgs.librequake}/share/quake"]
       '';
     }
   ];
