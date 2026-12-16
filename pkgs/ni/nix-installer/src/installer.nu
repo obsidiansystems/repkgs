@@ -5,14 +5,16 @@
 
 def win []: string -> string { str replace -a '/' '\' }
 
-# every file below a directory, hidden ones (bin\.real) too
-def files-under [d: string]: nothing -> list<string> {
-  ls -a $d | each {|e| if $e.type == dir { files-under $e.name } else { [$e.name] } } | flatten
+# every file and symlink below a directory, hidden ones (bin\.real) too, as `ls -l` has them
+def files-under [d: string]: nothing -> list<record> {
+  ls -la $d | each {|e| if $e.type == dir { files-under $e.name } else { [$e] } } | flatten
 }
 
 def main [src: string, out: string, version: string] {
   let closure = (open --raw $env.INSTALLER_CLOSURE | from json)
-  let roots = ($env.INSTALLER_ROOTS | from json | each { win })
+  # store paths as Nix prints them (C:\ProgramData\nix\store/<hash>-<name>) for Nix, with backslashes
+  # for cmd
+  let roots = ($env.INSTALLER_ROOTS | from json)
   let store = ($closure.0.path | win | path dirname)
   # the MSI installs under CommonAppDataFolder\nix, so the store must be ProgramData's
   if ($store | path basename) != store or ($store | path dirname | path basename) != nix {
@@ -20,7 +22,7 @@ def main [src: string, out: string, version: string] {
   }
   let root = ($store | path dirname)
   if ($version !~ '^\d+\.\d+(\.\d+)?$') { error make {msg: $"MSI versions are numeric: ($version)"} }
-  let nix = ($roots | first)
+  let nix = ($roots | first | win)
   let profile = $"($root)\\var\\nix\\profiles\\default"
 
   let stage = ($env.PWD | path join stage)
@@ -29,21 +31,29 @@ def main [src: string, out: string, version: string] {
 
   # nix-store --load-db's format: path, NAR hash, NAR size, deriver (none), the references
   $closure | each {|p|
-    [($p.path | win) $p.narHash ($p.narSize | into string) "" ($p.references | length | into string)]
-    ++ ($p.references | sort | each { win })
+    [$p.path $p.narHash ($p.narSize | into string) "" ($p.references | length | into string)]
+    ++ ($p.references | sort)
   } | flatten | str join "\n" | $in + "\n" | save -f ($stage | path join installer reginfo)
 
   # Nix on Windows keeps the executable bit as an empty `nix-executable` stream, part of what the
   # NAR hash covers. An MSI installs plain files, so install.cmd puts the streams back first
-  let exes = ($closure.path | each { win } | each {|p|
-    if ($p | path type) == dir { files-under $p } else { [$p] }
-  } | flatten | where {|f| $"($f):nix-executable" | path exists } | sort)
-  print $"($exes | length) executable files"
+  let all = ($closure.path | each { win } | each {|p|
+    if ($p | path type) == dir { files-under $p } else { ls -la $p }
+  } | flatten)
+  let exes = ($all | where type == file | get name | where {|f| $"($f):nix-executable" | path exists } | sort)
+  # nor can it make symlinks (some sources have them): install.cmd does, with mklink, the same
+  # target text, /D when it names a directory
+  let links = ($all | where type == symlink | sort-by name | each {|l|
+    let dir = (($l.name | path expand | path type) == dir)
+    $"if not exist \"($l.name)\" \(mklink (if $dir { '/D ' } else { '' })\"($l.name)\" \"($l.target)\" >nul || exit /b 1\)"
+  })
+  print $"($exes | length) executable files, ($links | length) symlinks"
 
   let q = {|s| $"\"($s)\"" }
   [
     "@echo off"
     "setlocal"
+    ...$links
     ...($exes | each {|f| $"type nul > \"($f):nix-executable\"" })
     $"if not exist \"($root)\\var\\nix\\profiles\" mkdir \"($root)\\var\\nix\\profiles\""
     $"\"($nix)\\bin\\nix-store.exe\" --load-db < \"%~dp0reginfo\""
@@ -71,6 +81,7 @@ def main [src: string, out: string, version: string] {
     --name $"Nix ($version)" --version $version --manufacturer "repkgs"
     --upgrade-code $env.INSTALLER_UPGRADE_CODE
     --root 'NIXROOT=CommonAppDataFolder\nix' --root-path $root
+    --skip-symlinks
     --tree $"installer=($stage | path join installer)"
     --tree $"conf=($stage | path join conf)"
     ...($closure.path | each { win } | each {|p| ["--tree" $"store\\($p | path basename)=($p)"] } | flatten)
