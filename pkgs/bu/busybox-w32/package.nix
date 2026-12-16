@@ -34,12 +34,12 @@ package {
   };
   tests.run = false;
   # a copy per applet name, as the store keeps no symlinks on Windows: busybox picks the applet
-  # from its file name
+  # from its file name. sh for git and builds, less as git's default pager
   phases.replace."make.install" = {
     name = "install";
     run = ''
       mkdir $"($c.out)/bin"
-      for n in [busybox sh] { cp busybox.exe $"($c.out)/bin/($n).exe" }
+      for n in [busybox sh less] { cp busybox.exe $"($c.out)/bin/($n).exe" }
     '';
   };
   # it prints "BusyBox v1.39.0.git-6354-g5f09fb446", never the FRP- name the pin has
