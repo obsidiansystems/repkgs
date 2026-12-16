@@ -142,7 +142,9 @@ def main []: nothing -> nothing {
       mkdir $"($out)/bin"
       let below = (if $l.name == "c++" { (do $carried dll) } else { [] })
       let deps = (if $l.name == "c++" { [-lunwind] } else { [] })
-      x clang ...$link -o $"($out)/bin/lib($l.name).dll" $"-Wl,--out-implib,($out)/lib/lib($l.name).dll.a" ...$dllobjs ...$below ...$deps
+      # -s: lld's mingw default keeps the DWARF of the crt objects linked in, which names
+      # mingw-w64's store path and so puts it in every program's closure
+      x clang ...$link -o $"($out)/bin/lib($l.name).dll" -Wl,-s $"-Wl,--out-implib,($out)/lib/lib($l.name).dll.a" ...$dllobjs ...$below ...$deps
     }
     $built | insert $l.name {static: $objs, dll: $dllobjs}
   } | ignore
