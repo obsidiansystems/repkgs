@@ -134,6 +134,39 @@ Done:
   included, worth slimming), which Windows Installer opens as a per-machine package. Not
   installed anywhere yet: that is the fresh AMI's job. Its version is the release pin's
   (2.35.2), not the Windows source's.
+- The first fresh-machine bootstrap (2026-12-16, example-wfvm-config `bootstrap/`) failed at
+  that MSI: its post-install `nix-env -i nix git busybox-w32` collided on every repkgs package's
+  top-level `exports.json`. Redesign: the installer is an ordinary Windows install, not a store
+  seed. For now a hack: a flat `C:\Program Files\Nix\bin` of Nix's real executables and the
+  DLLs they need, on the machine PATH, plus the machine `nix.conf`; nothing put in
+  `C:\ProgramData\nix\store`, no `--load-db`, no profiles, no `nix-env`. That Nix then fills
+  the store (the box as substituter) and WFVM sets up the rest.
+- Later, the proper version: repkgs makes relocatable packages in a relocatable store
+  (launchers find their dependencies relative to themselves, `{root}`/`{store}`), so any repkgs
+  package should turn into an "old school" installer by unpacking its closure's files, store
+  layout and all, under `C:\Program Files\<Name>\store\` with the root's `bin` on PATH: a
+  generic `msi` helper, of which the Nix installer is one use. Not now because whatever
+  relocation fixes it needs (launchers, `pe.nu`) would mean another mass rebuild.
+- The "rebuild the world" plan for Windows packages: every `bin` directory carries its own DLL
+  closure, cheaply: each DLL a PE there imports is beside it, the package's own as a file and
+  every other store object's as a symlink to it (the store does hold symlinks on Windows;
+  `cp -L` and copied aliases were a needless choice). Store programs never rely on PATH for
+  their DLLs; PATH is only for what Windows itself provides (System32). Launchers stop
+  putting dependency dirs on PATH, and remain only where something else needs them. A
+  builder check fails a package whose PE imports a non-system DLL that is not beside it. Then
+  a `bin` works on its own, from a profile, or copied flat with links resolved, which is all
+  an "old school" installer has to do. Being done with the symlink round of the closure
+  shrinking (`windows-slim`).
+- WFVM in situ, to be NixOS-like: one activation script generated from a declarative machine
+  description (system and user packages as one `buildEnv`-like store path, which also leaves
+  out the colliding `exports.json`; services, users, firewall, registry, PATH), converging the
+  machine and removing what the previous generation declared and this one doesn't, with
+  generations for rollback. Instead of the imperative layers.
+- SSH and UAC: an administrator's ssh session gets the full token (Win32-OpenSSH's S4U logon is
+  of a kind UAC never splits). A filtered-plus-linked token, so `RunAs` elevates as at the
+  console, is not reachable without the user's password or `SeCreateTokenPrivilege` (the
+  `ssh-uac` branch's experiments). Options: ssh stays unfiltered (like root), or filtered with
+  a broker service as sudo, the Nix daemon being the store's writer.
   MSI so far: `pkgs/mk/mkmsi` (C on `msi.dll` and `cabinet.dll`, deterministic; builds with
   `nix-build -A mkmsi` on the box) and `pkgs/ni/nix-installer` (`nix-<version>-x86_64.msi`: the
   closure of nix, git and busybox-w32 under `C:\ProgramData\nix\store`, `conf\nix.conf`, the
