@@ -138,6 +138,8 @@ def project [c: record, file: string, props: record]: nothing -> record {
 
 def ninja-file [c: record, projects: list<record>]: nothing -> string {
   let by_file = ($projects | each {|p| {k: $p.file, v: $p} } | transpose -r -d)
+  # links and libs take their inputs from a response file: cpython's _freeze_module has 170
+  # objects, whose build-dir paths overflow Windows' 32k command line (jig and llvm-lib read @rsp)
   const RULES = r#'rule cc
   command = cc -MD -MF $out.d $flags -c $in -o $out
   deps = gcc
@@ -152,10 +154,14 @@ rule rc
   command = cc -E -xc -DRC_INVOKED $flags $in -o $out.i && sed -i -E '/^ *[0-9A-Za-z_]+ +(ICON|BITMAP|CURSOR|FONT|HTML|RT_MANIFEST|24|RCDATA|MESSAGETABLE) /s,[\],/,g' $out.i && llvm-rc /no-preprocess /C 1252 $rcflags /FO $out $out.i
   description = rc $out
 rule link
-  command = cc $in -o $main $flags
+  command = cc @$out.rsp -o $main $flags
+  rspfile = $out.rsp
+  rspfile_content = $in
   description = link $out
 rule lib
-  command = llvm-lib /nologo /out:$out $in
+  command = llvm-lib /nologo /out:$out @$out.rsp
+  rspfile = $out.rsp
+  rspfile_content = $in
   description = lib $out
 rule custom
   command = $cmd
