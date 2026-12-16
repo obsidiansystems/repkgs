@@ -8,13 +8,14 @@
 package {
   name = "chocolate-quake";
   uses = [ "cmake" ];
-  # music: CD tracks as Ogg Vorbis, FLAC or MP3, linked unconditionally
+  # music as Ogg Vorbis (and WAV) only, what LibreQuake ships. Upstream links FLAC and MP3
+  # decoders unconditionally; libFLAC's source tarball holds a test file named `Prøve.flac`,
+  # which Nix on Windows cannot store yet
+  patches = [ ./vorbis-only.patch ];
   dependencies = [
     pkgs.sdl2
     pkgs.sdl2-net
     pkgs.libvorbis
-    pkgs.flac
-    pkgs.libmad
   ];
   # upstream installs only under `UNIX AND NOT APPLE`
   phases.replace."cmake.install" = {
