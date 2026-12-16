@@ -3,6 +3,7 @@
   package,
   buildPkgs,
   sources,
+  platform,
 }:
 package {
   name = "go";
@@ -26,7 +27,15 @@ package {
         $env.GOARCH = $c.platform.names.go
         if $c.platform.cross { $env.CC_FOR_TARGET = "cc"; $env.CC = $env.CC_FOR_BUILD }
         cd src
+      ''
+      # Windows: Go's own make.bat, which finds the bootstrap toolchain's bin\go.exe, where
+      # make.bash looks for bin/go
+      + (if platform.os == "windows" then ''
+        x cmd /c make.bat
+      '' else ''
         x sh make.bash
+      '')
+      + ''
         cd ..
         mkdir $c.out
         # pkg/obj and the bootstrap dist tool are build leftovers
