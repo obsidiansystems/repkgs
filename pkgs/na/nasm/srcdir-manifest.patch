@@ -11,7 +11,7 @@ applies. Name both inputs in $(srcdir).
 
 --- a/Makefile.in
 +++ b/Makefile.in
-@@ -438,10 +438,10 @@
+@@ -439,9 +439,9 @@
  
  # Windows embedded manifest
 -MANIFEST_RC = win/manifest.rc
