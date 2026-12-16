@@ -6,12 +6,12 @@
 package {
   name = "libogg";
   uses = [ "cmake" ];
+  # win32/ogg.def named the DLL `ogg.dll` in the import library, while MinGW's naming builds
+  # `libogg.dll`: importers (libvorbis) then looked for a DLL that is not there. Unnamed, as
+  # libvorbis' own .def files are, the DLL keeps the name it is built with
+  patches = on (platform.os == "windows") [ ./def-library-name.patch ];
   cmake.defs = {
     INSTALL_DOCS = false;
-  }
-  # win32/ogg.def names the DLL `ogg.dll`, so that is what importers look for
-  // on (platform.os == "windows") {
-    CMAKE_SHARED_LIBRARY_PREFIX = "";
   };
   tests.version = false; # a library
 }
