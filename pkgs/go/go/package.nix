@@ -4,7 +4,6 @@
   buildPkgs,
   sources,
   platform,
-  lib,
 }:
 package {
   name = "go";
@@ -23,9 +22,9 @@ package {
       ''
       # Windows: no DWARF (-w). Debug info there is a .pdb, which Go does not write, and
       # llvm-strip on a Go PE leaves it unrunnable
-      + lib.optionalString (platform.os == "windows") ''
+      + (if platform.os == "windows" then ''
         $env.GO_LDFLAGS = "-B gobuildid -w"
-      ''
+      '' else "")
       + ''
         if $c.cache { $env.GOCACHEPROG = (which gocacheprog | get 0.path) }
         $env.CC = "cc"
