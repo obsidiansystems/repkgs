@@ -171,6 +171,20 @@ Next, in order:
   is building. triangle needs no package: the `build-with-repkgs` branch builds the copy
   vendored in Delft3D. Then the Delft3D package itself; netcdf-fortran on Windows needs
   flang built natively there.
+
+  Paused 2026-12-16 for in-situ WFVM (the Nix MSI, AMIs, services). Where it stands:
+  - Linux: `pkgs/de/delft3d-fm` builds to step ~4352/7405 (`e3497ea`). Its 17 patches are
+    `format-patch` exports of obsidiansystems/Delft3D `build-with-repkgs` (`1b2c379afd`,
+    worktree `~/src/Delft3D`): fix the next flang error in the fork, re-export, rebuild.
+    `~/.cache/nix-windows-dev/d3d-iter.sh` does the export and build under `choom -n 1000`
+    and a fork watchdog with `--cores 2-3`: a gcc<->clang fork loop through jig once OOM'd
+    the laptop. The deps now include PETSc (serial, `pkgs/pe/petsc`), libomp-fortran,
+    precice, gdal, proj, netcdf-c/fortran, hdf5.
+  - Windows: flang natively on the box (`pkgs/fl/flang`, `flang-rt`; LLVM's Python made
+    optional, no tblgen-to-irdl: `~/src/llvm/llvm-project-r23` branch `python-optional`),
+    as far as `6571a20`. The next step was netcdf-fortran (`ncfwin.nix` in the box's home),
+    stopped mid-build to free the box. Then the Windows Delft3D build itself.
+  - All of it is on `windows-slop-fixes`; nothing lives only in a working tree.
 - Milestone 9, larger packages built natively on Windows: Chromium (gn, ninja, its own clang and
   Windows SDK expectations, Python for the build; a big test of jig's cache and of Windows
   Nix at scale), and an open-source game with real graphics: OpenTTD first (cmake, few
