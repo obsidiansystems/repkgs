@@ -39,11 +39,12 @@ export def workdir []: nothing -> string { project-dir go }
 
 # cgo builds link through cc so RUNPATH/interp policy and fixup apply (cgo=false: static, internal linker).
 # cgo modules whose library is among the dependencies get their "use the system one" tags (sys-libs.nu).
-# -B gobuildid: a GNU build-id for finish.nu's debug split
+# -B gobuildid: a GNU build-id for finish.nu's debug split. Windows: -w, no DWARF. Debug info
+# there is a .pdb, which Go does not write, and llvm-strip on a Go PE leaves it unrunnable
 def common-args [o: record<tags: list<string>, ldflags: list<string>, cgo: bool, flags: list<string>>]: nothing -> list<string> {
   let c = (ctx)
   let tags = ($o.tags ++ (sys-libs go-tags $c.deps) | uniq)
-  let ld = ["-B gobuildid"] ++ (if $o.cgo { ["-linkmode=external"] } else { [] }) ++ (if $c.spec.debug { [] } else { ["-s" "-w"] }) ++ $o.ldflags
+  let ld = ["-B gobuildid"] ++ (if $o.cgo { ["-linkmode=external"] } else { [] }) ++ (if not $c.spec.debug { ["-s" "-w"] } else if $c.platform.os == "windows" { ["-w"] } else { [] }) ++ $o.ldflags
   [
     (if ($tags | is-not-empty) { $"-tags=($tags | str join ',')" })
     $"-ldflags=($ld | str join ' ')"
