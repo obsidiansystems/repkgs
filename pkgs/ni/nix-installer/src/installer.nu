@@ -31,8 +31,8 @@ def main [src: string, out: string, version: string] {
 
   # nix-store --load-db's format: path, NAR hash, NAR size, deriver (none), the references
   $closure | each {|p|
-    [$p.path $p.narHash ($p.narSize | into string) "" ($p.references | length | into string)]
-    ++ ($p.references | sort)
+    ([$p.path $p.narHash ($p.narSize | into string) "" ($p.references | length | into string)]
+      ++ ($p.references | sort))
   } | flatten | str join "\n" | $in + "\n" | save -f ($stage | path join installer reginfo)
 
   # Nix on Windows keeps the executable bit as an empty `nix-executable` stream, part of what the
