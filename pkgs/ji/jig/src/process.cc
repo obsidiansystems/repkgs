@@ -135,8 +135,11 @@ auto Run(const std::string& program, std::span<const std::string> args, StderrMo
   }
   std::wstring command_line = QuoteArg(Widen(program)) + quoted_args;
   // Windows caps a command line at 32767 characters, which OpenSSL's link of 846 objects passes.
-  // clang and lld on Windows read a response file by the command line's quoting rules
+  // The response file is quoted by the command line's rules; clang's GNU driver reads one GNU-style
+  // unless told (backslashed paths lost their backslashes), so it is told. lld reads it this way
   constexpr size_t kMaxCommandLine = 32767;
+  const std::string stem = fs::path(program).stem().string();
+  const bool clang_driver = stem.contains("clang") || stem.contains("flang");
   std::optional<fs::path> response_file;
   if (command_line.size() >= kMaxCommandLine) {
     static int count = 0;
@@ -144,7 +147,8 @@ auto Run(const std::string& program, std::span<const std::string> args, StderrMo
     if (!WriteFile(*response_file, Narrow(quoted_args))) {
       return RunResult{.status = kExecFailedStatus, .stderr_text = "jig: cannot write a response file\n"};
     }
-    command_line = QuoteArg(Widen(program)) + L' ' + QuoteArg(Widen("@" + response_file->string()));
+    command_line = QuoteArg(Widen(program)) + (clang_driver ? L" --rsp-quoting=windows" : L"") + L' ' +
+                   QuoteArg(Widen("@" + response_file->string()));
   }
   auto drop_response_file = [&] {
     if (response_file) {
