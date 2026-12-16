@@ -1,0 +1,10 @@
+[upstream]
+purl = "pkg:gitlab/petsc/petsc"
+
+[[source]]
+key = "default"
+url = "https://web.cels.anl.gov/projects/petsc/download/release-snapshots/petsc-{version}.tar.gz"
+hash = "sha256-rGaqQ5uNY4b8+9PJb6y9rhaCdQuNyfGuomjfm2kVvps="
+
+[pin]
+version = "3.25.3"
