@@ -45,7 +45,9 @@ package {
   buildDependencies = [ buildPkgs.mkmsi ];
   env = {
     INSTALLER_CLOSURE = "${closure}";
-    INSTALLER_ROOTS = builtins.toJSON (map (p: "${p}") roots);
+    # `;`-separated, not JSON: rewriting the resolved derivation's store paths undoes JSON's
+    # escaping of their backslashes. Store paths hold no `;`
+    INSTALLER_ROOTS = builtins.concatStringsSep ";" (map (p: "${p}") roots);
     # its own UpgradeCode, for ever: a later build finds and replaces an installed one by it
     INSTALLER_UPGRADE_CODE = "{22A6D101-E10E-4943-8F3F-44F3217A30B1}";
   };

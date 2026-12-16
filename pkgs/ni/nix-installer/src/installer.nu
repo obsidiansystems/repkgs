@@ -1,7 +1,7 @@
 # Stages what the MSI carries besides the store paths, and runs mkmsi.
 #   installer.nu <src> <out> <version>
 # $env.INSTALLER_CLOSURE: the closure (exportReferencesGraph's list), $env.INSTALLER_ROOTS: the
-# paths for the default profile, as JSON, $env.INSTALLER_UPGRADE_CODE: the MSI's upgrade code.
+# paths for the default profile, `;`-separated, $env.INSTALLER_UPGRADE_CODE: the MSI's upgrade code.
 
 def win []: string -> string { str replace -a '/' '\' }
 
@@ -14,7 +14,7 @@ def main [src: string, out: string, version: string] {
   let closure = (open --raw $env.INSTALLER_CLOSURE | from json)
   # store paths as Nix prints them (C:\ProgramData\nix\store/<hash>-<name>) for Nix, with backslashes
   # for cmd
-  let roots = ($env.INSTALLER_ROOTS | from json)
+  let roots = ($env.INSTALLER_ROOTS | split row ";")
   let store = ($closure.0.path | win | path dirname)
   # the MSI installs under CommonAppDataFolder\nix, so the store must be ProgramData's
   if ($store | path basename) != store or ($store | path dirname | path basename) != nix {
