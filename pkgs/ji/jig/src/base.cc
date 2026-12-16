@@ -335,7 +335,7 @@ namespace {
 
 // response-file words the way clang reads them (GNU style): backslash makes the next character
 // literal, quotes group, unquoted whitespace separates
-auto TokenizeGnu(std::string_view text) -> std::vector<std::string> {
+[[maybe_unused]] auto TokenizeGnu(std::string_view text) -> std::vector<std::string> {
   std::vector<std::string> out;
   std::string word;
   bool in_word = false;
@@ -367,6 +367,54 @@ auto TokenizeGnu(std::string_view text) -> std::vector<std::string> {
   return out;
 }
 
+#ifdef _WIN32
+// response-file words the way clang and lld read them on Windows (CommandLineToArgvW): backslashes
+// are literal except before a quote, where 2n of them give n and 2n+1 give n and a literal quote
+auto TokenizeWindows(std::string_view text) -> std::vector<std::string> {
+  std::vector<std::string> out;
+  std::string word;
+  bool in_word = false;
+  bool quoted = false;
+  for (size_t i = 0; i < text.size(); ++i) {
+    const char chr = text.at(i);
+    if (chr == '\\') {
+      size_t slashes = 0;
+      while (i < text.size() && text.at(i) == '\\') {
+        ++slashes;
+        ++i;
+      }
+      if (i < text.size() && text.at(i) == '"') {
+        word.append(slashes / 2, '\\');
+        if (slashes % 2 == 1) {
+          word += '"';
+        } else {
+          quoted = !quoted;
+        }
+      } else {
+        word.append(slashes, '\\');
+        --i;
+      }
+      in_word = true;
+    } else if (chr == '"') {
+      quoted = !quoted;
+      in_word = true;
+    } else if (!quoted && std::isspace(static_cast<unsigned char>(chr)) != 0) {
+      if (in_word) {
+        out.push_back(std::exchange(word, {}));
+      }
+      in_word = false;
+    } else {
+      word += chr;
+      in_word = true;
+    }
+  }
+  if (in_word) {
+    out.push_back(word);
+  }
+  return out;
+}
+#endif
+
 }  // namespace
 
 auto ExpandResponseFiles(std::span<const std::string> args) -> std::vector<std::string> {
@@ -377,7 +425,11 @@ auto ExpandResponseFiles(std::span<const std::string> args) -> std::vector<std::
       out.push_back(arg);
       continue;
     }
+#ifdef _WIN32
+    std::vector<std::string> words = TokenizeWindows(*body);
+#else
     std::vector<std::string> words = TokenizeGnu(*body);
+#endif
     out.insert(out.end(), std::make_move_iterator(words.begin()), std::make_move_iterator(words.end()));
   }
   return out;
