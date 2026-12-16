@@ -1,12 +1,14 @@
 # PE has no RUNPATH, and PATH is for what the OS provides: every DLL a PE imports that is not the
-# OS's sits beside it, a link to the store object that has it (the package's own: relative within
-# it). The loader finds them in the program's directory, which is the directory it was *started*
-# from: started through a link (a profile's bin, git-core's aliases) it looks beside the link. So
-# such a program moves to bin/.real/foo.exe, keeping its name (the loader names a process after the
-# file, LLVM's multi-call tools pick their personality from that), with its DLLs linked beside it
-# there, and bin/foo.exe becomes a copy of launch.exe, which needs no DLL, resolves the invoked
-# path, links included, to its record and starts the program by its real path. The record carries
-# no DLL dirs: only the package's own runtime env (argv0, env from its dependencies' exports).
+# OS's sits beside it, the package's own as the file, another store object's as a link to it. The
+# loader looks in the directory a program was *started* from, which for one started through a
+# link (a profile's bin, git-core's aliases) is the link's: a profile's bin is links to the
+# packages' bin entries, these DLL links among them, and an alias in another dir of the package
+# gets the DLLs linked beside it too. A DLL loaded through a link is named by the link's path
+# (perl finds lib/ from perl540.dll's), so programs stay beside their package's DLLs: a package's
+# own DLL is linked only into another of its dirs (bin/.real, libexec/git-core).
+# A program that needs runtime env moves to bin/.real/foo.exe, keeping its name (the loader names
+# a process after the file, LLVM's multi-call tools pick their personality from that), behind
+# bin/foo.exe, a copy of launch.exe, which sets the env and starts it by its real path.
 
 use core.nu *
 
@@ -95,11 +97,12 @@ export def main [c: record, renv: record]: nothing -> nothing {
     }
     $seen
   }
-  # programs that import a non-OS DLL move aside behind a launcher, as do those with runtime env
+  # a program stays where it is, its DLLs beside it. Only one that needs runtime env from its
+  # dependencies' exports moves aside behind a launcher (the env is the launcher's to set)
   let exes = ($pes | where { $in ends-with .exe })
   let moved = ($exes | each {|f|
     let need = (do $closure $f)
-    if ($need | is-empty) and ($renv | is-empty) { return {file: $f, need: $need} }
+    if ($renv | is-empty) { return {file: $f, orig: $f, need: $need} }
     let dir = ($f | path dirname)
     let rel = ($f | path relative-to $c.out)
     mkdir $"($dir)/.real"
@@ -107,16 +110,22 @@ export def main [c: record, renv: record]: nothing -> nothing {
     mv $f $real
     # launch takes {root} to be its own dir's parent unless told how deep it is (libexec/git-core)
     let depth = ($rel | path dirname | path split | length)
-    {program: $"{root}/($rel | path dirname)/.real/($rel | path basename)", argv0: "{argv0}"}
-    | if ($renv | is-empty) { $in } else { insert env $renv }
+    {program: $"{root}/($rel | path dirname)/.real/($rel | path basename)", argv0: "{argv0}", env: $renv}
     | if $depth == 1 { $in } else { insert depth $depth }
     | to json -r | save -f $"($dir)/.($f | path basename).launch"
     cp $c.platform.launch $f
-    {file: $real, need: $need}
+    {file: $real, orig: $f, need: $need}
   })
   let libs = ($pes | where { not ($in ends-with .exe) } | each {|f| {file: $f, need: (do $closure $f)} })
+  # an alias in another dir (git-core's git-*.exe -> bin/git.exe) is started from there: the
+  # loader looks beside the alias, so the DLLs go there too
+  let aliases = ($ours | each {|a|
+    let t = ($a | path expand)
+    let m = ($moved | where { (do $norm $in.orig) == (do $norm $t) } | get -o 0)
+    {file: $a, need: (if $m == null { [] } else { $m.need })}
+  })
   # each DLL linked beside whatever needs it: relative, as the tree will be at $dest
-  for g in ($moved ++ $libs | insert dir { $in.file | path dirname } | group-by dir --to-table) {
+  for g in ($moved ++ $libs ++ $aliases | insert dir { $in.file | path dirname } | group-by dir --to-table) {
     let dir = $g.dir
     let ndir = (do $norm $dir)
     let at = ($ndir | str replace $out $dest)
