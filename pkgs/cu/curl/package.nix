@@ -39,7 +39,7 @@ package {
       name = "curl-config";
       run = ''
         let f = $"($c.out)/bin/curl-config"
-        let text = (open --raw $f | str replace -r "echo '[^']*/bin/cc'" "echo 'cc'")
+        let text = (open --raw $f | str replace -r "echo '[^']*/bin/cc(\\.exe)?'" "echo 'cc'")
         $text | save -f $f
       '';
     }
