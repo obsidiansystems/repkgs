@@ -25,6 +25,18 @@ namespace jig {
 
 namespace {
 
+// a JSON string's contents: Windows paths have backslashes
+auto JsonEscape(std::string_view text) -> std::string {
+  std::string out;
+  for (const char chr : text) {
+    if (chr == '\\' || chr == '"') {
+      out += '\\';
+    }
+    out += chr;
+  }
+  return out;
+}
+
 // RFC 4648 base64, what Go's encoding/json uses for []byte
 constexpr std::string_view kAlphabet = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/";
 constexpr unsigned kSextetBits = 6;
@@ -122,7 +134,7 @@ void HandleGet(GoSession& session, std::int64_t request_id, const std::string& a
     WriteFile(disk_path, *body);
   }
   std::println(stdout, R"({{"ID":{},"OutputID":"{}","Size":{},"DiskPath":"{}"}})", request_id, Base64Encode(*output_id),
-               body->size(), disk_path.string());
+               body->size(), JsonEscape(disk_path.string()));
 }
 
 void HandlePut(GoSession& session, LineReader& input, std::int64_t request_id, const std::string& action,
@@ -151,7 +163,7 @@ void HandlePut(GoSession& session, LineReader& input, std::int64_t request_id, c
     session.cache.Put(slot::GoAction(action), output_id);
   }
   LogOutcome("go", Outcome::kMissStored, action, clock);
-  std::println(stdout, R"({{"ID":{},"DiskPath":"{}"}})", request_id, disk_path.string());
+  std::println(stdout, R"({{"ID":{},"DiskPath":"{}"}})", request_id, JsonEscape(disk_path.string()));
 }
 
 }  // namespace
