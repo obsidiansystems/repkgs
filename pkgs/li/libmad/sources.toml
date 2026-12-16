@@ -1,0 +1,11 @@
+[upstream]
+purl = "pkg:generic/libmad?url=https://codeberg.org/tenacityteam/libmad/tags"
+
+[[source]]
+key = "default"
+url = "https://codeberg.org/tenacityteam/libmad/archive/{version}.tar.gz"
+hash = "sha256-cqwNUMa6We4eJAKtGil+GfOwrfJ6Dlo6eYUXeTDdN6Q="
+
+[pin]
+version = "0.16.4"
+tag = "0.16.4"

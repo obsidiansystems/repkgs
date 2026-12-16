@@ -1,0 +1,12 @@
+[upstream]
+purl = "pkg:github/libsdl-org/SDL"
+allow = "<3" # SDL3 is another library
+
+[[source]]
+key = "default"
+url = "https://github.com/libsdl-org/SDL/releases/download/{tag}/SDL2-{version}.tar.gz"
+hash = "sha256-7RcethHbOB/ww7Xfe1XRiz/Y+6xCR7N9e9RFENYHs1s="
+
+[pin]
+version = "2.32.10"
+tag = "release-2.32.10"

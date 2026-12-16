@@ -1,0 +1,12 @@
+[upstream]
+purl = "pkg:github/lavenderdotpet/LibreQuake"
+
+# `lite`, the data for engines with the original limits (`full` needs a limit-removing one)
+[[source]]
+key = "default"
+url = "https://github.com/lavenderdotpet/LibreQuake/releases/download/{tag}/lite.zip"
+hash = "sha256-C03MquzGVtcTqrTpaQzCx+eF9H3kdFgFItzHeT6F2Vo="
+
+[pin]
+version = "0.09-beta"
+tag = "v0.09-beta"
