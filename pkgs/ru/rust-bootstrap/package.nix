@@ -39,7 +39,11 @@ package {
         if windows then
           # no sh for install.sh: each tarball's `components` names directories laid out as the
           # prefix, copied over $out together. rustc links through `cc` (cargo.nu), so the
-          # self-contained linkers under rustlib/<triple>/bin go, as on linux
+          # self-contained linkers under rustlib/<triple>/bin go, as on linux. So do the second
+          # copy of std's DLL in rustlib/<triple>/lib (for `-C prefer-dynamic` programs) and
+          # libexec's rust-analyzer server: with every DLL rustc, cargo and rustdoc import beside
+          # them in bin/, they need no PE launcher (builder/pe.nu), which would move them out of
+          # bin/ and away from those DLLs
           ''
             mkdir $c.out
             for d in (["."] ++ ($env.components | split row " ")) {
@@ -49,7 +53,8 @@ package {
                 }
               }
             }
-            rm -rf $"($c.out)/lib/rustlib/($c.platform.rustTriple)/bin" $"($c.out)/etc"
+            rm -rf $"($c.out)/lib/rustlib/($c.platform.rustTriple)/bin" $"($c.out)/etc" $"($c.out)/libexec"
+            rm -f ...(files $"($c.out)/lib/rustlib/($c.platform.rustTriple)/lib/*.dll")
           ''
         else
           ''
