@@ -22,7 +22,9 @@ variant llvm [
       LLVM_DIR = "${llvm}/lib/cmake/llvm";
       LLVM_TOOLS_BINARY_DIR = "${buildLlvm}/bin";
       LLVM_TABLEGEN_EXE = "${buildLlvm}/bin/llvm-tblgen";
-      LLVM_LINK_LLVM_DYLIB = true;
+      # static LLVM on Windows: some tools (the tablegens) link LLVMSupport statically while the
+      # rest go through the DLL, and a PE link rejects what ELF lets the first definition win
+      LLVM_LINK_LLVM_DYLIB = !windows;
       BUILD_SHARED_LIBS = false;
       LLVM_INCLUDE_TESTS = false;
       LLVM_PARALLEL_LINK_JOBS = 4;
