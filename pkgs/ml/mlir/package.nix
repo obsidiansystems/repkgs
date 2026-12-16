@@ -37,7 +37,11 @@ import ../../ll/llvm/subproject.nix
     phases.after.set."cmake.install" = [
       {
         name = "mlir-tblgen";
-        run = "cp bin/mlir-tblgen $\"($c.out)/bin/\"";
+        run =
+          if platform.os == "windows" then
+            "cp bin/mlir-tblgen.exe $\"($c.out)/bin/\""
+          else
+            "cp bin/mlir-tblgen $\"($c.out)/bin/\"";
       }
     ];
     bin.set = [ "mlir-tblgen" ];

@@ -11,6 +11,9 @@
 }:
 let
   windows = platform.os == "windows";
+  # CMake writes these into generated test projects, where a Windows store path's backslashes
+  # read as escapes (`\P`): forward slashes there, which Windows accepts too
+  slashes = s: builtins.replaceStrings [ "\\" ] [ "/" ] (toString s);
 in
 root: tree:
 variant llvm [
@@ -19,9 +22,9 @@ variant llvm [
     patches.set = on windows [ ./python-optional.patch ];
     cmake.root.set = root;
     cmake.defs.set = {
-      LLVM_DIR = "${llvm}/lib/cmake/llvm";
-      LLVM_TOOLS_BINARY_DIR = "${buildLlvm}/bin";
-      LLVM_TABLEGEN_EXE = "${buildLlvm}/bin/llvm-tblgen";
+      LLVM_DIR = slashes "${llvm}/lib/cmake/llvm";
+      LLVM_TOOLS_BINARY_DIR = slashes "${buildLlvm}/bin";
+      LLVM_TABLEGEN_EXE = slashes "${buildLlvm}/bin/llvm-tblgen";
       LLVM_LINK_LLVM_DYLIB = true;
       BUILD_SHARED_LIBS = false;
       LLVM_INCLUDE_TESTS = false;
