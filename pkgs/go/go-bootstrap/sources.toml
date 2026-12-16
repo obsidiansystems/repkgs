@@ -16,5 +16,10 @@ key = "linux-riscv64"
 url = "https://go.dev/dl/go{version}.linux-riscv64.tar.gz"
 hash = "sha256-PKM42XI+p2RS/iYvcr87TcfDJp+fuFPolCjVW82YiGs="
 
+[[source]]
+key = "windows-x86_64"
+url = "https://go.dev/dl/go{version}.windows-amd64.zip"
+hash = "sha256-PM3dCCxVLLSuLJhCY7vFpVewbjUX2VsrQsoENHZbsXY="
+
 [pin]
 version = "1.27.1"

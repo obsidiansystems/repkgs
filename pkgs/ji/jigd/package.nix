@@ -2,8 +2,7 @@
 { package }:
 package {
   name = "jigd";
-  # unix sockets and syscall.Flock
-  platforms.posix = true;
+  # AF_UNIX sockets work on Windows too, where the socket lives in Nix's state directory
   version = "3";
   source = ./src;
   uses = [ "go" ];
