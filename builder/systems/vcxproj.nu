@@ -184,6 +184,9 @@ rule custom
     $RULES
     | str replace -r '(?m)^(rule rc\n  command = ).*$' '${1}cmd /c cc -E -xc -DRC_INVOKED $$flags $$in -o $$out.i && llvm-rc /no-preprocess /C 1252 $$rcflags /FO $$out $$out.i'
     | str replace '  command = $cmd' '  command = cmd /c $cmd'
+    # ninja writes the response file's backslashed paths as they are; clang's GNU driver would
+    # read them GNU-style, backslashes as escapes
+    | str replace '  command = cc @$out.rsp' '  command = cc --rsp-quoting=windows @$out.rsp'
   })
   [$rules] ++ ($projects | get edges | flatten) ++ $links | str join "\n"
 }
