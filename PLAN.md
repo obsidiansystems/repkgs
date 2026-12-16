@@ -117,6 +117,20 @@ Done:
   (`pkgs/ni/nix-installer`, `mkmsi` on `msi.dll`; maybe the `msi` crate once Rust builds on
   Windows), then an AMI made from a stock Windows one by installing the MSI and applying the
   flake.
+- Milestone 7, applied (2026-12-16): the box now runs the config from
+  `nix build github:nix-windows/example-wfvm-config` + `wfvm-activate.cmd`, pure eval, every
+  package (Nix itself included) built natively. `wfvm-jigd` and `wfvm-nix-daemon` are Windows
+  services (the old `wfvm-jigd` scheduled task is gone); the daemon answers `--store daemon`.
+  The shared profile holds git and busybox-w32 (`sh`, `less`) on the machine PATH; ssh sessions
+  see it after sshd restarts. What it took: `vcxproj.nu` links through ninja response files
+  (cpython's `_freeze_module`), with `--rsp-quoting=windows` for clang; jig reads and passes
+  response files by Windows' rules; Nix's `isInterrupted` no longer reads a `thread_local` across
+  DLLs (clang's native TLS); `pe.nu` compares DLL dirs as `path expand` spells them; Nix clears a
+  floating CA output's scratch path before a build; WFVM: `nix-conf` writes the machine's
+  `%ProgramData%\nix\conf\nix.conf` (SYSTEM reads only that), `system-packages` uses repkgs'
+  nix-env and ranks packages (their `exports.json` collide), `service` registers a launcher's
+  real program with its PATH. With `nix` building natively, the MSI (`nix-installer`) is
+  unblocked.
   MSI so far: `pkgs/mk/mkmsi` (C on `msi.dll` and `cabinet.dll`, deterministic; builds with
   `nix-build -A mkmsi` on the box) and `pkgs/ni/nix-installer` (`nix-<version>-x86_64.msi`: the
   closure of nix, git and busybox-w32 under `C:\ProgramData\nix\store`, `conf\nix.conf`, the
