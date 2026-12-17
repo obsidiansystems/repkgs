@@ -598,8 +598,29 @@ world rebuild and Quake; each was worked around or patched narrowly, and wants a
   Linux: libxslt and fontconfig build; LibreOffice configures and gets well into gbuild
   (externals, UI files, core C++). First compile error was a missing `<iterator>` under
   libc++ (`missing-includes.patch`, likely more to come); not yet built end to end.
-- Windows: not started. Blockers: the build wants Cygwin or WSL+git-bash (`cygpath`, registry
-  via `/proc/registry`, Visual Studio found by vswhere), cl-style compiler (clang-cl), ATL (not in
-  `windows-sdk`), `midl.exe`, and nmake/MSBuild for 13 externals (argon2 bzip2 cppunit curl lcms2
-  libwebp libxml2 libxslt openssl python3 xmlsec ...); its python bootstrap is a prebuilt nupkg.
-  The autotools build system refuses the msvc ABI, so a Windows recipe needs its own phases.
+- Windows (branch `libreoffice-win`, based on `libreoffice`). Done:
+  - `fetch.windowsSdk { extras = [ "atl" "tools" ]; }`: ATL (`crt/atlmfc/{include,lib}`) and the
+    SDK's `midl.exe`, `midlc.exe`, `rc.exe`, `mt.exe`, `mc.exe`, `uuidgen.exe` (`sdk/bin/<v>/<arch>/`).
+    The `windows-sdk` package itself does not take them: the PE import check rejects the C++/CLI
+    redist DLL (`mscoree.dll`) and the tools' `msvcrt.dll`, so a recipe uses the fetch directly.
+  - `clang-cl`: `bin/clang-cl.exe`, the msvc toolchain's flags in cl spelling (`/vctoolsdir`,
+    `/winsdkdir`, `/winsdkversion`, `-vfsoverlay`, `/imsvc`). Checked on the box: C and C++/STL,
+    an ATL program (`CComBSTR`, with `/imsvc <sdk>/crt/atlmfc/include` and the atlmfc libpath),
+    and `midl /cpp_cmd clang-cl.exe` on an `oaidl.idl`-importing interface.
+  - `pkgs/li/libreoffice/windows/cygpath`: a busybox-w32 `cygpath` (-u/-m/-w/-p; -s/-d give the
+    path unchanged).
+- First `configure` by hand on the box (`busybox sh configure --build=x86_64-pc-cygwin`;
+  config.guess knows no busybox-w32 system). Needed: a config.site with `PATH_SEPARATOR=';'
+  ac_executable_extensions=.exe` (as nix/config.site; env vars alone are not seen), `MAKE` (busybox's
+  own `make` applet comes first otherwise), `PKG_CONFIG`, `GREP`/`SED`, busybox applets as files
+  on PATH (`awk.exe` etc. copies: `AC_PATH_PROG` wants a file), and bsdtar (libarchive). Not
+  available for Windows in this set: flex, zip (and coreutils, gawk, findutils, patch, which
+  busybox covers). It gets through the tool checks and finds `clang-cl.exe`, then stops at Visual
+  C++: `find_msvc` runs vswhere from `%ProgramFiles(x86)%` and then wants a whole VS install
+  (`VC/Tools/MSVC/<v>/bin/Hostx64/x64/cl.exe` + `mspdb140.dll`, `VsDevCmd.bat`, MSBuild,
+  `Common7`), the UCRT/SDK from the registry, and 8.3 short names for any path with spaces.
+- Next: a configure.ac patch for a given toolchain instead of a VS install (COMPATH = the fetch's
+  `crt/`, UCRT/SDK dirs and version from it, CC/CXX clang-cl, `MIDL_PATH`, no MSBuild/devenv),
+  then `--without-java` and `--with-system-*` for the externals, which are packages
+  (branch `libreoffice-unbundle`) rather than LibreOffice's nmake/MSBuild builds; Python from
+  `cpython314` (msvc) for its prebuilt nupkg. flex and zip need Windows builds.
