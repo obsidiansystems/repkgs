@@ -2,7 +2,7 @@
 # Submitted by fetch/winsdk.nu: the CRT .vsix are zips with Contents/VC/Tools/MSVC/<v>/{include,lib},
 # the SDK .msi install below "Windows Kits/10/{Include,Lib}/<v>/" out of cabinets whose members
 # are named by File-table id (msi.nu maps them). Result: crt/{include,lib,redist} and sdk/{include,lib}/<v>/,
-# plus a clang VFS overlay that makes the header dirs case-insensitive (SDK headers include each
+# plus sdk/bin/<v>/ when the SDK tools .msi is among them, a clang VFS overlay that makes the header dirs case-insensitive (SDK headers include each
 # other in spellings that match no file) and lowercase symlinks for lld-link, which has no VFS.
 use msi.nu
 use ../glob.nu *
@@ -17,6 +17,8 @@ def main []: nothing -> nothing {
   for p in ($a.payloads | where kind == crt) { ^bsdtar -xf $p.out -C $work Contents/VC }
   let vc = (ls $"($work)/Contents/VC/Tools/MSVC" | first | get name)
   ^cp -r $"($vc)/include" $"($vc)/lib" $"($out)/crt/"
+  # only with winsdk.nu's `atl` extra
+  if ($"($vc)/atlmfc" | path exists) { ^cp -r $"($vc)/atlmfc" $"($out)/crt/" }
   mkdir $"($out)/crt/redist"
   ^cp ...(files $"($work)/Contents/VC/Redist/MSVC/*/*/Microsoft.VC*.{CRT,OpenMP}/*.dll") $"($out)/crt/redist/"
 
@@ -27,7 +29,7 @@ def main []: nothing -> nothing {
     ^7zz x -y $"-o($t)" $"($work)/in/($m.file)" | ignore
     for cab in (msi cabinets $t) { ^7zz x -y $"-o($x)" $"($work)/in/($cab)" | ignore }
     for e in (msi install-paths $t | transpose id rel) {
-      let rel = ($e.rel | parse -r '^Windows Kits/10/(Include|Lib)/(.*)$')
+      let rel = ($e.rel | parse -r '^Windows Kits/10/(Include|Lib|bin)/(.*)$')
       if ($rel | is-empty) or not ($"($x)/($e.id)" | path exists) { continue }
       let dst = $"($out)/sdk/($rel.0.capture0 | str lowercase)/($rel.0.capture1)"
       mkdir ($dst | path dirname)

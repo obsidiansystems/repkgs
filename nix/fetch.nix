@@ -209,10 +209,19 @@ in
   # and import libraries for one cpu, the sysroot of the msvc platforms. Unfree (Visual Studio
   # license terms), so CI keeps it out of the public cache.
   windowsSdk =
-    { manifest, arch }:
-    dynamic "windows-sdk-${arch}" "fetch/winsdk.nu" {
-      inherit manifest arch;
-      sevenzip = "${sevenzip}";
-      sevenzip_drv = sevenzip.drvPath;
-    };
+    {
+      manifest,
+      arch,
+      # more of the manifest, see builder/fetch/winsdk.nu: "atl", "tools"
+      extras ? [ ],
+    }:
+    dynamic "windows-sdk-${arch}" "fetch/winsdk.nu" (
+      {
+        inherit manifest arch;
+        sevenzip = "${sevenzip}";
+        sevenzip_drv = sevenzip.drvPath;
+      }
+      # left out when empty, so the toolchain's sysroot stays the same derivation
+      // (if extras == [ ] then { } else { extras = builtins.concatStringsSep " " extras; })
+    );
 }
