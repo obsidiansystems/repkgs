@@ -126,7 +126,9 @@ def git-crates [tree: string]: nothing -> record {
 # `<bin>.drv`. Its tools must be store paths: the derivations it writes run them
 export def units []: nothing -> nothing {
   let a = (attrs)
+  let c = (ctx)
   let helpers = (tool cargo-dyndrv | path dirname)
+  let target = (open $"($env.CARGO_HOME)/config.toml" | get target | get $env.CARGO_BUILD_TARGET)
   load-env {
     # cargo-dyndrv names the derivations it submits after `name` and submits only `outputs`
     CARGO_DYNDRV_IN_DRV: "", name: $a.name, outputs: ($a.outputs | columns | str join " ")
@@ -134,11 +136,38 @@ export def units []: nothing -> nothing {
     CC: (tool cc), CXX: (tool c++), HOST_CC: (tool $env.CC_FOR_BUILD), HOST_CXX: (tool $env.CXX_FOR_BUILD)
     ENV_WRAP: $"($helpers)/env-wrap", BUILD_WRAP: $"($helpers)/build-wrap", TARGET_ENV: $"($helpers)/target-env"
     LN: (tool ln)
+    # the target's rustflags from configure (frame pointers, --sysroot when cross) for every
+    # unit cargo-dyndrv writes; not the remaps, which name this build's directories: what it
+    # compiles is in the store, remapped by cargo-dyndrv
+    CARGO_ENCODED_RUSTFLAGS: ($target.rustflags | where { not ($in | str starts-with "--remap-path-prefix") } | str join (char -u "1f"))
+    # what jig's cc adds to target command lines (env.nu package-cc), in every derivation
+    CARGO_DYNDRV_PASS_ENV: "PKGS_CC"
+    EXTERN_PATH: (extern-file $c)
     # `--unit-graph` is unstable
     __CARGO_TEST_CHANNEL_OVERRIDE_DO_NOT_USE_THIS: nightly
   }
   # binaries only: a library of the same name would be a second root called the same
   x cargo-dyndrv build --release --offline --bins ...(args (options cargo))
+}
+
+# cargo-dyndrv's `extern` (what a build script needs from outside cargo, per package id) for the
+# -sys crates whose library is a dependency (builder/sys-libs.nu): their variables, pkg-config
+# over the dependencies' .pc files, and every store path in those as inputs. Written as a file
+def extern-file [c: record]: nothing -> string {
+  let lock = (open --raw $"(project-dir cargo)/Cargo.lock" | from toml | get package | where { $in.source? != null })
+  let pkg_config = (which pkg-config | get -o 0.path)
+  let common = ({PKG_CONFIG_PATH: ($env.PKG_CONFIG_PATH? | default "")} | merge (if $pkg_config != null { {PKG_CONFIG: $pkg_config} } else { {} }))
+  let store = $"($env.NIX_STORE)/"
+  let entries = (sys-libs entries-for cargo $c.deps | each {|e|
+    let vars = ($common | merge $e.env)
+    let path = (if $pkg_config != null { [($pkg_config | path dirname)] } else { [] })
+    let refs = ($vars | values | append $path | each { parse -r $"\(($store)[a-z0-9]{32}-[^/:\\s\"]+\)" | get capture0 } | flatten | uniq)
+    $lock | where name == $e.locked | each {|p| {($"(($p.source | split row '#').0)#($p.name)@($p.version)"): {inputs: $refs, env: $vars, path: $path}} }
+  } | flatten)
+  let file = $"((ctx).build)/extern.json"
+  $entries | reduce -f {} {|it, acc| $acc | merge $it } | to json | save -f $file
+  if ($entries | is-not-empty) { note extern ($entries | each { columns } | flatten | str join " ") }
+  $file
 }
 
 # the binaries of `cargoUnits` (name -> rustc's output directory for it) where `install` looks
