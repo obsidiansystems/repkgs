@@ -576,3 +576,14 @@ world rebuild and Quake; each was worked around or patched narrowly, and wants a
   subsystem?).
 - Quake: its game dir is the read-only store, so `config.cfg` and saves can't be written;
   point the engine's writable dir at the user's profile.
+- jig on Windows may drop package compiler flags: the TightVNC build found `cc.cflags` never
+  reached the compiler, and `cc -E -dM` showed neither `__OPTIMIZE__` (jig's own `-O2`) nor
+  `_FORTIFY_SOURCE`. `PKGS_CC` is keyed by the `cc-x86_64-windows-msvc` store path, which jig
+  may not match against its own path. If so, every msvc package builds without its flags,
+  `-O2` and hardening included. Worked around inside tightvnc only; the fix (jig or the
+  builder) rebuilds everything.
+- TightVNC: `mc.exe` is missing, so its event-log message resources are written by hand;
+  package Microsoft's message compiler or an equivalent (`windmc`).
+- VNC shows the console, which starts at the logon screen: logging on needs a Windows password
+  (set over SSH by hand for now). Auto-logon with a random password, as an LSA secret, would
+  keep SSH keys the only credential, once WFVM has secrets.
