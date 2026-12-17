@@ -53,7 +53,8 @@ def cl-flags [meta: record, dir: string]: nothing -> list<string> {
     ++ $extra)
 }
 
-# Link metadata -> lld-link arguments (passed through clang with -Wl so jig sees one link)
+# Link metadata -> lld-link arguments (passed through clang with -Wl so jig sees one link). -Wl
+# splits at commas: an option with one in it (/EXPORT:name,PRIVATE) goes as -Xlinker
 def link-flags [meta: record, kind: string, dir: string]: nothing -> list<string> {
   let m = {|k| $meta | get -o $k | default "" }
   let libs = (list (do $m AdditionalDependencies) | each {|l| if $l =~ '[\\/]' { msbuild win-path $l $dir } else { $"-l($l | str replace -r '\.lib$' '')" } })
@@ -71,7 +72,7 @@ def link-flags [meta: record, kind: string, dir: string]: nothing -> list<string
   let opts = ($simple ++ ($delay | each {|d| $"/delayload:($d)" })
     ++ (list ((do $m AdditionalOptions) | str replace -a " " ";") | where { $in !~ '^[/-](LTCG|GENPROFILE|USEPROFILE|OPT:)' }))
   ($libs ++ (list (do $m AdditionalLibraryDirectories) | each {|d| $"-L(msbuild win-path $d $dir)" })
-    ++ ($opts | each {|o| $"-Wl,($o)" }) ++ (if $kind == "DynamicLibrary" { [-shared] } else { [] }))
+    ++ ($opts | each {|o| if ($o | str contains ",") { [-Xlinker $o] } else { [$"-Wl,($o)"] } } | flatten) ++ (if $kind == "DynamicLibrary" { [-shared] } else { [] }))
 }
 
 # MSBuild hands definitions to the tools through CommandLineToArgv, which eats the \" projects write
