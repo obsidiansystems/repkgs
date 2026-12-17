@@ -8,6 +8,7 @@ package {
   name = "winflexbison";
   platforms.abi = [ "msvc" ];
   uses = [ "cmake" ];
+  patches = [ ./clang-cl-extension.patch ];
   cmake.defs = {
     CMAKE_C_COMPILER = "${pkgs.clang-cl}/bin/clang-cl.exe";
     CMAKE_CXX_COMPILER = "${pkgs.clang-cl}/bin/clang-cl.exe";
