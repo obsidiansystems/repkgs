@@ -1,0 +1,10 @@
+[upstream]
+purl = "pkg:generic/libzmf?url=https://dev-www.libreoffice.org/src/libzmf/"
+
+[[source]]
+key = "default"
+url = "https://dev-www.libreoffice.org/src/libzmf/libzmf-{version}.tar.xz"
+hash = "sha256-WMdi8+p46QHif7HxZy9qxYoak/mXQ70RpnLCR7gabrI="
+
+[pin]
+version = "0.0.2"

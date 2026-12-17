@@ -1,0 +1,14 @@
+<cstdint> for the fixed-width integer types, no longer reached through other headers
+
+diff --git a/src/OdfGenerator.cxx b/src/OdfGenerator.cxx
+index f29c480..07fd0bc 100644
+--- a/src/OdfGenerator.cxx
++++ b/src/OdfGenerator.cxx
+@@ -33,6 +33,7 @@
+ #include <math.h>
+ 
+ #include <cctype>
++#include <cstdint>
+ #include <limits>
+ #include <memory>
+ #include <string>

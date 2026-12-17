@@ -1,0 +1,10 @@
+[upstream]
+purl = "pkg:gitlab/mdds/mdds"
+
+[[source]]
+key = "default"
+url = "https://gitlab.com/api/v4/projects/mdds%2Fmdds/packages/generic/source/{version}/mdds-{version}.tar.xz"
+hash = "sha256-XvSdY7xEB7zdxRfK6ZNT3W7pfQEPvrWiICgnmoSkntE="
+
+[pin]
+version = "3.2.1"

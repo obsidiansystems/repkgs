@@ -1,0 +1,10 @@
+[upstream]
+purl = "pkg:generic/cppunit?url=https://dev-www.libreoffice.org/src/"
+
+[[source]]
+key = "default"
+url = "https://dev-www.libreoffice.org/src/cppunit-{version}.tar.gz"
+hash = "sha256-ga9qVKS+pFVdbJnbJpTuY1Mt66ZrKj6eHN2e7nYXGio="
+
+[pin]
+version = "1.15.1"

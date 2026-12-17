@@ -1,0 +1,11 @@
+[upstream]
+purl = "pkg:github/mm2/Little-CMS"
+
+[[source]]
+key = "default"
+url = "https://github.com/mm2/Little-CMS/releases/download/{tag}/lcms2-{version}.tar.gz"
+hash = "sha256-0M/tk7MMP6KzGqi3c5jIFTQldqN5n6P06d505DOUDv8="
+
+[pin]
+version = "2.20"
+tag = "lcms2.20"

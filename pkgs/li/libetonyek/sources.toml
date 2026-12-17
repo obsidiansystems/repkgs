@@ -1,0 +1,10 @@
+[upstream]
+purl = "pkg:generic/libetonyek?url=https://dev-www.libreoffice.org/src/libetonyek/"
+
+[[source]]
+key = "default"
+url = "https://dev-www.libreoffice.org/src/libetonyek/libetonyek-{version}.tar.xz"
+hash = "sha256-4T7vhn0tX8C+kMol/Dcb0wu9y7AbxOyx5nuPiMGA+6g="
+
+[pin]
+version = "0.1.13"

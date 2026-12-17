@@ -1,0 +1,27 @@
+The command line tool looks for dictionaries under its own installation's share/, not the
+compiled-in prefix
+
+--- a/src/tools/hunspell.cxx
++++ b/src/tools/hunspell.cxx
+@@ -111,13 +111,14 @@
+ #include "../parsers/xmlparser.hxx"
+ #include "../parsers/odfparser.hxx"
+ 
+-#define LIBDIR                \
+-  HUNSPELL_DATADIR "/hunspell:"        \
+-  HUNSPELL_DATADIR "/myspell:"         \
+-  HUNSPELL_DATADIR "/myspell/dicts:"   \
+-  "/usr/share/hunspell:"      \
+-  "/usr/share/myspell:"       \
+-  "/usr/share/myspell/dicts"
++#include <reloc.h>
++#define LIBDIR                                       \
++  (std::string(RELOC("../share")) + "/hunspell:" +   \
++   RELOC("../share") + "/myspell:" +                 \
++   RELOC("../share") + "/myspell/dicts:"             \
++   "/usr/share/hunspell:"                            \
++   "/usr/share/myspell:"                             \
++   "/usr/share/myspell/dicts")
+ #define HOME getenv("HOME")
+ #define LODIR                                       \
+   "/opt/libreoffice/share/extensions:"              \

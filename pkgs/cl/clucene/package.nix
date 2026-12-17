@@ -1,0 +1,24 @@
+# full-text search engine, a C++ port of Lucene (core and contribs libraries)
+{ package, pkgs }:
+package {
+  name = "clucene";
+  uses = [ "cmake" ];
+  patches = [
+    ./binary-function.patch
+    ./binary-function-more.patch
+    ./c++20.patch
+    ./libcpp.patch
+    ./narrowing.patch
+    ./ostream-wchar_t.patch
+    ./install-contribs.patch
+  ];
+  cmake.defs = {
+    BUILD_CONTRIBS_LIB = true;
+    CMAKE_POLICY_VERSION_MINIMUM = "3.5"; # cmake_minimum_required(VERSION 2.4)
+  };
+  tests.run = false; # its one test, cl_test, is not built by the default target
+  dependencies = [
+    pkgs.boost
+    pkgs.zlib
+  ];
+}
