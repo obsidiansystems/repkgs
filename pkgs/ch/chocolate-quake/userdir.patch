@@ -1,0 +1,131 @@
+--- a/src/common/src/com_fs.c
++++ b/src/common/src/com_fs.c
+@@ -673,18 +673,38 @@
+     }
+ }
+ 
++/*
++================
++COM_AddGameDirectories
++
++Adds <basedir>/<game>, then <userdir>/<game> over it, created if need be: what the game writes
++goes to com_gamedir, the latter, and is found there first, while the installed game stays as it
++is (even read-only)
++================
++*/
++static void COM_AddGameDirectories(char* basedir, char* game) {
++    COM_AddGameDirectory(va("%s/%s", basedir, game));
++    char* userdir = Sys_GetUserDir();
++    if (userdir[0] && Q_strcasecmp(userdir, basedir) != 0) {
++        char dir[MAX_OSPATH];
++        sprintf(dir, "%s/%s", userdir, game);
++        Sys_mkdir(dir);
++        COM_AddGameDirectory(dir);
++    }
++}
++
+ static void COM_AddGameDirs(void) {
+     char* basedir = COM_GetBaseDir();
+ 
+     //
+     // start up with GAMENAME by default (id1)
+     //
+-    COM_AddGameDirectory(va("%s/" GAMENAME, basedir));
++    COM_AddGameDirectories(basedir, GAMENAME);
+     if (COM_CheckParm("-rogue")) {
+-        COM_AddGameDirectory(va("%s/rogue", basedir));
++        COM_AddGameDirectories(basedir, "rogue");
+     }
+     if (COM_CheckParm("-hipnotic")) {
+-        COM_AddGameDirectory(va("%s/hipnotic", basedir));
++        COM_AddGameDirectories(basedir, "hipnotic");
+     }
+ 
+     //
+@@ -694,7 +714,7 @@
+     i32 i = COM_CheckParm("-game");
+     if (i && i < com_argc - 1) {
+         com_modified = true;
+-        COM_AddGameDirectory(va("%s/%s", basedir, com_argv[i + 1]));
++        COM_AddGameDirectories(basedir, com_argv[i + 1]);
+     }
+ }
+ 
+--- a/src/sys/include/sys.h
++++ b/src/sys/include/sys.h
+@@ -56,6 +56,9 @@
+ 
+ void Sys_mkdir(char* path);
+ 
++// where the game writes: -userdir, or the per-user preferences directory
++char* Sys_GetUserDir(void);
++
+ //
+ // an error will cause the entire program to exit
+ //
+--- a/src/sys/src/sys.c
++++ b/src/sys/src/sys.c
+@@ -28,6 +28,7 @@
+ #include "keys.h"
+ #include "menu.h"
+ #include <SDL_events.h>
++#include <SDL_filesystem.h>
+ #include <SDL_hints.h>
+ #include <SDL_stdinc.h>
+ #include <SDL_timer.h>
+@@ -35,6 +36,11 @@
+ #include <errno.h>
+ #include <stdarg.h>
+ #include <string.h>
++#ifdef _WIN32
++#include <direct.h>
++#else
++#include <sys/stat.h>
++#endif
+ 
+ #ifdef HAVE_SIGNAL_H
+ #include <signal.h>
+@@ -142,6 +148,11 @@
+ }
+ 
+ void Sys_mkdir(char* path) {
++#ifdef _WIN32
++    _mkdir(path);
++#else
++    mkdir(path, 0777);
++#endif
+ }
+ 
+ 
+@@ -314,6 +325,31 @@
+ #endif
+ }
+ 
++// Where the game writes (its config, saves, demos, screenshots), apart from where it is
++// installed, which may be read-only: -userdir <path>, or SDL's per-user preferences directory
++// (%APPDATA%\\chocolate-quake on Windows)
++char* Sys_GetUserDir(void) {
++    static char user_dir[MAX_OSPATH] = {0};
++    if (user_dir[0]) {
++        return user_dir;
++    }
++    i32 i = COM_CheckParm("-userdir");
++    if (i && i < com_argc - 1) {
++        Q_strncpy(user_dir, com_argv[i + 1], MAX_OSPATH);
++    } else {
++        char* path = SDL_GetPrefPath("", PACKAGE_TARNAME);
++        if (path) {
++            Q_strncpy(user_dir, path, MAX_OSPATH);
++            SDL_free(path);
++        }
++    }
++    size_t j = Q_strlen(user_dir);
++    if (j > 0 && ((user_dir[j - 1] == '\\') || (user_dir[j - 1] == '/'))) {
++        user_dir[j - 1] = 0;
++    }
++    return user_dir;
++}
++
+ static quakeparms_t* Sys_InitParms(i32 argc, char** argv) {
+     static quakeparms_t parms;
+ 

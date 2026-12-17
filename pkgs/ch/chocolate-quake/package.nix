@@ -11,7 +11,13 @@ package {
   # music as Ogg Vorbis (and WAV) only, what LibreQuake ships. Upstream links FLAC and MP3
   # decoders unconditionally; libFLAC's source tarball holds a test file named `Prøve.flac`,
   # which Nix on Windows cannot store yet
-  patches = [ ./vorbis-only.patch ];
+  patches = [
+    ./vorbis-only.patch
+    # what the game writes (config, saves, demos, screenshots) in a per-user directory, over the
+    # installed one: %APPDATA%\chocolate-quake on Windows, or `-userdir <path>`; the store is
+    # read-only
+    ./userdir.patch
+  ];
   dependencies = [
     pkgs.sdl2
     pkgs.sdl2-net
