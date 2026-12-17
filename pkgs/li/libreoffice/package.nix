@@ -277,11 +277,12 @@ let
         let arch = ({x86_64: x64, aarch64: arm64} | get $c.platform.cpu)
         let tools = $"($top)/tools"
         mkdir $tools
+        let msvcTools = (['${pkgs.clang-cl}/bin' '${pkgs.winflexbison}/bin'] | str replace -a '\' '/')
+        $env.PATH = ($env.PATH | prepend ([$tools $"($sdk)/sdk/bin/($v)/($arch)" $py] ++ $msvcTools))
         # cygpath for busybox-w32 paths, as a program: make's $(shell) runs it without a shell
         x clang-cl /nologo /O2 /MD '${./windows/cygpath.c}' $"/Fe:($tools)/cygpath.exe"
         let busybox = (which busybox | get 0.path)
         for n in ('${builtins.toJSON windowsApplets}' | from json) { cp $busybox $"($tools)/($n).exe" }
-        $env.PATH = ($env.PATH | prepend [$tools $"($sdk)/sdk/bin/($v)/($arch)" $"($py)"])
         # midl and rc find the SDK's headers through INCLUDE, as in a Visual Studio environment
         $env.INCLUDE = ([crt/include crt/atlmfc/include $"sdk/include/($v)/ucrt" $"sdk/include/($v)/um"
           $"sdk/include/($v)/shared" $"sdk/include/($v)/winrt"] | each { $"($sdk)/($in)" } | str join ";")
@@ -443,10 +444,15 @@ package {
     buildPkgs.perl
     buildPkgs.gperf
     buildPkgs.bison
-    buildPkgs.flex
     buildPkgs.zip
-    buildPkgs.unzip
     buildPkgs.pkgconf
+  ]
+  # Windows: flex is winflexbison's and Python cpython314 for the MSVC ABI, both run from their
+  # store paths (windowsPhases); GNU patch, as busybox's lacks options gbuild uses
+  ++ on windows [ buildPkgs.patch ]
+  ++ on (!windows) [
+    buildPkgs.flex
+    buildPkgs.unzip
     buildPkgs.meson
     buildPkgs.ninja
     buildPkgs.nasm
