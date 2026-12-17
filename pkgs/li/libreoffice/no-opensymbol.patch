@@ -1,0 +1,98 @@
+Leave the OpenSymbol font out: `--disable-opensymbol`, without fontforge and without the
+prebuilt opens___.ttf from the tarball site. Fonts fall back to the system's.
+
+diff -ru a/configure b/configure
+--- a/configure	2026-12-17 13:32:57.011981957 -0500
++++ b/configure	2026-12-17 13:33:04.273981921 -0500
+@@ -1713,6 +1713,7 @@
+ enable_cve_tests
+ enable_nan_tests
+ enable_build_opensymbol
++enable_opensymbol
+ enable_dependency_tracking
+ enable_icecream
+ enable_ld
+@@ -50364,7 +50365,10 @@
+ 
+ { printf "%s\n" "$as_me:${as_lineno-$LINENO}: checking whether to build opens___.ttf" >&5
+ printf %s "checking whether to build opens___.ttf... " >&6; }
+-if test "$enable_build_opensymbol" = "yes"; then
++if test "$enable_opensymbol" = "no"; then
++    { printf "%s\n" "$as_me:${as_lineno-$LINENO}: result: no, left out" >&5
++printf "%s\n" "no, left out" >&6; }
++elif test "$enable_build_opensymbol" = "yes"; then
+     { printf "%s\n" "$as_me:${as_lineno-$LINENO}: result: yes" >&5
+ printf "%s\n" "yes" >&6; }
+     # Extract the first word of "fontforge", so it can be a program name with args.
+diff -ru a/configure.ac b/configure.ac
+--- a/configure.ac	2026-12-17 13:32:57.004981957 -0500
++++ b/configure.ac	2026-12-17 13:32:57.037981957 -0500
+@@ -2044,6 +2044,11 @@
+          fontforge installed.]),
+ ,)
+ 
++AC_ARG_ENABLE(opensymbol,
++    AS_HELP_STRING([--disable-opensymbol],
++        [Leave out the OpenSymbol font, rather than use the prebuilt opens___.ttf or build it.]),
++,)
++
+ AC_ARG_ENABLE(dependency-tracking,
+     AS_HELP_STRING([--enable-dependency-tracking],
+         [Do not reject slow dependency extractors.  --enable-dependency-tracking=sysincludes enables
+@@ -14620,7 +14625,9 @@
+ fi
+ 
+ AC_MSG_CHECKING([whether to build opens___.ttf])
+-if test "$enable_build_opensymbol" = "yes"; then
++if test "$enable_opensymbol" = "no"; then
++    AC_MSG_RESULT([no, left out])
++elif test "$enable_build_opensymbol" = "yes"; then
+     AC_MSG_RESULT([yes])
+     AC_PATH_PROG(FONTFORGE, fontforge)
+     if test -z "$FONTFORGE"; then
+diff -ru a/extras/Module_extras.mk b/extras/Module_extras.mk
+--- a/extras/Module_extras.mk	2026-12-17 13:32:57.018981957 -0500
++++ b/extras/Module_extras.mk	2026-12-17 13:33:04.278981921 -0500
+@@ -22,8 +22,8 @@
+ 	Package_cfgusr \
+ 	Package_database \
+ 	Package_databasebiblio \
+-	Package_fonts \
+-	Package_resource_fonts \
++	$(if $(filter OPENSYMBOL,$(BUILD_TYPE))$(FONTFORGE),Package_fonts) \
++	$(if $(filter OPENSYMBOL,$(BUILD_TYPE))$(FONTFORGE),Package_resource_fonts) \
+ 	Package_gallbullets \
+ 	Package_gallmytheme \
+ 	Package_gallroot \
+@@ -62,8 +62,10 @@
+ 	Personas \
+ ))
+ 
++ifneq ($(filter OPENSYMBOL,$(BUILD_TYPE))$(FONTFORGE),)
+ $(eval $(call gb_Module_add_targets,extras,\
+ 	CustomTarget_opensymbol \
+ ))
++endif
+ 
+ # vim: set noet sw=4 ts=4:
+diff -ru a/Repository.mk b/Repository.mk
+--- a/Repository.mk	2026-12-17 13:32:57.024981957 -0500
++++ b/Repository.mk	2026-12-17 13:33:04.280981921 -0500
+@@ -1040,7 +1040,7 @@
+ 		helpcontent2_html_icon-themes \
+ 		helpcontent2_html_static \
+ 	) \
+-	resource_fonts \
++	$(if $(filter OPENSYMBOL,$(BUILD_TYPE))$(FONTFORGE),resource_fonts) \
+ 	cui \
+ 	$(if $(filter EMSCRIPTEN,$(OS)), \
+ 	    favicon \
+@@ -1050,7 +1050,7 @@
+ ))
+ 
+ $(eval $(call gb_Helper_register_packages_for_install,ooo_fonts,\
+-	extras_fonts \
++	$(if $(filter OPENSYMBOL,$(BUILD_TYPE))$(FONTFORGE),extras_fonts) \
+ 	$(if $(USING_X11)$(DISABLE_GUI)$(filter FONTCONFIG,$(BUILD_TYPE))$(filter ANDROID EMSCRIPTEN,$(OS)), \
+ 		postprocess_fontconfig) \
+ 	$(call gb_Helper_optional,MORE_FONTS,\

@@ -587,3 +587,17 @@ world rebuild and Quake; each was worked around or patched narrowly, and wants a
 - VNC shows the console, which starts at the logon screen: logging on needs a Windows password
   (set over SSH by hand for now). Auto-logon with a random password, as an LSA secret, would
   keep SSH keys the only credential, once WFVM has secrets.
+
+## LibreOffice (branch `libreoffice`)
+
+- Started 2026-12-17: `pkgs/li/libreoffice` (26.8.3.1, autotools, gbuild in tree, `make
+  build-nocheck`, instdir copied to `lib/libreoffice`), with new `pkgs/fo/fontconfig` (meson,
+  `/etc/fonts`) and `pkgs/li/libxslt`. Linux: headless (`--disable-gui`), this set's libraries
+  as system ones, LibreOffice's own builds of the rest from download.lst's tarballs (sources.toml);
+  OpenSymbol left out (`no-opensymbol.patch`) rather than take the prebuilt `opens___.ttf`.
+  Evaluates; not built yet (the Linux bootstrap was rebuilding LLVM when stopped).
+- Windows: not started. Blockers: the build wants Cygwin or WSL+git-bash (`cygpath`, registry
+  via `/proc/registry`, Visual Studio found by vswhere), cl-style compiler (clang-cl), ATL (not in
+  `windows-sdk`), `midl.exe`, and nmake/MSBuild for 13 externals (argon2 bzip2 cppunit curl lcms2
+  libwebp libxml2 libxslt openssl python3 xmlsec ...); its python bootstrap is a prebuilt nupkg.
+  The autotools build system refuses the msvc ABI, so a Windows recipe needs its own phases.
