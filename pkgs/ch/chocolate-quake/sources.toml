@@ -1,0 +1,11 @@
+[upstream]
+purl = "pkg:github/Henrique194/chocolate-quake"
+
+[[source]]
+key = "default"
+url = "https://github.com/Henrique194/chocolate-quake/archive/refs/tags/{tag}.tar.gz"
+hash = "sha256-htNqn+vOK4Ol9Tq7DFeJBNuY3GnvUZO8z6Z5BHqUJWw="
+
+[pin]
+version = "2.1.0"
+tag = "chocolate-quake-2.1.0"

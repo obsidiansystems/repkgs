@@ -1,0 +1,71 @@
+
+--- a/CMakeLists.txt
++++ b/CMakeLists.txt
+@@ -24,12 +24,8 @@
+ if(UNIX AND NOT APPLE)
+ 	find_library(VORBIS_LIBRARY vorbis REQUIRED)
+ 	find_library(VORBISFILE_LIBRARY vorbisfile REQUIRED)
+-	find_library(MAD_LIBRARY mad REQUIRED)
+-	find_library(FLAC_LIBRARY FLAC REQUIRED)
+ else()
+ 	find_package(Vorbis CONFIG REQUIRED)
+-	find_package(mad CONFIG REQUIRED)
+-	find_package(FLAC CONFIG REQUIRED)
+ endif()
+ 
+ configure_file(config.h.in config.h)
+
+--- a/src/sound/CMakeLists.txt
++++ b/src/sound/CMakeLists.txt
+@@ -5,13 +5,8 @@
+     src/snd_codec.c
+     src/snd_codec.h
+     src/snd_dma.c
+-    src/snd_flac.c
+-    src/snd_flac.h
+     src/snd_mem.c
+     src/snd_mix.c
+-    src/snd_mp3.c
+-    src/snd_mp3.h
+-    src/snd_mp3tag.c
+     src/snd_sdl.c
+     src/snd_vorbis.c
+     src/snd_vorbis.h
+@@ -24,14 +19,10 @@
+     list(APPEND LIBS
+         ${VORBIS_LIBRARY}
+         ${VORBISFILE_LIBRARY}
+-        ${FLAC_LIBRARY}
+-        ${MAD_LIBRARY}
+     )
+ else()
+     list(APPEND LIBS
+         Vorbis::vorbisfile
+-        mad::mad
+-        FLAC::FLAC
+     )
+ endif()
+ 
+
+--- a/src/sound/src/snd_codec.c
++++ b/src/sound/src/snd_codec.c
+@@ -21,9 +21,7 @@
+ 
+ #include "snd_codec.h"
+ #include "console.h"
+-#include "snd_mp3.h"
+ #include "snd_vorbis.h"
+-#include "snd_flac.h"
+ #include "snd_wave.h"
+ #include "zone.h"
+ #include <stdio.h>
+@@ -51,9 +49,7 @@
+     snd_codec_t* codec;
+     codecs = NULL;
+ 
+-    S_CodecRegister(&mp3_codec);
+     S_CodecRegister(&vorbis_codec);
+-    S_CodecRegister(&flac_codec);
+     S_CodecRegister(&wav_codec);
+ 
+     codec = codecs;
