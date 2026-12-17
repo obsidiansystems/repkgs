@@ -1,12 +1,15 @@
-libc++: no <tr1/...> headers and no wcsdup/... declarations in global scope
+libc++: no <tr1/...> headers, <pthread.h> not reached through other headers, and (on
+Darwin) no wcschr/wcsstr in the global namespace
 
 --- a/src/shared/CLucene/LuceneThreads.h
 +++ b/src/shared/CLucene/LuceneThreads.h
-@@ -7,6 +7,7 @@
+@@ -7,6 +7,9 @@
  #ifndef _LuceneThreads_h
  #define  _LuceneThreads_h
  
-+#include "CLucene/config/_threads.h"
++#if defined(_CL_HAVE_PTHREAD)
++#include <pthread.h> /* pthread_t, which the declarations below use */
++#endif
  
  CL_NS_DEF(util)
  class CLuceneThreadIdCompare;
