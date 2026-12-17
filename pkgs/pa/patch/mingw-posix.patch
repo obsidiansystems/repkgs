@@ -25,35 +25,27 @@ index f33346c..21d8819 100644
  
  #define strEQ(s1,s2) (!strcmp(s1, s2))
 diff --git a/src/safe.c b/src/safe.c
-index eda9922..4ff77b9 100644
+index eda9922..da606ea 100644
 --- a/src/safe.c
 +++ b/src/safe.c
-@@ -21,7 +21,9 @@
+@@ -21,7 +21,16 @@
  #include <config.h>
  #include <sys/types.h>
  #include <sys/stat.h>
 -#include <sys/resource.h>
-+#if ! (defined _WIN32 && ! defined __CYGWIN__)
++#if defined _WIN32 && ! defined __CYGWIN__
++/* mingw-w64 has no getrlimit: an unknown limit, so the default number of cached fds */
++typedef unsigned long rlim_t;
++struct rlimit { rlim_t rlim_cur, rlim_max; };
++# define RLIMIT_NOFILE 0
++# define RLIM_INFINITY ((rlim_t) -1)
++static int getrlimit (int resource, struct rlimit *rl) { (void) resource; (void) rl; return -1; }
++#else
 +# include <sys/resource.h>
 +#endif
  #include <sys/time.h>
  #include <fcntl.h>
  #include <stdio.h>
-@@ -103,9 +105,14 @@ static void free_cached_dirfd (struct cached_dirfd *entry)
- 
- static void init_dirfd_cache (void)
- {
-+#if defined _WIN32 && ! defined __CYGWIN__
-+  /* no getrlimit: the default below */
-+  if (false)
-+#else
-   struct rlimit nofile;
- 
-   if (getrlimit (RLIMIT_NOFILE, &nofile) == 0)
-+#endif
-     {
-       if (nofile.rlim_cur == RLIM_INFINITY)
-         max_cached_fds = RLIM_INFINITY;
 diff --git a/src/util.c b/src/util.c
 index d0facb4..542a8d4 100644
 --- a/src/util.c
