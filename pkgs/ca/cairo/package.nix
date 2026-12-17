@@ -4,6 +4,10 @@ package {
   name = "cairo";
   uses = [ "meson" ];
   meson.defs = {
+    freetype = "enabled";
+    fontconfig = "enabled";
+    png = "enabled";
+    zlib = "enabled";
     xlib = "disabled";
     xcb = "disabled";
     glib = "disabled";

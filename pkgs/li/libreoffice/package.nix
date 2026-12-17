@@ -198,7 +198,8 @@ let
     "--with-galleries=no"
     "--with-theme=colibre"
     "--disable-ccache"
-    "--disable-odk"
+    "--enable-odk" # the SDK: headers, IDL, unoidl-write and friends, in instdir/sdk
+    "--disable-gpgmepp" # OpenPGP signing; NSS does X.509
     "--disable-dbus"
     "--disable-cups"
     "--disable-gstreamer-1-0"
@@ -220,7 +221,6 @@ let
     "--disable-dconf"
     "--disable-gio"
     "--disable-randr"
-    "--disable-database-connectivity"
     "--disable-cve-tests"
     "--disable-zxing"
     "--disable-scripting-beanshell"
@@ -228,7 +228,6 @@ let
     "--disable-ext-wiki-publisher"
     "--disable-librelogo"
     "--disable-epm"
-    "--disable-nss"
     "--without-gssapi"
     "--without-krb5"
     "--without-system-libs"
@@ -259,6 +258,9 @@ let
     "--build=x86_64-pc-cygwin"
     "--disable-cli" # C# UNO bindings: csc.exe
     "--enable-python=system"
+    # NSS and its database: no Windows build of them here yet
+    "--disable-nss"
+    "--disable-database-connectivity"
   ];
 
   # on Windows: configure and gbuild under the seed's busybox-w32 sh, clang-cl the compiler
@@ -376,6 +378,8 @@ package {
         ];
       };
   tests.run = false; # make check is hours of unit tests
+  # gbuild's C objects (oosplash, pyuno's wrapper, clew) come out without DWARF
+  debug = false;
   dependencies = lib.on (!windows) [
     pkgs.argon2
     pkgs.boost
@@ -429,6 +433,7 @@ package {
     pkgs.md4c
     pkgs.mdds
     pkgs.mythes
+    pkgs.nss
     pkgs.openssl
     pkgs.redland
     pkgs.sqlite
