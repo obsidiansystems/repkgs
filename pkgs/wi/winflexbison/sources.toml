@@ -4,7 +4,7 @@ purl = "pkg:github/lexxmark/winflexbison"
 [[source]]
 key = "default"
 url = "https://github.com/lexxmark/winflexbison/archive/refs/tags/v{version}.tar.gz"
-hash = "sha256-jhtx4De1JLo/V2ursM9ZGCBh3x8ZzYYRLwhaiCVg9gs="
+hash = "sha256-47Zcf9JK4wrTGrNbBFHyBVFOn8nwqyVk8fKB66l+oRk="
 
 [pin]
 version = "2.5.25"
