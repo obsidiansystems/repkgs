@@ -1,5 +1,5 @@
 Build on Windows with a given toolchain and a POSIX shell (busybox-w32) instead of a Visual
-Studio installation and Cygwin:
+Studio installation and Cygwin. configure is regenerated here too (autoconf 2.72, as upstream's).
 
 - configure: --with-msvc-tools=<dir> (the MSVC runtime/STL/ATL, laid out as VC/Tools/MSVC/<v>)
   and --with-windows-sdk-dir=<dir> (Windows Kits/10 layout; --with-windows-sdk-version picks a
@@ -7,33 +7,22 @@ Studio installation and Cygwin:
   or devenv. The compiler knows the runtime and SDK headers itself; SOLARINC names them as
   -imsvc (searched after clang-cl's own intrinsics headers, which an -I to the runtime's would
   shadow), and WinResTarget turns those into -I for rc.exe.
-- ML_EXE and LINK_EXE may be given (llvm-ml64, lld-link) rather than found beside cl.exe or as
-  `link` on PATH.
+- ML_EXE, LINK_EXE and DUMPBIN_EXPORTS may be given (llvm-ml64, lld-link, llvm-readobj
+  --coff-exports) rather than found beside cl.exe or on PATH as Visual Studio's.
+- --enable-python=system on Windows: PYTHON_VERSION from that Python, for pyuno's python.exe
+  wrapper, which looks for program/python-core-<version>.
 - An SDK without WiLangId.vbs no longer falls back to a "Program Files (x86)" path that
   PathFormat refuses when 8.3 names are off.
 - BusyBox cp is taken like the BSDs' cp; FIND, SORT and the WIN_* tools come from PATH rather
   than Cygwin's /usr/bin when the shell is not Cygwin's; the "Cygwin zip, not WinNT zip" check
   only under Cygwin itself (`uname -o`).
 - gbuild's Windows rules run their awk filters as `$(gb_AWK) -f`, not through the scripts'
-  #!/usr/bin/gawk, and take the compiler's status with pipefail rather than bash's PIPESTATUS.
+  #!/usr/bin/gawk, and take the compiler's status with pipefail rather than bash's PIPESTATUS;
+  solenv/bin/localestr runs through $(SHELL), as make's $(shell) may not run a script itself.
 
-diff --git a/config_host.mk.in b/config_host.mk.in
-index 67440ae..8772593 100644
---- a/config_host.mk.in
-+++ b/config_host.mk.in
-@@ -513,6 +513,7 @@ export MERGELIBS=@MERGELIBS@
- export MERGELIBS_MORE=@MERGELIBS_MORE@
- MESON=@MESON@
- export ML_EXE=@ML_EXE@
-+export LINK_EXE=@LINK_EXE@
- export MOC5=@MOC5@
- export MOC6=@MOC6@
- MODULAR_JAVA=@MODULAR_JAVA@
-diff --git a/configure.ac b/configure.ac
-index f317d87..91ac33b 100644
 --- a/configure.ac
 +++ b/configure.ac
-@@ -3014,6 +3014,27 @@ AC_ARG_WITH(visual-studio,
+@@ -3014,6 +3014,27 @@
           installed. Currently 2022 (default) is supported.]),
  ,)
  
@@ -61,7 +50,7 @@ index f317d87..91ac33b 100644
  AC_ARG_WITH(windows-sdk,
      AS_HELP_STRING([--with-windows-sdk=<8.0(A)/8.1(A)/10.0>],
          [Specify which Windows SDK, or "Windows Kit", version to use
-@@ -4652,7 +4673,54 @@ SOLARINC=
+@@ -4652,7 +4673,54 @@
  MSBUILD_PATH=
  DEVENV=
  CMAKE=
@@ -117,7 +106,7 @@ index f317d87..91ac33b 100644
      AC_MSG_CHECKING([Visual C++])
      find_msvc "$with_visual_studio"
      if test -z "$vctest"; then
-@@ -4757,6 +4825,8 @@ if test "$_os" = "WINNT"; then
+@@ -4757,6 +4825,8 @@
          CXX=$MSVC_CXX
          CXX_BASE=`first_arg_basename "$CXX"`
      fi
@@ -126,7 +115,7 @@ index f317d87..91ac33b 100644
  
      if test -n "$CC"; then
          # Remove /cl.exe from CC case insensitive
-@@ -4765,7 +4835,11 @@ if test "$_os" = "WINNT"; then
+@@ -4765,7 +4835,11 @@
          PathFormat "$COMPATH"
          COMPATH="$formatted_path"
          COMPATH_unix="$formatted_path_unix"
@@ -139,7 +128,7 @@ index f317d87..91ac33b 100644
  
          VCVER=$vcnumwithdot
          VCTOOLSET=$vctoolset
-@@ -7297,6 +7371,13 @@ find_winsdk()
+@@ -7297,6 +7371,13 @@
  
      unset winsdktest
  
@@ -153,7 +142,7 @@ index f317d87..91ac33b 100644
      for ver in $WINDOWS_SDK_ACCEPTABLE_VERSIONS; do
          find_winsdk_version $ver
          if test -n "$winsdktest"; then
-@@ -7399,6 +7480,9 @@ the  Windows SDK are installed.])
+@@ -7399,6 +7480,9 @@
  
      if test -z "$WINDOWS_SDK_HOME"; then
          AC_MSG_RESULT([no, hoping the necessary headers and libraries will be found anyway!?])
@@ -163,7 +152,7 @@ index f317d87..91ac33b 100644
      elif echo $WINDOWS_SDK_HOME | grep "8.0" >/dev/null 2>/dev/null; then
          WINDOWS_SDK_VERSION=80
          AC_MSG_RESULT([found Windows SDK 8.0 ($WINDOWS_SDK_HOME)])
-@@ -7414,7 +7498,9 @@ the  Windows SDK are installed.])
+@@ -7414,7 +7498,9 @@
      PathFormat "$WINDOWS_SDK_HOME"
      WINDOWS_SDK_HOME="$formatted_path"
      WINDOWS_SDK_HOME_unix="$formatted_path_unix"
@@ -174,7 +163,7 @@ index f317d87..91ac33b 100644
          SOLARINC="$SOLARINC -I$WINDOWS_SDK_HOME/include -I$COMPATH/Include"
          if test -d "$WINDOWS_SDK_HOME_unix/include/um"; then
              SOLARINC="$SOLARINC -I$WINDOWS_SDK_HOME/include/um -I$WINDOWS_SDK_HOME/include/shared"
-@@ -7446,8 +7532,11 @@ the  Windows SDK are installed.])
+@@ -7446,8 +7532,11 @@
          if ! test -e "$WINDOWS_SDK_WILANGID_unix" ; then
              WINDOWS_SDK_WILANGID_unix="C:/Program Files (x86)/Windows Kits/8.1/bin/$WIN_BUILD_ARCH/WiLangId.vbs"
          fi
@@ -188,7 +177,22 @@ index f317d87..91ac33b 100644
      fi
      if test -n "$with_lang" -a "$with_lang" != "en-US"; then
          if test -n "$with_package_format" -a "$with_package_format" != no; then
-@@ -12626,6 +12715,11 @@ if $GNUCP --version 2>/dev/null | grep "coreutils" >/dev/null 2>/dev/null; then
+@@ -10821,6 +10910,14 @@
+ case $enable_python in
+ system)
+     SYSTEM_PYTHON=TRUE
++    if test "$_os" = "WINNT"; then
++        dnl pyuno/zipcore's python.exe finds the interpreter as program/python-core-<version>,
++        dnl which the installation then has to hold, as with the internal one
++        PYTHON_VERSION=`$PYTHON -c 'import platform; print(platform.python_version())'`
++        PYTHON_VERSION_MAJOR=`echo $PYTHON_VERSION | cut -d. -f1`
++        PYTHON_VERSION_MINOR=`echo $PYTHON_VERSION | cut -d. -f2`
++        AC_DEFINE_UNQUOTED([PYTHON_VERSION_STRING], [L"${PYTHON_VERSION}"])
++    fi
+ 
+     if test "x$ac_cv_header_Python_h" != "xyes"; then
+        AC_MSG_ERROR([Python headers not found. You probably want to set both the PYTHON_CFLAGS and PYTHON_LIBS environment variables.])
+@@ -12626,6 +12723,11 @@
      AC_MSG_RESULT([yes])
  elif $GNUCP --version 2>/dev/null | grep "GNU fileutils" >/dev/null 2>/dev/null; then
      AC_MSG_RESULT([yes])
@@ -200,7 +204,7 @@ index f317d87..91ac33b 100644
  else
      case "$build_os" in
      darwin*|netbsd*|openbsd*|freebsd*|dragonfly*)
-@@ -12646,7 +12740,7 @@ AC_SUBST(x_GNUCP)
+@@ -12646,7 +12748,7 @@
  dnl ***************************************
  dnl testing assembler path
  dnl ***************************************
@@ -209,7 +213,7 @@ index f317d87..91ac33b 100644
  if test "$_os" = "WINNT"; then
      case "$WIN_HOST_ARCH" in
      x86) assembler=ml.exe ;;
-@@ -12655,7 +12749,9 @@ if test "$_os" = "WINNT"; then
+@@ -12655,7 +12757,9 @@
      esac
  
      AC_MSG_CHECKING([for the MSVC assembler ($assembler)])
@@ -220,16 +224,18 @@ index f317d87..91ac33b 100644
          ML_EXE=`win_short_path_for_make "$MSVC_HOST_PATH/$assembler"`
          AC_MSG_RESULT([$ML_EXE])
      else
-@@ -12664,6 +12760,8 @@ if test "$_os" = "WINNT"; then
+@@ -12664,6 +12768,10 @@
  fi
  
  AC_SUBST(ML_EXE)
 +AC_ARG_VAR([LINK_EXE], [the MSVC-style linker (e.g. lld-link), when not the link.exe on PATH])
 +AC_SUBST(LINK_EXE)
++AC_ARG_VAR([DUMPBIN_EXPORTS], [how to list a DLL's exports (e.g. llvm-readobj --coff-exports), when not dumpbin -exports])
++AC_SUBST(DUMPBIN_EXPORTS)
  
  dnl ===================================================================
  dnl We need zip and unzip
-@@ -12680,7 +12778,8 @@ test -z "$UNZIP" && AC_MSG_ERROR([unzip is required])
+@@ -12680,7 +12788,8 @@
  dnl ===================================================================
  dnl Zip must be a specific type for different build types.
  dnl ===================================================================
@@ -239,7 +245,7 @@ index f317d87..91ac33b 100644
      if test -n "`$ZIP -h | $GREP -i WinNT`"; then
          AC_MSG_ERROR([$ZIP is not the required Cygwin version of Info-ZIP's zip.exe.])
      fi
-@@ -16319,7 +16418,14 @@ if test "$build_os" = "cygwin" -o "$build_os" = wsl -o -n "$WSL_ONLY_AS_HELPER";
+@@ -16319,7 +16428,14 @@
      ATL_INCLUDE=`win_short_path_for_make "$ATL_INCLUDE"`
  fi
  
@@ -255,11 +261,53 @@ index f317d87..91ac33b 100644
      # sort.exe and find.exe also exist in C:/Windows/system32 so need /usr/bin/
      PathFormat "/usr/bin/find.exe"
      FIND="$formatted_path"
-diff --git a/solenv/gbuild/platform/com_MSC_class.mk b/solenv/gbuild/platform/com_MSC_class.mk
-index 6e3a6da..764101f 100644
+--- a/config_host.mk.in
++++ b/config_host.mk.in
+@@ -513,6 +513,8 @@
+ export MERGELIBS_MORE=@MERGELIBS_MORE@
+ MESON=@MESON@
+ export ML_EXE=@ML_EXE@
++export LINK_EXE=@LINK_EXE@
++export DUMPBIN_EXPORTS=@DUMPBIN_EXPORTS@
+ export MOC5=@MOC5@
+ export MOC6=@MOC6@
+ MODULAR_JAVA=@MODULAR_JAVA@
+--- a/solenv/gbuild/AllLangMoTarget.mk
++++ b/solenv/gbuild/AllLangMoTarget.mk
+@@ -83,7 +83,7 @@
+ 
+ $(foreach lang,$(gb_AllLangMoTarget_LANGS),\
+ $(call gb_Helper_install,$(call gb_AllLangMoTarget_get_target,$(1)), \
+-	$(call gb_MoTarget_get_install_target,$(shell $(SRCDIR)/solenv/bin/localestr $(lang))/LC_MESSAGES/$(1)), \
++	$(call gb_MoTarget_get_install_target,$(shell $(SHELL) $(SRCDIR)/solenv/bin/localestr $(lang))/LC_MESSAGES/$(1)), \
+ 	$(call gb_MoTarget_get_target,$(1)$(lang))))
+ 
+ $$(eval $$(call gb_Module_register_target,$(call gb_AllLangMoTarget_get_target,$(1)),$(call gb_AllLangMoTarget_get_clean_target,$(1))))
+--- a/solenv/gbuild/WinResTarget.mk
++++ b/solenv/gbuild/WinResTarget.mk
+@@ -31,7 +31,7 @@
+ define gb_WinResTarget_WinResTarget_init
+ $(call gb_WinResTarget_get_target,$(1)) : DEFS := $(gb_WinResTarget_DEFAULTDEFS)
+ $(call gb_WinResTarget_get_target,$(1)) : FLAGS := $(gb_RCFLAGS)
+-$(call gb_WinResTarget_get_target,$(1)) : INCLUDE := -I$(SRCDIR)/include $(subst -isystem,-I,$(SOLARINC)) -I$(BUILDDIR)/config_$(gb_Side)
++$(call gb_WinResTarget_get_target,$(1)) : INCLUDE := -I$(SRCDIR)/include $(subst -imsvc,-I,$(subst -isystem,-I,$(SOLARINC))) -I$(BUILDDIR)/config_$(gb_Side)
+ $(call gb_WinResTarget_get_clean_target,$(1)) : RCFILE :=
+ $(call gb_WinResTarget_get_target,$(1)) : RCFILE :=
+ 
+--- a/solenv/gbuild/extensions/post_PackageInfo.mk
++++ b/solenv/gbuild/extensions/post_PackageInfo.mk
+@@ -55,7 +55,7 @@
+ endef
+ 
+ define gb_PackageInfo_emit_l10n_for_one_mo
+-@echo "$(patsubst $(INSTDIR)/%,%,$(call gb_MoTarget_get_install_target,$(shell $(SRCDIR)/solenv/bin/localestr $(2))/LC_MESSAGES/$(1)))" >> $(gb_PackageInfo_get_target)/l10n-$(2).files
++@echo "$(patsubst $(INSTDIR)/%,%,$(call gb_MoTarget_get_install_target,$(shell $(SHELL) $(SRCDIR)/solenv/bin/localestr $(2))/LC_MESSAGES/$(1)))" >> $(gb_PackageInfo_get_target)/l10n-$(2).files
+ 
+ endef
+ 
 --- a/solenv/gbuild/platform/com_MSC_class.mk
 +++ b/solenv/gbuild/platform/com_MSC_class.mk
-@@ -294,7 +294,7 @@ $(call gb_Helper_abbreviate_dirs,\
+@@ -294,15 +294,15 @@
  			-manifestfile:$(WORKDIR)/LinkTarget/$(2).manifest \
  			-pdb:$(call gb_LinkTarget__get_pdb_filename,$(WORKDIR)/LinkTarget/$(2))) \
  		$(if $(ILIBTARGET),-out:$(1) -implib:$(ILIBTARGET),-out:$(1)) \
@@ -268,21 +316,33 @@ index 6e3a6da..764101f 100644
  	$(if $(filter Library,$(TARGETTYPE)),; if [ ! -f $(ILIBTARGET) ]; then rm -f $(1); exit 42; fi) \
  	$(if $(filter Library,$(TARGETTYPE)),&& if [ -f $(WORKDIR)/LinkTarget/$(2).manifest ]; then mt.exe $(MTFLAGS) -nologo -manifest $(WORKDIR)/LinkTarget/$(2).manifest $(SRCDIR)/solenv/gbuild/platform/win_compatibility.manifest -outputresource:$(1)\;2 && touch -r $(1) $(WORKDIR)/LinkTarget/$(2).manifest $(ILIBTARGET); fi) \
  	$(if $(filter Executable,$(TARGETTYPE)),&& if [ -f $(WORKDIR)/LinkTarget/$(2).manifest ]; then mt.exe $(MTFLAGS) -nologo -manifest $(WORKDIR)/LinkTarget/$(2).manifest $(SRCDIR)/solenv/gbuild/platform/win_compatibility.manifest -outputresource:$(1)\;1 && touch -r $(1) $(WORKDIR)/LinkTarget/$(2).manifest; fi) \
-diff --git a/solenv/gbuild/platform/com_MSC_defs.mk b/solenv/gbuild/platform/com_MSC_defs.mk
-index 73aa7af..36ced9c 100644
+ 	$(if $(filter Executable,$(TARGETTYPE)),&& mt.exe $(MTFLAGS) -nologo -manifest $(SRCDIR)/solenv/gbuild/platform/DeclareDPIAware.manifest $(SRCDIR)/solenv/gbuild/platform/UseUtf8.manifest -updateresource:$(1)\;1 ) \
+ 	$(if $(filter Library,$(TARGETTYPE)),&& \
+ 		echo $(notdir $(1)) > $(WORKDIR)/LinkTarget/$(2).exports.tmp && \
+-		$(gb_DUMPBIN) \
+-			-exports $(ILIBTARGET) \
++		$(gb_DUMPBIN_EXPORTS) \
++			$(ILIBTARGET) \
+ 			>> $(WORKDIR)/LinkTarget/$(2).exports.tmp && \
+ 		$(call gb_Helper_replace_if_different_and_touch,$(WORKDIR)/LinkTarget/$(2).exports.tmp,$(WORKDIR)/LinkTarget/$(2).exports,$(1))) \
+ 	; \
 --- a/solenv/gbuild/platform/com_MSC_defs.mk
 +++ b/solenv/gbuild/platform/com_MSC_defs.mk
-@@ -22,7 +22,8 @@ include $(GBUILDDIR)/platform/windows.mk
+@@ -22,8 +22,11 @@
  
  gb_CC := cl
  gb_CXX := cl
 -gb_LINK := link
+-gb_DUMPBIN := dumpbin
 +# LINK_EXE: a given linker (lld-link) rather than the link.exe beside cl.exe on PATH
 +gb_LINK := $(if $(LINK_EXE),$(LINK_EXE),link)
- gb_DUMPBIN := dumpbin
++# DUMPBIN_EXPORTS: a given way to list a DLL's exports (llvm-readobj --coff-exports) rather than
++# `dumpbin -exports` from Visual Studio
++gb_DUMPBIN_EXPORTS := $(if $(DUMPBIN_EXPORTS),$(DUMPBIN_EXPORTS),dumpbin -exports)
  gb_AWK := awk
  gb_CLASSPATHSEP := ;
-@@ -245,14 +246,17 @@ gb_COMPILERNOOPTFLAGS := -Od
+ gb_RC := rc
+@@ -245,14 +248,17 @@
  gb_COMPILERDEBUGOPTFLAGS :=
  
  ifeq ($(gb_FULLDEPS),$(true))
@@ -302,16 +362,318 @@ index 73aa7af..36ced9c 100644
  endef
  endif
  
-diff --git a/solenv/gbuild/WinResTarget.mk b/solenv/gbuild/WinResTarget.mk
-index bc66d42..d99376a 100644
---- a/solenv/gbuild/WinResTarget.mk
-+++ b/solenv/gbuild/WinResTarget.mk
-@@ -31,7 +31,7 @@ endef
- define gb_WinResTarget_WinResTarget_init
- $(call gb_WinResTarget_get_target,$(1)) : DEFS := $(gb_WinResTarget_DEFAULTDEFS)
- $(call gb_WinResTarget_get_target,$(1)) : FLAGS := $(gb_RCFLAGS)
--$(call gb_WinResTarget_get_target,$(1)) : INCLUDE := -I$(SRCDIR)/include $(subst -isystem,-I,$(SOLARINC)) -I$(BUILDDIR)/config_$(gb_Side)
-+$(call gb_WinResTarget_get_target,$(1)) : INCLUDE := -I$(SRCDIR)/include $(subst -imsvc,-I,$(subst -isystem,-I,$(SOLARINC))) -I$(BUILDDIR)/config_$(gb_Side)
- $(call gb_WinResTarget_get_clean_target,$(1)) : RCFILE :=
- $(call gb_WinResTarget_get_target,$(1)) : RCFILE :=
+--- a/configure
++++ b/configure
+@@ -926,6 +926,8 @@
+ TOUCH
+ UNZIP
+ ZIP
++DUMPBIN_EXPORTS
++LINK_EXE
+ ML_EXE
+ x_GNUCP
+ GNUPATCH
+@@ -1874,6 +1876,9 @@
+ with_perl_home
+ with_doxygen
+ with_visual_studio
++with_msvc_tools
++with_windows_sdk_dir
++with_windows_sdk_version
+ with_windows_sdk
+ with_lang
+ with_locales
+@@ -2093,6 +2098,9 @@
+ LIBEXTTEXTCAT_LIBS
+ LIBNUMBERTEXT_CFLAGS
+ LIBNUMBERTEXT_LIBS
++ML_EXE
++LINK_EXE
++DUMPBIN_EXPORTS
+ EPOXY_CFLAGS
+ EPOXY_LIBS
+ GTK3_CFLAGS
+@@ -3524,6 +3532,20 @@
+                           Specify which Visual Studio version to use in case
+                           several are installed. Currently 2022 (default) is
+                           supported.
++  --with-msvc-tools=<dir> Use the MSVC C/C++ runtime, STL and ATL in <dir>
++                          (laid out as VC/Tools/MSVC/<version>: include, lib,
++                          atlmfc) instead of looking for a Visual Studio
++                          installation. CC and CXX must be given (for example
++                          clang-cl), and --with-windows-sdk-dir too. No
++                          vswhere, registry, MSBuild or devenv is then used.
++  --with-windows-sdk-dir=<dir>
++                          With --with-msvc-tools: the Windows SDK and UCRT
++                          root (laid out as Windows Kits/10: Include, Lib,
++                          bin), whose newest version is used unless
++                          --with-windows-sdk-version says otherwise.
++  --with-windows-sdk-version=<10.0.x.0>
++                          With --with-windows-sdk-dir: which version of the
++                          SDK there to use.
+   --with-windows-sdk=<8.0(A)/8.1(A)/10.0>
+                           Specify which Windows SDK, or "Windows Kit", version
+                           to use in case the one that came with the selected
+@@ -3967,6 +3989,13 @@
+               C compiler flags for LIBNUMBERTEXT, overriding pkg-config
+   LIBNUMBERTEXT_LIBS
+               linker flags for LIBNUMBERTEXT, overriding pkg-config
++  ML_EXE      the MSVC-style assembler (ml64.exe, or e.g. llvm-ml64), when not
++              the one beside cl.exe
++  LINK_EXE    the MSVC-style linker (e.g. lld-link), when not the link.exe on
++              PATH
++  DUMPBIN_EXPORTS
++              how to list a DLL's exports (e.g. llvm-readobj --coff-exports),
++              when not dumpbin -exports
+   EPOXY_CFLAGS
+               C compiler flags for EPOXY, overriding pkg-config
+   EPOXY_LIBS  linker flags for EPOXY, overriding pkg-config
+@@ -12750,6 +12779,30 @@
  
+ 
+ 
++# Check whether --with-msvc-tools was given.
++if test ${with_msvc_tools+y}
++then :
++  withval=$with_msvc_tools;
++fi
++
++
++
++# Check whether --with-windows-sdk-dir was given.
++if test ${with_windows_sdk_dir+y}
++then :
++  withval=$with_windows_sdk_dir;
++fi
++
++
++
++# Check whether --with-windows-sdk-version was given.
++if test ${with_windows_sdk_version+y}
++then :
++  withval=$with_windows_sdk_version;
++fi
++
++
++
+ # Check whether --with-windows-sdk was given.
+ if test ${with_windows_sdk+y}
+ then :
+@@ -14904,7 +14957,53 @@
+ MSBUILD_PATH=
+ DEVENV=
+ CMAKE=
+-if test "$_os" = "WINNT"; then
++if test "$_os" = "WINNT" -a -n "$with_msvc_tools"; then
++            { printf "%s\n" "$as_me:${as_lineno-$LINENO}: checking for the MSVC tools given" >&5
++printf %s "checking for the MSVC tools given... " >&6; }
++    if test -z "$CC" -o -z "$CXX"; then
++        as_fn_error $? "--with-msvc-tools needs CC and CXX" "$LINENO" 5
++    fi
++    if test -z "$with_windows_sdk_dir"; then
++        as_fn_error $? "--with-msvc-tools needs --with-windows-sdk-dir" "$LINENO" 5
++    fi
++    PathFormat "$with_msvc_tools"
++    if test ! -f "$formatted_path_unix/include/vcruntime.h"; then
++        as_fn_error $? "no include/vcruntime.h in $formatted_path" "$LINENO" 5
++    fi
++    { printf "%s\n" "$as_me:${as_lineno-$LINENO}: result: $formatted_path" >&5
++printf "%s\n" "$formatted_path" >&6; }
++    COMPATH="$formatted_path"
++    vcyear=2022
++    vcnumwithdot=17.14
++    vctoolset=v143
++    VC_PRODUCT_DIR=
++    MSVC_CXX="$CXX"
++    CC_BASE=`first_arg_basename "$CC"`
++    CXX_BASE=`first_arg_basename "$CXX"`
++
++    { printf "%s\n" "$as_me:${as_lineno-$LINENO}: checking for UCRT location" >&5
++printf %s "checking for UCRT location... " >&6; }
++    PathFormat "$with_windows_sdk_dir"
++    UCRTSDKDIR="$formatted_path/"
++    UCRTSDKDIR_unix="$formatted_path_unix/"
++    UCRTVERSION="$with_windows_sdk_version"
++    if test -z "$UCRTVERSION"; then
++        UCRTVERSION=`ls "${UCRTSDKDIR_unix}Include" | sort -t. -k1,1n -k2,2n -k3,3n -k4,4n | tail -1`
++    fi
++    if test ! -d "${UCRTSDKDIR_unix}Include/$UCRTVERSION/ucrt"; then
++        as_fn_error $? "no Include/$UCRTVERSION/ucrt in $UCRTSDKDIR" "$LINENO" 5
++    fi
++    { printf "%s\n" "$as_me:${as_lineno-$LINENO}: result: $UCRTSDKDIR ($UCRTVERSION)" >&5
++printf "%s\n" "$UCRTSDKDIR ($UCRTVERSION)" >&6; }
++    PathFormat "${UCRTSDKDIR}Include/$UCRTVERSION/ucrt"
++    ucrtincpath_formatted=$formatted_path
++                sdkincpath="${UCRTSDKDIR}Include/$UCRTVERSION"
++    for i in "$COMPATH/include" "$sdkincpath/ucrt" "$sdkincpath/um" "$sdkincpath/shared" "$sdkincpath/winrt"; do
++        SOLARINC="$SOLARINC -imsvc$i"
++    done
++
++
++elif test "$_os" = "WINNT"; then
+     { printf "%s\n" "$as_me:${as_lineno-$LINENO}: checking Visual C++" >&5
+ printf %s "checking Visual C++... " >&6; }
+     find_msvc "$with_visual_studio"
+@@ -15016,6 +15115,8 @@
+         CXX=$MSVC_CXX
+         CXX_BASE=`first_arg_basename "$CXX"`
+     fi
++fi
++if test "$_os" = "WINNT"; then
+ 
+     if test -n "$CC"; then
+         # Remove /cl.exe from CC case insensitive
+@@ -15025,7 +15126,11 @@
+         PathFormat "$COMPATH"
+         COMPATH="$formatted_path"
+         COMPATH_unix="$formatted_path_unix"
+-        CPPFLAGS="$CPPFLAGS -I$COMPATH/Include"
++        # a given toolchain has the runtime headers among its system ones already, after the
++        # compiler's own intrinsics headers, which the runtime's same-named ones would shadow
++        if test -z "$with_msvc_tools"; then
++            CPPFLAGS="$CPPFLAGS -I$COMPATH/Include"
++        fi
+ 
+         VCVER=$vcnumwithdot
+         VCTOOLSET=$vctoolset
+@@ -19335,6 +19440,13 @@
+ 
+     unset winsdktest
+ 
++    if test -n "$with_windows_sdk_dir"; then
++        winsdktest=$with_windows_sdk_dir
++        winsdkbinsubdir=$UCRTVERSION
++        winsdklibsubdir=$UCRTVERSION
++        return
++    fi
++
+     for ver in $WINDOWS_SDK_ACCEPTABLE_VERSIONS; do
+         find_winsdk_version $ver
+         if test -n "$winsdktest"; then
+@@ -19442,6 +19554,10 @@
+     if test -z "$WINDOWS_SDK_HOME"; then
+         { printf "%s\n" "$as_me:${as_lineno-$LINENO}: result: no, hoping the necessary headers and libraries will be found anyway!?" >&5
+ printf "%s\n" "no, hoping the necessary headers and libraries will be found anyway!?" >&6; }
++    elif test -n "$with_windows_sdk_dir"; then
++        WINDOWS_SDK_VERSION=10
++        { printf "%s\n" "$as_me:${as_lineno-$LINENO}: result: given Windows SDK $winsdklibsubdir ($WINDOWS_SDK_HOME)" >&5
++printf "%s\n" "given Windows SDK $winsdklibsubdir ($WINDOWS_SDK_HOME)" >&6; }
+     elif echo $WINDOWS_SDK_HOME | grep "8.0" >/dev/null 2>/dev/null; then
+         WINDOWS_SDK_VERSION=80
+         { printf "%s\n" "$as_me:${as_lineno-$LINENO}: result: found Windows SDK 8.0 ($WINDOWS_SDK_HOME)" >&5
+@@ -19460,7 +19576,9 @@
+     PathFormat "$WINDOWS_SDK_HOME"
+     WINDOWS_SDK_HOME="$formatted_path"
+     WINDOWS_SDK_HOME_unix="$formatted_path_unix"
+-    if test "$build_os" = "cygwin" -o "$build_os" = "wsl" -o -n "$WSL_ONLY_AS_HELPER"; then
++    if test -n "$with_msvc_tools"; then
++        : # the compiler knows the SDK and runtime headers itself
++    elif test "$build_os" = "cygwin" -o "$build_os" = "wsl" -o -n "$WSL_ONLY_AS_HELPER"; then
+         SOLARINC="$SOLARINC -I$WINDOWS_SDK_HOME/include -I$COMPATH/Include"
+         if test -d "$WINDOWS_SDK_HOME_unix/include/um"; then
+             SOLARINC="$SOLARINC -I$WINDOWS_SDK_HOME/include/um -I$WINDOWS_SDK_HOME/include/shared"
+@@ -19485,8 +19603,11 @@
+         if ! test -e "$WINDOWS_SDK_WILANGID_unix" ; then
+             WINDOWS_SDK_WILANGID_unix="C:/Program Files (x86)/Windows Kits/8.1/bin/$WIN_BUILD_ARCH/WiLangId.vbs"
+         fi
+-        PathFormat "$WINDOWS_SDK_WILANGID_unix"
+-        WINDOWS_SDK_WILANGID="$formatted_path"
++        # only an existing one: PathFormat refuses a path with spaces it cannot shorten
++        if test -e "$WINDOWS_SDK_WILANGID_unix"; then
++            PathFormat "$WINDOWS_SDK_WILANGID_unix"
++            WINDOWS_SDK_WILANGID="$formatted_path"
++        fi
+     fi
+     if test -n "$with_lang" -a "$with_lang" != "en-US"; then
+         if test -n "$with_package_format" -a "$with_package_format" != no; then
+@@ -26179,7 +26300,7 @@
+             { printf "%s\n" "$as_me:${as_lineno-$LINENO}: checking whether the assembler ($NASM $NAFLAGS) works" >&5
+ printf %s "checking whether the assembler ($NASM $NAFLAGS) works... " >&6; }
+             cat > conftest.asm << EOF
+-            %line 26182 "configure"
++            %line 26303 "configure"
+                     section .text
+                     global  _main,main
+             _main:
+@@ -34246,6 +34367,13 @@
+ case $enable_python in
+ system)
+     SYSTEM_PYTHON=TRUE
++    if test "$_os" = "WINNT"; then
++                        PYTHON_VERSION=`$PYTHON -c 'import platform; print(platform.python_version())'`
++        PYTHON_VERSION_MAJOR=`echo $PYTHON_VERSION | cut -d. -f1`
++        PYTHON_VERSION_MINOR=`echo $PYTHON_VERSION | cut -d. -f2`
++        printf "%s\n" "#define PYTHON_VERSION_STRING L\"${PYTHON_VERSION}\"" >>confdefs.h
++
++    fi
+ 
+     if test "x$ac_cv_header_Python_h" != "xyes"; then
+        as_fn_error $? "Python headers not found. You probably want to set both the PYTHON_CFLAGS and PYTHON_LIBS environment variables." "$LINENO" 5
+@@ -45000,6 +45128,11 @@
+ elif $GNUCP --version 2>/dev/null | grep "GNU fileutils" >/dev/null 2>/dev/null; then
+     { printf "%s\n" "$as_me:${as_lineno-$LINENO}: result: yes" >&5
+ printf "%s\n" "yes" >&6; }
++elif $GNUCP --help 2>&1 | grep BusyBox >/dev/null 2>/dev/null; then
++        x_GNUCP=\#
++    GNUCP=''
++    { printf "%s\n" "$as_me:${as_lineno-$LINENO}: result: no gnucp found - using BusyBox cp" >&5
++printf "%s\n" "no gnucp found - using BusyBox cp" >&6; }
+ else
+     case "$build_os" in
+     darwin*|netbsd*|openbsd*|freebsd*|dragonfly*)
+@@ -45018,7 +45151,7 @@
+ 
+ 
+ 
+-ML_EXE=""
++
+ if test "$_os" = "WINNT"; then
+     case "$WIN_HOST_ARCH" in
+     x86) assembler=ml.exe ;;
+@@ -45028,7 +45161,10 @@
+ 
+     { printf "%s\n" "$as_me:${as_lineno-$LINENO}: checking for the MSVC assembler ($assembler)" >&5
+ printf %s "checking for the MSVC assembler ($assembler)... " >&6; }
+-    if test -f "$MSVC_HOST_PATH/$assembler"; then
++    if test -n "$ML_EXE"; then
++        { printf "%s\n" "$as_me:${as_lineno-$LINENO}: result: $ML_EXE (given)" >&5
++printf "%s\n" "$ML_EXE (given)" >&6; }
++    elif test -f "$MSVC_HOST_PATH/$assembler"; then
+         ML_EXE=`win_short_path_for_make "$MSVC_HOST_PATH/$assembler"`
+         { printf "%s\n" "$as_me:${as_lineno-$LINENO}: result: $ML_EXE" >&5
+ printf "%s\n" "$ML_EXE" >&6; }
+@@ -45039,6 +45175,10 @@
+ 
+ 
+ 
++
++
++
++
+ # Extract the first word of "zip", so it can be a program name with args.
+ set dummy zip; ac_word=$2
+ { printf "%s\n" "$as_me:${as_lineno-$LINENO}: checking for $ac_word" >&5
+@@ -45138,7 +45278,7 @@
+ 
+ test -z "$UNZIP" && as_fn_error $? "unzip is required" "$LINENO" 5
+ 
+-if test $build_os = cygwin; then
++if test $build_os = cygwin -a "`uname -o 2>/dev/null`" = Cygwin; then
+     if test -n "`$ZIP -h | $GREP -i WinNT`"; then
+         as_fn_error $? "$ZIP is not the required Cygwin version of Info-ZIP's zip.exe." "$LINENO" 5
+     fi
+@@ -54055,7 +54195,13 @@
+     ATL_INCLUDE=`win_short_path_for_make "$ATL_INCLUDE"`
+ fi
+ 
+-if test "$build_os" = "cygwin"; then
++if test "$build_os" = "cygwin" -a "`uname -o 2>/dev/null`" != Cygwin; then
++        FIND=`command -v find`
++    SORT=`command -v sort`
++    WIN_GREP=`command -v grep`
++    WIN_LS=`command -v ls`
++    WIN_TOUCH=`command -v touch`
++elif test "$build_os" = "cygwin"; then
+     # sort.exe and find.exe also exist in C:/Windows/system32 so need /usr/bin/
+     PathFormat "/usr/bin/find.exe"
+     FIND="$formatted_path"

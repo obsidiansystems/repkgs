@@ -10,6 +10,7 @@
   platform,
   lib,
   on,
+  fetch,
 }:
 let
   without = drop: builtins.filter (x: !builtins.elem x drop);
@@ -183,68 +184,150 @@ let
     "zstd"
     "zxcvbn-c"
   ];
+  # configure flags for every platform
+  commonFlags = [
+    # every external is in --with-external-tar already: nothing to download, so no wget or curl
+    "--disable-fetch-external"
+    "--disable-opensymbol"
+    "--without-java"
+    "--without-help"
+    "--without-helppack-integration"
+    "--without-myspell-dicts"
+    "--without-fonts"
+    "--without-doxygen"
+    "--with-galleries=no"
+    "--with-theme=colibre"
+    "--disable-ccache"
+    "--disable-odk"
+    "--disable-dbus"
+    "--disable-cups"
+    "--disable-gstreamer-1-0"
+    "--disable-skia"
+    "--disable-online-update"
+    "--disable-extension-update"
+    "--disable-extension-integration"
+    "--disable-sdremote"
+    "--disable-report-builder"
+    "--disable-lpsolve"
+    "--disable-coinmp"
+    "--disable-firebird-sdbc"
+    "--disable-postgresql-sdbc"
+    "--disable-mariadb-sdbc"
+    "--disable-ldap"
+    "--disable-pdfimport"
+    "--disable-poppler"
+    "--disable-libcmis"
+    "--disable-dconf"
+    "--disable-gio"
+    "--disable-randr"
+    "--disable-database-connectivity"
+    "--disable-cve-tests"
+    "--disable-zxing"
+    "--disable-scripting-beanshell"
+    "--disable-scripting-javascript"
+    "--disable-ext-wiki-publisher"
+    "--disable-librelogo"
+    "--disable-epm"
+    "--disable-nss"
+    "--without-gssapi"
+    "--without-krb5"
+    "--without-system-libs"
+    "--without-system-headers"
+  ];
+  # Windows: the MSVC runtime and SDK with ATL and the SDK's tools (midl, rc, mt), which the
+  # toolchain's own sysroot leaves out
+  windowsSdk = fetch.windowsSdk {
+    manifest = pkgs.windows-sdk.sources.fetch "default";
+    arch = platform.cpu;
+    extras = [
+      "atl"
+      "tools"
+    ];
+  };
+  # busybox applets LibreOffice's configure and gbuild look for by name, which the seed has no
+  # file for: copies of busybox under those names
+  windowsApplets = [
+    "unzip"
+    "gunzip"
+    "xzcat"
+    "bunzip2"
+    "md5sum"
+    "sha256sum"
+  ];
+  windowsFlags = [
+    # config.guess knows no busybox-w32; LibreOffice's Windows code paths key on cygwin
+    "--build=x86_64-pc-cygwin"
+    "--disable-cli" # C# UNO bindings: csc.exe
+    "--enable-python=system"
+  ];
+
+  # on Windows: configure and gbuild under the seed's busybox-w32 sh, clang-cl the compiler
+  # (lld-link, llvm-ml64, llvm-readobj for what Visual Studio's link, ml64 and dumpbin do), the
+  # runtime and SDK from windowsSdk, cpython314 the Python. Paths with forward slashes throughout,
+  # as busybox-w32 and gbuild take them
+  windowsPhases = [
+    "libreoffice.tarballs"
+    {
+      name = "build";
+      run = ''
+        let top = ($env.NIX_BUILD_TOP | str replace -a '\' '/')
+        let sdk = ('${windowsSdk}' | str replace -a '\' '/')
+        let py = ('${pkgs.cpython314}' | str replace -a '\' '/')
+        let v = (ls $"($sdk)/sdk/include" | get name | path basename | first)
+        let arch = ({x86_64: x64, aarch64: arm64} | get $c.platform.cpu)
+        let tools = $"($top)/tools"
+        mkdir $tools
+        # cygpath for busybox-w32 paths, as a program: make's $(shell) runs it without a shell
+        x clang-cl /nologo /O2 /MD '${./windows/cygpath.c}' $"/Fe:($tools)/cygpath.exe"
+        let busybox = (which busybox | get 0.path)
+        for n in ('${builtins.toJSON windowsApplets}' | from json) { cp $busybox $"($tools)/($n).exe" }
+        $env.PATH = ($env.PATH | prepend [$tools $"($sdk)/sdk/bin/($v)/($arch)" $"($py)"])
+        # midl and rc find the SDK's headers through INCLUDE, as in a Visual Studio environment
+        $env.INCLUDE = ([crt/include crt/atlmfc/include $"sdk/include/($v)/ucrt" $"sdk/include/($v)/um"
+          $"sdk/include/($v)/shared" $"sdk/include/($v)/winrt"] | each { $"($sdk)/($in)" } | str join ";")
+        # Python.h names its import library itself (#pragma comment(lib))
+        $env.LIB = $"($py)/libs"
+        $env.CC = "clang-cl.exe"
+        $env.CXX = "clang-cl.exe"
+        $env.ML_EXE = (which llvm-ml64 | get 0.path | str replace -a '\' '/')
+        $env.LINK_EXE = (which lld-link | get 0.path | str replace -a '\' '/')
+        $env.DUMPBIN_EXPORTS = $"(which llvm-readobj | get 0.path | str replace -a '\' '/') --coff-exports"
+        $env.MAKE = (which make | get 0.path | str replace -a '\' '/')
+        $env.PKG_CONFIG = (which pkgconf | get 0.path | str replace -a '\' '/')
+        $env.PYTHON = $"($py)/python.exe"
+        $env.PYTHON_CFLAGS = $"-I($py)/include"
+        $env.PYTHON_LIBS = $"($py)/libs/python314.lib"
+        # the Makefile refuses to build as root, and `id -u` is 0 under busybox-w32
+        $env.container = "busybox-w32"
+        (x sh ./configure ...('${builtins.toJSON (commonFlags ++ windowsFlags)}' | from json)
+          $"--with-external-tar=($top)/tarballs" $"--with-msvc-tools=($sdk)/crt"
+          $"--with-windows-sdk-dir=($sdk)/sdk" $"--with-windows-sdk-version=($v)")
+        x make $"-j($c.njobs)" build
+      '';
+    }
+    "libreoffice.install"
+  ];
+
 in
 package {
   name = "libreoffice";
-  uses = [ "autotools" ];
+  # on Windows gbuild runs under busybox-w32 with clang-cl (windowsPhases): no autotools build
+  # system, whose configure and libtool do not know the MSVC ABI
+  uses = on (!windows) [ "autotools" ];
   patches = [
     ./no-opensymbol.patch
     # headers newer libc++ no longer pulls in transitively
     ./missing-includes.patch
-  ];
-  autotools = {
+  ]
+  # a given toolchain instead of a Visual Studio installation, a POSIX shell instead of Cygwin
+  ++ on windows [ ./windows-given-toolchain.patch ];
+  autotools = on (!windows) {
     # gbuild builds in the source tree, workdir/ and instdir/ beside it
     outOfTree = false;
     flags = [
       "--with-external-tar=/build/tarballs"
-      # every external is in that directory already: nothing to download, so no wget or curl
-      "--disable-fetch-external"
-      "--disable-opensymbol"
-      "--without-java"
-      "--without-help"
-      "--without-helppack-integration"
-      "--without-myspell-dicts"
-      "--without-fonts"
-      "--without-doxygen"
-      "--with-galleries=no"
-      "--with-theme=colibre"
-      "--disable-ccache"
-      "--disable-odk"
-      "--disable-dbus"
-      "--disable-cups"
-      "--disable-gstreamer-1-0"
-      "--disable-skia"
-      "--disable-online-update"
-      "--disable-extension-update"
-      "--disable-extension-integration"
-      "--disable-sdremote"
-      "--disable-report-builder"
-      "--disable-lpsolve"
-      "--disable-coinmp"
-      "--disable-firebird-sdbc"
-      "--disable-postgresql-sdbc"
-      "--disable-mariadb-sdbc"
-      "--disable-ldap"
-      "--disable-pdfimport"
-      "--disable-poppler"
-      "--disable-libcmis"
-      "--disable-dconf"
-      "--disable-gio"
-      "--disable-randr"
-      "--disable-database-connectivity"
-      "--disable-cve-tests"
-      "--disable-zxing"
-      "--disable-scripting-beanshell"
-      "--disable-scripting-javascript"
-      "--disable-ext-wiki-publisher"
-      "--disable-librelogo"
-      "--disable-epm"
-      "--disable-nss"
-      "--without-gssapi"
-      "--without-krb5"
-      "--without-system-libs"
-      "--without-system-headers"
     ]
+    ++ commonFlags
     # LibreOffice's Linux build always takes fontconfig from the system. No GUI toolkit there yet:
     # the headless office (conversions, scripting)
     ++ on (!windows) (
@@ -266,28 +349,34 @@ package {
     buildTarget = [ "build" ]; # gbuild; `make check` is separate
   };
   env.LO_EXTERNALS = builtins.toJSON (map sources.fetch (without system externals));
-  phases.before."autotools.configure" = [ "libreoffice.tarballs" ];
-  phases.replace."autotools.install" = [ "libreoffice.install" ];
-  # --enable-python=system asks distutils for the headers and library, which Python 3.12 dropped;
-  # it takes them from the environment instead
-  phases.replace."autotools.configure" = if windows then [ "autotools.configure" ] else [
-    {
-      name = "configure";
-      run = ''
-        $env.PYTHON_CFLAGS = (^pkg-config --cflags python3-embed | str trim)
-        $env.PYTHON_LIBS = (^pkg-config --libs python3-embed | str trim)
-        # it runs `$PYTHON meson`, which wants the script: ours is .meson behind its launcher
-        $env.MESON = (which meson | get 0.path | path dirname | path join .meson)
-        # external/xmlsec's autoreconf wants pkg.m4, and ACLOCAL_PATH has only dependencies'
-        # macros; the build that follows runs in this environment
-        # externals' boost.m4 (liborcus) tries the compiler's default path only after `cd ""`
-        # fails under sh, so it never finds the headers unless told where boost is
-        $env.BOOST_ROOT = ($c.deps | where name == boost | get 0.root)
-        $env.ACLOCAL_PATH = ([$env.ACLOCAL_PATH? (tool pkgconf | path dirname -n 2 | path join share aclocal)] | compact -e | str join ":")
-        autotools configure
-      '';
-    }
-  ];
+  phases =
+    if windows then
+      windowsPhases
+    else
+      {
+        before."autotools.configure" = [ "libreoffice.tarballs" ];
+        replace."autotools.install" = [ "libreoffice.install" ];
+        # --enable-python=system asks distutils for the headers and library, which Python 3.12
+        # dropped; it takes them from the environment instead
+        replace."autotools.configure" = [
+          {
+            name = "configure";
+            run = ''
+              $env.PYTHON_CFLAGS = (^pkg-config --cflags python3-embed | str trim)
+              $env.PYTHON_LIBS = (^pkg-config --libs python3-embed | str trim)
+              # it runs `$PYTHON meson`, which wants the script: ours is .meson behind its launcher
+              $env.MESON = (which meson | get 0.path | path dirname | path join .meson)
+              # external/xmlsec's autoreconf wants pkg.m4, and ACLOCAL_PATH has only dependencies'
+              # macros; the build that follows runs in this environment
+              # externals' boost.m4 (liborcus) tries the compiler's default path only after `cd ""`
+              # fails under sh, so it never finds the headers unless told where boost is
+              $env.BOOST_ROOT = ($c.deps | where name == boost | get 0.root)
+              $env.ACLOCAL_PATH = ([$env.ACLOCAL_PATH? (tool pkgconf | path dirname -n 2 | path join share aclocal)] | compact -e | str join ":")
+              autotools configure
+            '';
+          }
+        ];
+      };
   tests.run = false; # make check is hours of unit tests
   dependencies = lib.on (!windows) [
     pkgs.argon2
