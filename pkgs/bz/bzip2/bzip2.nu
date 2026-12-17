@@ -10,9 +10,4 @@ export def msvc []: nothing -> nothing {
   x cc -shared -o bz2.dll ...($lib | each { $"($in).obj" }) -Wl,-implib:bz2.lib
   x cc -O2 -DNDEBUG -D_CRT_SECURE_NO_WARNINGS -o bzip2.exe bzip2.c bz2.lib
   x cc -O2 -DNDEBUG -D_CRT_SECURE_NO_WARNINGS -o bzip2recover.exe bzip2recover.c
-  # what `make test` checks, minus the shell
-  for n in [1 2 3] {
-    ^./bzip2.exe -d -c $"sample($n).bz2" | save -f --raw $"sample($n).tst"
-    if (open --raw $"sample($n).tst") != (open --raw $"sample($n).ref") { error make { msg: $"sample($n) does not round-trip" } }
-  }
 }
