@@ -1,0 +1,12 @@
+[upstream]
+purl = "pkg:pypi/pywin32"
+
+[[source]]
+key = "x86_64-windows"
+url = "https://files.pythonhosted.org/packages/cp314/p/pywin32/pywin32-{version}-cp314-cp314-win_amd64.whl"
+hash = "sha256-pN06hIKQ73JDR7GfMBBFgx2OgC+kRk9JG5ix4KCBQy4="
+unpack = false
+
+[pin]
+version = "312"
+date = "2026-06-04"

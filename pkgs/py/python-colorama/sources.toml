@@ -1,0 +1,12 @@
+[upstream]
+purl = "pkg:pypi/colorama"
+
+[[source]]
+key = "default"
+url = "https://files.pythonhosted.org/packages/py2.py3/c/colorama/colorama-{version}-py2.py3-none-any.whl"
+hash = "sha256-Tx2ZkfWswMoRn51ENiC3f51rM3A+UQEcFrr1evsoX8Y="
+unpack = false
+
+[pin]
+version = "0.4.6"
+date = "2022-10-25"
