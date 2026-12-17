@@ -1,0 +1,10 @@
+[upstream]
+purl = "pkg:generic/libwpd?url=https://sourceforge.net/projects/libwpd/files/libwpd/"
+
+[[source]]
+key = "default"
+url = "https://downloads.sourceforge.net/libwpd/libwpd-{version}.tar.xz"
+hash = "sha256-MbsvU7i/QKpYMVuv7dPVVZ+LR1CkB9c0kEcIb8xcL6c="
+
+[pin]
+version = "0.10.3"

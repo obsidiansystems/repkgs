@@ -1,0 +1,10 @@
+[upstream]
+purl = "pkg:generic/libe-book?url=https://sourceforge.net/projects/libebook/files/"
+
+[[source]]
+key = "default"
+url = "https://downloads.sourceforge.net/libebook/libe-book-{version}.tar.xz"
+hash = "sha256-cahg8NoCMHgjo17DJ1AB+ZLO4M9VqOMl++p/pdkJhuI="
+
+[pin]
+version = "0.1.4"
