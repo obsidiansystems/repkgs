@@ -11,6 +11,8 @@ package {
   cmake.defs = {
     CMAKE_C_COMPILER = "${pkgs.clang-cl}/bin/clang-cl.exe";
     CMAKE_CXX_COMPILER = "${pkgs.clang-cl}/bin/clang-cl.exe";
+    # cmake_minimum_required(VERSION 3.0.0), which current CMake refuses
+    CMAKE_POLICY_VERSION_MINIMUM = "3.5";
   };
   # no install rules: the programs land in bin/Release of the source tree
   phases.replace."cmake.install" = [
