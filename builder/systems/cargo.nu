@@ -119,7 +119,7 @@ export def install []: nothing -> nothing {
 # the packages of a git checkout (any Cargo.toml with a [package] below `tree`) as [patch] entries
 # name -> {path}. Path dependencies inside it resolve there, workspace inheritance included
 def git-crates [tree: string]: nothing -> record {
-  glob $"($tree)/**/Cargo.toml" | each {|m| {m: $m, t: (open $m)} } | where { $in.t.package?.name? != null } | each {|e| {($e.t.package.name): {path: ($e.m | path dirname)}} } | into record
+  files $"($tree)/**/Cargo.toml" | each {|m| {m: $m, t: (open $m)} } | where { $in.t.package?.name? != null } | each {|e| {($e.t.package.name): {path: ($e.m | path dirname)}} } | into record
 }
 
 # `cargo.dyndrv`, in nix/package.nix's `units` producer (builder-rpc-v0): cargo-dyndrv reads
