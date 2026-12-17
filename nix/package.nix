@@ -606,7 +606,7 @@ let
   # instead of running cargo (builder/systems/cargo.nu)
   drvName = if platform.cross then "${name}-${platform.name}" else name;
   dyndrv = elem "cargo" uses && spec.cargo.dyndrv or false;
-  unitNames = args.bin or [ name ];
+  unitNames = if spec.cargo.units or [ ] != [ ] then spec.cargo.units else args.bin or [ name ];
   units = derivation (
     common
     // {

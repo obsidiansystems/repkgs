@@ -5,14 +5,14 @@ purl = "pkg:github/obsidiansystems/cargo-dyndrv"
 [[source]]
 key = "default"
 url = "https://github.com/obsidiansystems/cargo-dyndrv/archive/{commit}.tar.gz"
-hash = "sha256-aeY0pmZWMsMMmHmAmuw+pUWCF1N1USN7B6ng69uFnWw="
+hash = "sha256-8X5HIRyP3DSg525o85Tmf8uxVjrZQRYQvLWLdyocr00="
 
-# the commit Cargo.lock pins for the harmonia crates
+# the commit Cargo.lock pins for the harmonia crates (`windows-client`, which builds on Windows)
 [[source]]
 key = "harmonia"
-url = "https://github.com/nix-community/harmonia/archive/b14686ad852e280d877577fd1db5e696320b14e5.tar.gz"
-hash = "sha256-hPdQB+DWc/q6w/wnTVGCS8iugEGd60Ym3x2eWvVw3ss="
+url = "https://github.com/obsidiansystems/harmonia/archive/7422ff15274dcbb64c39d5ec444961f947e50c08.tar.gz"
+hash = "sha256-3pRAfgwPZnvtH7NgXw8lIYm48yqhiD0zlns8Zf9Tu7I="
 
 [pin]
 version = "0.1.0-unstable-2026-12-17"
-commit = "dc51ce77a06bd361bd1ceb46e9839c806cc8ec63"
+commit = "9be70670058232f11e1ad2a9a1a14d6b8c822d07"

@@ -10,6 +10,7 @@ export const OPTIONS = {
   cratePatches: {default: {}, doc: "crate name -> patches applied to its vendored copy (-p1 inside the crate)"}
   git: {default: {}, doc: "repository URL (as Cargo.toml spells it) -> its tree, for crates the lock pins by commit (with `fetch.cargoVendor { git }`)"}
   dyndrv: {default: false, doc: "build through cargo-dyndrv: a derivation per crate compile (nix/package.nix `units`)"}
+  units: {default: [], doc: "with `dyndrv`: the cargo targets whose outputs the package takes (default: its `bin`, else its name); a cdylib by its library name"}
 }
 
 # features and `cargo.flags`, for build and test alike
@@ -127,8 +128,14 @@ def git-crates [tree: string]: nothing -> record {
 export def units []: nothing -> nothing {
   let a = (attrs)
   let c = (ctx)
+  let o = (options cargo)
   let helpers = (tool cargo-dyndrv | path dirname)
-  let target = (open $"($env.CARGO_HOME)/config.toml" | get target | get $env.CARGO_BUILD_TARGET)
+  # `--unit-graph` and `config get` are unstable
+  $env.__CARGO_TEST_CHANNEL_OVERRIDE_DO_NOT_USE_THIS = "nightly"
+  # the target's rustflags as cargo merges them: configure's (frame pointers, --sysroot when
+  # cross) and the project's own .cargo/config.toml. Not the remaps, which name this build's
+  # directories: what cargo-dyndrv compiles is in the store, and it remaps that itself
+  let rustflags = (try { ^cargo -Zunstable-options config get --format json-value  target.(.CARGO_BUILD_TARGET).rustflags" | from json } catch { [] })
   load-env {
     # cargo-dyndrv names the derivations it submits after `name` and submits only `outputs`
     CARGO_DYNDRV_IN_DRV: "", name: $a.name, outputs: ($a.outputs | columns | str join " ")
@@ -136,20 +143,17 @@ export def units []: nothing -> nothing {
     CC: (tool cc), CXX: (tool c++), HOST_CC: (tool $env.CC_FOR_BUILD), HOST_CXX: (tool $env.CXX_FOR_BUILD)
     ENV_WRAP: $"($helpers)/env-wrap", BUILD_WRAP: $"($helpers)/build-wrap", TARGET_ENV: $"($helpers)/target-env"
     LN: (tool ln)
-    # the target's rustflags from configure (frame pointers, --sysroot when cross) for every
-    # unit cargo-dyndrv writes; not the remaps, which name this build's directories: what it
-    # compiles is in the store, remapped by cargo-dyndrv
-    CARGO_ENCODED_RUSTFLAGS: ($target.rustflags | where { not ($in | str starts-with "--remap-path-prefix") } | str join (char -u "1f"))
+    CARGO_ENCODED_RUSTFLAGS: ($rustflags | where { not ($in | str starts-with "--remap-path-prefix") } | str join (char -u "1f"))
     # what jig's cc adds to target command lines (env.nu package-cc), and the archiver the cc
     # crate runs (it looks for `ar` on PATH otherwise), in every derivation
     AR: (tool $env.AR), RANLIB: (tool $env.RANLIB)
     CARGO_DYNDRV_PASS_ENV: "PKGS_CC AR RANLIB"
     EXTERN_PATH: (extern-file $c)
-    # `--unit-graph` is unstable
-    __CARGO_TEST_CHANNEL_OVERRIDE_DO_NOT_USE_THIS: nightly
   }
-  # binaries only: a library of the same name would be a second root called the same
-  x cargo-dyndrv build --release --offline --bins ...(args (options cargo))
+  # binaries only, unless `cargo.units` names the targets: a library of the same name as a
+  # binary would be a second root called the same
+  let only = (if ($o.units | is-empty) { [--bins] } else { [] })
+  x cargo-dyndrv build --release --offline ...$only ...(args $o)
 }
 
 # cargo-dyndrv's `extern` (what a build script needs from outside cargo, per package id) for the
@@ -178,9 +182,12 @@ def collect-units [units: record]: nothing -> nothing {
   mkdir $release
   let exe = (ctx).platform.ext.exe
   for u in ($units | transpose name dir) {
-    # rustc names the file after --crate-name, which has `_` for `-`
-    let file = ([$u.name ($u.name | str replace -a "-" "_")] | each { $"($u.dir)/($in)($exe)" } | where { path exists } | first)
-    note unit $"($u.name): ($file)"
-    ^cp $file $"($release)/($u.name)($exe)"
+    # what rustc left besides metadata: the executable or shared library, an import library,
+    # a .pdb. rustc names an executable after --crate-name, which has `_` for `-`
+    for f in (ls -s $u.dir | where type == file and name !~ '\.(d|rlib|rmeta)$' | get name) {
+      let to = (if $f == $"($u.name | str replace -a '-' '_')($exe)" { $"($u.name)($exe)" } else { $f })
+      note unit $"($u.name): ($f) -> ($to)"
+      ^cp $"($u.dir)/($f)" $"($release)/($to)"
+    }
   }
 }
