@@ -1,10 +1,13 @@
 {
   package,
   pkgs,
+  platform,
+  on,
 }:
 package {
   name = "freetype";
   uses = [ "meson" ];
+  patches = on (platform.abi == "msvc") [ ./msvc-abi-no-rc.patch ];
   meson.defs = {
     zlib = "system";
     png = "enabled";
