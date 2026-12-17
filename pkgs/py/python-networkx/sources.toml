@@ -1,0 +1,10 @@
+[upstream]
+purl = "pkg:pypi/networkx"
+
+[[source]]
+key = "default"
+url = "https://files.pythonhosted.org/packages/source/n/networkx/networkx-{version}.tar.gz"
+hash = "sha256-mRlzM53j6vUVbOKbk7SDArVNwp5Z1ebS77fg9POqNZw="
+
+[pin]
+version = "3.7"
