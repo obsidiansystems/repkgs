@@ -6,6 +6,11 @@
 }:
 let
   msvc = platform.abi == "msvc";
+  # a legacy sh fragment of absolute -L/-I paths; pkg-config and xslt-config carry the same
+  dropXsltConf = {
+    name = "drop-xsltconf";
+    run = "rm $\"($c.out)/lib/xsltConf.sh\"";
+  };
 in
 package (
   {
@@ -19,13 +24,7 @@ package (
       # EXSLT's crypto functions would take libgcrypt
       "--without-crypto"
     ];
-    phases.after."autotools.install" = [
-      {
-        # a legacy sh fragment of absolute -L/-I paths; pkg-config and xslt-config carry the same
-        name = "drop-xsltconf";
-        run = "rm $\"($c.out)/lib/xsltConf.sh\"";
-      }
-    ];
+    phases.after."autotools.install" = [ dropXsltConf ];
   }
   # configure and libtool do not know the msvc ABI, the CMake build does
   // lib.on msvc {
@@ -34,5 +33,6 @@ package (
       LIBXSLT_WITH_PYTHON = false;
       LIBXSLT_WITH_CRYPTO = false;
     };
+    phases.after."cmake.install" = [ dropXsltConf ];
   }
 )
