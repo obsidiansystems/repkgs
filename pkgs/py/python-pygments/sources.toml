@@ -1,0 +1,12 @@
+[upstream]
+purl = "pkg:pypi/pygments"
+
+[[source]]
+key = "default"
+url = "https://files.pythonhosted.org/packages/py3/p/pygments/pygments-{version}-py3-none-any.whl"
+hash = "sha256-I2PGm2HEqXyDjaOxMNzWRo9ISJkrIagvKmPsNDdxN9k="
+unpack = false
+
+[pin]
+version = "2.21.0"
+date = "2026-08-17"
