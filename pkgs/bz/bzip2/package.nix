@@ -43,6 +43,7 @@ package (
     install = {
       "bin/" = map (p: "${p}.exe") programs ++ [ "bz2.dll" ];
       "lib/bz2.lib" = "bz2.lib";
+      "lib/pkgconfig/" = [ "bzip2.pc" ];
       "include/" = [ "bzlib.h" ];
     };
   }
