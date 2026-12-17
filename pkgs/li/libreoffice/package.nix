@@ -191,6 +191,7 @@ package {
     ./no-opensymbol.patch
     # headers newer libc++ no longer pulls in transitively
     ./missing-includes.patch
+    ./xmlsecurity-without-nss.patch
   ];
   autotools = {
     # gbuild builds in the source tree, workdir/ and instdir/ beside it
@@ -231,7 +232,6 @@ package {
       "--disable-dconf"
       "--disable-gio"
       "--disable-randr"
-      "--disable-database-connectivity"
       "--disable-cve-tests"
       "--disable-zxing"
       "--disable-scripting-beanshell"
@@ -267,6 +267,11 @@ package {
   };
   env.LO_EXTERNALS = builtins.toJSON (map sources.fetch (without system externals));
   phases.before."autotools.configure" = [ "libreoffice.tarballs" ];
+  # make has come back 0 with the build unfinished: the office binary is the proof it got there
+  phases.after."autotools.build" = {
+    name = "built";
+    run = ''if not ("instdir/program/soffice.bin" | path exists) { error make {msg: "make build stopped before instdir/program/soffice.bin"} }'';
+  };
   phases.replace."autotools.install" = [ "libreoffice.install" ];
   # --enable-python=system asks distutils for the headers and library, which Python 3.12 dropped;
   # it takes them from the environment instead

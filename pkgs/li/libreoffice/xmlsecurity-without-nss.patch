@@ -1,0 +1,43 @@
+Linux without NSS (an OpenSSL build): the OOXML signature parser, built everywhere, uses
+XMLSignatureHelper and XSecController's verification half, which were built only with NSS or on
+Windows, so libxmlsecurity failed to link. Build them everywhere. They need
+EqualDistinguishedNames, which only the NSS and CryptoAPI backends define: without either there
+is no certificate parser to canonicalise names with, so compare them as they are
+
+--- a/xmlsecurity/Library_xmlsecurity.mk
++++ b/xmlsecurity/Library_xmlsecurity.mk
+@@ -71,13 +71,13 @@
+ 	xmlsecurity/source/helper/xsecctl \
+ 	xmlsecurity/source/helper/xsecparser \
+ 	xmlsecurity/source/helper/xsecsign \
++	xmlsecurity/source/helper/xmlsignaturehelper \
++	xmlsecurity/source/helper/xsecverify \
+ ))
+ 
+ ifneq (,$(or $(ENABLE_NSS),$(filter WNT,$(OS))))
+ $(eval $(call gb_Library_add_exception_objects,xmlsecurity,\
+     xmlsecurity/source/component/documentdigitalsignatures \
+-    xmlsecurity/source/helper/xmlsignaturehelper \
+-    xmlsecurity/source/helper/xsecverify \
+ ))
+ 
+ $(eval $(call gb_Library_add_componentimpl,xmlsecurity,dds))
+--- a/xmlsecurity/source/xmlsec/biginteger.cxx
++++ b/xmlsecurity/source/xmlsec/biginteger.cxx
+@@ -102,6 +102,16 @@
+ 
+     return aRet ;
+ }
++
++#if !defined XMLSEC_CRYPTO_NSS && !defined _WIN32
++// without NSS or CryptoAPI no certificate can be parsed, so there is no canonical form to
++// compare in: the names as they are
++bool EqualDistinguishedNames(std::u16string_view const rName1, std::u16string_view const rName2,
++                             EqualMode)
++{
++    return rName1 == rName2;
++}
++#endif
+ }
+ 
+ /* vim:set shiftwidth=4 softtabstop=4 expandtab: */
