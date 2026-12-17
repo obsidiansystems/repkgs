@@ -1,0 +1,10 @@
+[upstream]
+purl = "pkg:generic/libmspub?url=https://dev-www.libreoffice.org/src/libmspub/"
+
+[[source]]
+key = "default"
+url = "https://dev-www.libreoffice.org/src/libmspub/libmspub-{version}.tar.xz"
+hash = "sha256-1At2aFAdPeoDKcsrv1hpZ1Eig0//tc3jaRpg1qn14xI="
+
+[pin]
+version = "0.1.5"

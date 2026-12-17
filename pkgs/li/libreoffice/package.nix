@@ -16,27 +16,105 @@ let
   windows = platform.os == "windows";
   # externals this set has as packages, used as such where LibreOffice links them from the system
   system = lib.on (!windows) [
+    "abw"
+    "argon2"
     "boost"
     "bzip2"
+    "cairo"
+    "cdr"
+    "clucene"
+    "cppunit"
     "curl"
+    "dragonbox"
+    "ebook"
+    "epubgen"
+    "etonyek"
     "expat"
+    "fast-float"
+    "freehand"
+    "frozen"
+    "glm"
+    "graphite"
+    "harfbuzz"
+    "hunspell"
+    "hyphen"
     "icu"
     "icu-data"
+    "langtagreg"
+    "lcms2"
+    "libexttextcat"
     "libjpeg-turbo"
+    "liblangtag"
+    "libnumbertext"
     "libpng"
     "libtiff"
     "libwebp"
     "libxml"
     "libxslt"
     "lzma"
+    "md4c"
+    "mdds"
+    "mspub"
+    "mwaw"
+    "mythes"
+    "odfgen"
     "openssl"
+    "orcus"
+    "pagemaker"
+    "pixman"
     "python"
+    "qxp"
+    "raptor"
+    "rasqal"
+    "redland"
+    "revenge"
     "sqlite3"
+    "staroffice"
+    "visio"
+    "wpd"
+    "wpg"
+    "wps"
     "zlib"
+    "zmf"
     "zstd"
+    "zxcvbn-c"
     # cpython314's own
     "libffi"
   ];
+  # the --with-system-<name> for an external, where it is not the external's own name. null: it
+  # has none, another's switch covers it (icu, libxml, liblangtag, cairo, redland) or
+  # --enable-python=system does
+  switches = {
+    icu-data = null;
+    pixman = null;
+    raptor = null;
+    rasqal = null;
+    langtagreg = null;
+    libffi = null;
+    libxslt = null;
+    python = null;
+    libjpeg-turbo = "jpeg";
+    hyphen = "altlinuxhyph";
+    zxcvbn-c = "zxcvbn";
+    abw = "libabw";
+    cdr = "libcdr";
+    ebook = "libebook";
+    epubgen = "libepubgen";
+    etonyek = "libetonyek";
+    freehand = "libfreehand";
+    mspub = "libmspub";
+    mwaw = "libmwaw";
+    odfgen = "libodfgen";
+    pagemaker = "libpagemaker";
+    qxp = "libqxp";
+    revenge = "librevenge";
+    staroffice = "libstaroffice";
+    visio = "libvisio";
+    wpd = "libwpd";
+    wpg = "libwpg";
+    wps = "libwps";
+    zmf = "libzmf";
+  };
   externals = [
     "abw"
     "argon2"
@@ -181,16 +259,9 @@ package {
         "--with-boost-iostreams=boost_iostreams"
         "--with-boost-locale=boost_locale"
       ]
-      ++ map (e: "--with-system-${e}") (
-        without [
-          "icu-data"
-          "libffi"
-          "libjpeg-turbo"
-          "python"
-          "libxslt"
-        ] system
+      ++ map (s: "--with-system-${s}") (
+        builtins.filter (s: s != null) (map (e: switches.${e} or e) system)
       )
-      ++ [ "--with-system-jpeg" ]
     );
     buildTarget = [ "build" ]; # gbuild; `make check` is separate
   };
@@ -219,25 +290,65 @@ package {
   ];
   tests.run = false; # make check is hours of unit tests
   dependencies = lib.on (!windows) [
+    pkgs.argon2
     pkgs.boost
     pkgs.bzip2
+    pkgs.clucene
+    pkgs.cairo
+    pkgs.cppunit
     pkgs.cpython314
     pkgs.curl
+    pkgs.dragonbox
     pkgs.expat
+    pkgs.fast-float
     pkgs.fontconfig
     pkgs.freetype
+    pkgs.frozen
+    pkgs.glm
+    pkgs.graphite2
+    pkgs.harfbuzz
+    pkgs.hunspell
+    pkgs.hyphen
     pkgs.icu
+    pkgs.lcms2
+    pkgs.libabw
+    pkgs.libcdr
+    pkgs.libe-book
+    pkgs.libepubgen
+    pkgs.libetonyek
+    pkgs.libexttextcat
+    pkgs.libfreehand
     pkgs.libjpeg-turbo
+    pkgs.liblangtag
+    pkgs.libmspub
+    pkgs.libmwaw
+    pkgs.libnumbertext
+    pkgs.libodfgen
+    pkgs.liborcus
+    pkgs.libpagemaker
     pkgs.libpng
+    pkgs.libqxp
+    pkgs.librevenge
+    pkgs.libstaroffice
     pkgs.libtiff
+    pkgs.libvisio
     pkgs.libwebp
+    pkgs.libwpd
+    pkgs.libwpg
+    pkgs.libwps
     pkgs.libxml2
     pkgs.libxslt
+    pkgs.libzmf
+    pkgs.md4c
+    pkgs.mdds
+    pkgs.mythes
     pkgs.openssl
+    pkgs.redland
     pkgs.sqlite
     pkgs.xz
     pkgs.zlib
     pkgs.zstd
+    pkgs.zxcvbn-c
   ];
   buildDependencies = [
     buildPkgs.perl

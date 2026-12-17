@@ -1,0 +1,11 @@
+[upstream]
+purl = "pkg:github/P-H-C/phc-winner-argon2"
+
+[[source]]
+key = "default"
+url = "https://github.com/P-H-C/phc-winner-argon2/archive/refs/tags/{tag}.tar.gz"
+hash = "sha256-cYipidr4SRfalfzIj7INl5zOo29dRr+AlilWYFvymVw="
+
+[pin]
+version = "20190702"
+tag = "20190702"

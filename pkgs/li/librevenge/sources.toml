@@ -1,0 +1,10 @@
+[upstream]
+purl = "pkg:generic/librevenge?url=https://sourceforge.net/projects/libwpd/files/librevenge/"
+
+[[source]]
+key = "default"
+url = "https://downloads.sourceforge.net/libwpd/librevenge-{version}.tar.bz2"
+hash = "sha256-O3w9NTrlwMBHa8+IiOzhYaM/lEFjvBGeGGrjeGkl/WE="
+
+[pin]
+version = "0.0.6"

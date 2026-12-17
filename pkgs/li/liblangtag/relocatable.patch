@@ -1,0 +1,21 @@
+The subtag registry is found next to the library, not at the compiled-in prefix
+
+--- a/liblangtag/lt-database.c
++++ b/liblangtag/lt-database.c
+@@ -20,6 +20,7 @@
+ #include "lt-utils.h"
+ #include "lt-xml.h"
+ #include "lt-database.h"
++#include <reloc.h>
+ 
+ 
+ /**
+@@ -69,7 +70,7 @@
+ const char *
+ lt_db_get_datadir(void)
+ {
+-	static const char *__builtin_datadir = REGDATADIR;
++	const char *__builtin_datadir = RELOC("../share/liblangtag");
+ 
+ 	if (*__lt_db_datadir != 0)
+ 		return __lt_db_datadir;

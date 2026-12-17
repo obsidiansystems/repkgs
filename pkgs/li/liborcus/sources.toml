@@ -1,0 +1,10 @@
+[upstream]
+purl = "pkg:gitlab/orcus/orcus"
+
+[[source]]
+key = "default"
+url = "https://gitlab.com/api/v4/projects/orcus%2Forcus/packages/generic/source/{version}/liborcus-{version}.tar.xz"
+hash = "sha256-9zrjFXsb7HbN5qdubhqn77YUqQG30fMQEvo/zA/MNdE="
+
+[pin]
+version = "0.21.0"

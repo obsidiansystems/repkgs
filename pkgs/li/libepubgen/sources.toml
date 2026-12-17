@@ -1,0 +1,10 @@
+[upstream]
+purl = "pkg:generic/libepubgen?url=https://sourceforge.net/projects/libepubgen/files/"
+
+[[source]]
+key = "default"
+url = "https://downloads.sourceforge.net/libepubgen/libepubgen-{version}.tar.xz"
+hash = "sha256-0YJLcYveT8+DsS0EQ568pHkW39GeT5lq7NQBxhVKyZ4="
+
+[pin]
+version = "0.1.1"

@@ -1,0 +1,37 @@
+The contribs library (analyzers such as CJK, snowball stemmers) is left out of the default
+target and never installed: build it with the rest, install it and its headers as the core
+library is
+
+--- a/CMakeLists.txt
++++ b/CMakeLists.txt
+@@ -163,7 +163,7 @@
+   SET(BUILD_CONTRIBS_LIB 1)
+ ENDIF ( BUILD_CONTRIBS )
+ IF ( BUILD_CONTRIBS_LIB )
+-  ADD_SUBDIRECTORY (src/contribs-lib EXCLUDE_FROM_ALL)
++  ADD_SUBDIRECTORY (src/contribs-lib)
+ ENDIF ( BUILD_CONTRIBS_LIB )
+ 
+ 
+--- a/src/contribs-lib/CMakeLists.txt
++++ b/src/contribs-lib/CMakeLists.txt
+@@ -112,3 +112,19 @@
+     SOVERSION ${CLUCENE_SOVERSION}
+     COMPILE_DEFINITIONS_DEBUG _DEBUG
+ )
++
++#install the library and its public headers, as the core's
++install(TARGETS clucene-contribs-lib
++        DESTINATION ${LIB_DESTINATION}
++        COMPONENT runtime )
++file(GLOB_RECURSE contribs_HEADERS RELATIVE ${clucene-contribs-lib_SOURCE_DIR}
++     ${clucene-contribs-lib_SOURCE_DIR}/CLucene/*.h)
++FOREACH(file ${contribs_HEADERS})
++	get_filename_component(relpath ${file} PATH)
++	get_filename_component(aname ${file} NAME)
++	IF ( NOT aname MATCHES "^_.*" )
++		install(FILES ${clucene-contribs-lib_SOURCE_DIR}/${file}
++		        DESTINATION include/${relpath}
++		        COMPONENT development)
++	ENDIF ( NOT aname MATCHES "^_.*" )
++ENDFOREACH(file)
