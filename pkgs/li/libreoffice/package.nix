@@ -16,27 +16,58 @@ let
   windows = platform.os == "windows";
   # externals this set has as packages, used as such where LibreOffice links them from the system
   system = lib.on (!windows) [
+    "argon2"
     "boost"
     "bzip2"
+    "cppunit"
     "curl"
+    "dragonbox"
     "expat"
+    "fast-float"
+    "frozen"
+    "glm"
+    "graphite"
+    "harfbuzz"
+    "hunspell"
+    "hyphen"
     "icu"
     "icu-data"
+    "langtagreg"
+    "lcms2"
+    "libexttextcat"
     "libjpeg-turbo"
+    "liblangtag"
+    "libnumbertext"
     "libpng"
     "libtiff"
     "libwebp"
     "libxml"
     "libxslt"
     "lzma"
+    "md4c"
+    "mdds"
+    "mythes"
     "openssl"
     "python"
     "sqlite3"
     "zlib"
     "zstd"
+    "zxcvbn-c"
     # cpython314's own
     "libffi"
   ];
+  # the --with-system-<name> for an external, where it is not the external's own name. null: it
+  # has none, another's switch covers it (icu, libxml, liblangtag) or --enable-python=system does
+  switches = {
+    icu-data = null;
+    langtagreg = null;
+    libffi = null;
+    libxslt = null;
+    python = null;
+    libjpeg-turbo = "jpeg";
+    hyphen = "altlinuxhyph";
+    zxcvbn-c = "zxcvbn";
+  };
   externals = [
     "abw"
     "argon2"
@@ -181,16 +212,9 @@ package {
         "--with-boost-iostreams=boost_iostreams"
         "--with-boost-locale=boost_locale"
       ]
-      ++ map (e: "--with-system-${e}") (
-        without [
-          "icu-data"
-          "libffi"
-          "libjpeg-turbo"
-          "python"
-          "libxslt"
-        ] system
+      ++ map (s: "--with-system-${s}") (
+        builtins.filter (s: s != null) (map (e: switches.${e} or e) system)
       )
-      ++ [ "--with-system-jpeg" ]
     );
     buildTarget = [ "build" ]; # gbuild; `make check` is separate
   };
@@ -219,25 +243,43 @@ package {
   ];
   tests.run = false; # make check is hours of unit tests
   dependencies = lib.on (!windows) [
+    pkgs.argon2
     pkgs.boost
     pkgs.bzip2
+    pkgs.cppunit
     pkgs.cpython314
     pkgs.curl
+    pkgs.dragonbox
     pkgs.expat
+    pkgs.fast-float
     pkgs.fontconfig
     pkgs.freetype
+    pkgs.frozen
+    pkgs.glm
+    pkgs.graphite2
+    pkgs.harfbuzz
+    pkgs.hunspell
+    pkgs.hyphen
     pkgs.icu
+    pkgs.lcms2
+    pkgs.libexttextcat
     pkgs.libjpeg-turbo
+    pkgs.liblangtag
+    pkgs.libnumbertext
     pkgs.libpng
     pkgs.libtiff
     pkgs.libwebp
     pkgs.libxml2
     pkgs.libxslt
+    pkgs.md4c
+    pkgs.mdds
+    pkgs.mythes
     pkgs.openssl
     pkgs.sqlite
     pkgs.xz
     pkgs.zlib
     pkgs.zstd
+    pkgs.zxcvbn-c
   ];
   buildDependencies = [
     buildPkgs.perl
