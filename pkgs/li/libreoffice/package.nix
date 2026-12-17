@@ -191,7 +191,6 @@ package {
     ./no-opensymbol.patch
     # headers newer libc++ no longer pulls in transitively
     ./missing-includes.patch
-    ./xmlsecurity-without-nss.patch
   ];
   autotools = {
     # gbuild builds in the source tree, workdir/ and instdir/ beside it
@@ -210,7 +209,8 @@ package {
       "--with-galleries=no"
       "--with-theme=colibre"
       "--disable-ccache"
-      "--disable-odk"
+      "--enable-odk" # the SDK: headers, IDL, unoidl-write and friends, in instdir/sdk
+      "--disable-gpgmepp" # OpenPGP signing; NSS does X.509
       "--disable-dbus"
       "--disable-cups"
       "--disable-gstreamer-1-0"
@@ -239,7 +239,6 @@ package {
       "--disable-ext-wiki-publisher"
       "--disable-librelogo"
       "--disable-epm"
-      "--disable-nss"
       "--without-gssapi"
       "--without-krb5"
       "--without-system-libs"
@@ -267,10 +266,19 @@ package {
   };
   env.LO_EXTERNALS = builtins.toJSON (map sources.fetch (without system externals));
   phases.before."autotools.configure" = [ "libreoffice.tarballs" ];
-  # make has come back 0 with the build unfinished: the office binary is the proof it got there
+  # make has come back 0 with the build unfinished, at a different point each time and without an
+  # error (cause unknown). Another `make build` carries on from there; the office binary is the
+  # proof it got to the end
   phases.after."autotools.build" = {
     name = "built";
-    run = ''if not ("instdir/program/soffice.bin" | path exists) { error make {msg: "make build stopped before instdir/program/soffice.bin"} }'';
+    run = ''
+      for attempt in 1..3 {
+        if ("instdir/program/soffice.bin" | path exists) { break }
+        print -e $"make build came back before the end; again, attempt ($attempt)"
+        ^make $"-j($c.njobs)" build
+      }
+      if not ("instdir/program/soffice.bin" | path exists) { error make {msg: "make build stopped before instdir/program/soffice.bin"} }
+    '';
   };
   phases.replace."autotools.install" = [ "libreoffice.install" ];
   # --enable-python=system asks distutils for the headers and library, which Python 3.12 dropped;
@@ -349,6 +357,7 @@ package {
     pkgs.md4c
     pkgs.mdds
     pkgs.mythes
+    pkgs.nss
     pkgs.openssl
     pkgs.redland
     pkgs.sqlite
