@@ -37,7 +37,8 @@ export def build []: nothing -> nothing {
   x cc -fms-runtime-lib=dll -o out/genccode.exe ...$gc ...$tu out/icuuc.lib out/icuin.lib -Wl,/noimplib
   # the stub data DLL beside it; the real one replaces it below
   let dat = (glob $"data/in/icudt($major)l.dat" | first)
-  x ./out/genccode.exe -o -e $"icudt($major)" -d out $dat
+  let arch = ({x86_64: x64, aarch64: arm64} | get $c.platform.cpu)
+  x ./out/genccode.exe -o -c $arch -e $"icudt($major)" -d out $dat
   rm $"out/icudt($major).dll" out/icudt.lib
   do $dll $"out/icudt($major)" out/icudt [$"out/icudt($major)l_dat.obj"] [-nostdlib -Wl,/noentry]
 
