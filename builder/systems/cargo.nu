@@ -140,8 +140,10 @@ export def units []: nothing -> nothing {
     # unit cargo-dyndrv writes; not the remaps, which name this build's directories: what it
     # compiles is in the store, remapped by cargo-dyndrv
     CARGO_ENCODED_RUSTFLAGS: ($target.rustflags | where { not ($in | str starts-with "--remap-path-prefix") } | str join (char -u "1f"))
-    # what jig's cc adds to target command lines (env.nu package-cc), in every derivation
-    CARGO_DYNDRV_PASS_ENV: "PKGS_CC"
+    # what jig's cc adds to target command lines (env.nu package-cc), and the archiver the cc
+    # crate runs (it looks for `ar` on PATH otherwise), in every derivation
+    AR: (tool $env.AR), RANLIB: (tool $env.RANLIB)
+    CARGO_DYNDRV_PASS_ENV: "PKGS_CC AR RANLIB"
     EXTERN_PATH: (extern-file $c)
     # `--unit-graph` is unstable
     __CARGO_TEST_CHANNEL_OVERRIDE_DO_NOT_USE_THIS: nightly
