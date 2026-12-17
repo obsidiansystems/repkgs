@@ -25,10 +25,17 @@ package {
       "tools"
     ];
   };
-  phases = [ ];
-  install."." = [
-    "crt"
-    "sdk"
+  phases = [
+    {
+      name = "install";
+      # the C++/CLI runtime among the redistributable DLLs is .NET code, importing mscoree.dll,
+      # which no SDK import library names: left out
+      run = ''
+        cp -r $"($c.src)/crt" $"($c.src)/sdk" $c.out
+        ^chmod -R u+w $c.out
+        rm $"($c.out)/crt/redist/Microsoft.VisualC.STLCLR.dll"
+      '';
+    }
   ];
   exports = false;
 }

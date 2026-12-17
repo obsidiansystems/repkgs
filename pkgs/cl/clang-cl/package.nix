@@ -14,7 +14,7 @@ package {
       run = ''
         let out = $c.out
         mkdir $"($out)/bin" $"($out)/etc"
-        let gnu = (open --raw $"${toolchain}/etc/cc.cfg" | lines | where { $in != "" })
+        let gnu = (open --raw '${toolchain}/etc/cc.cfg' | lines | where { $in != "" })
         # the GNU driver's spellings of the sysroot options, and what cl's driver calls them
         let rename = {
           "-Xmicrosoft-visualc-tools-root": "/vctoolsdir"
@@ -27,8 +27,8 @@ package {
           | each {|f| if ($f | str starts-with "-isystem") { $"/imsvc($f | str substring 8..)" } else { $rename | get -o $f | default $f } })
         $cfg | str join "\n" | $in + "\n" | save $"($out)/etc/clang-cl.cfg"
         let args = $"-no-canonical-prefixes \"--config=($out)/etc/clang-cl.cfg\""
-        (x cc -O2 $"-DTOOL=\"${toolchain.llvm}/bin/clang-cl.exe\"" $"-DARGS=\"($args | str replace -a '"' '\"')\""
-          ${toolchain.shim} -o $"($out)/bin/clang-cl.exe")
+        (x cc -O2 $"-DTOOL=\"('${toolchain.llvm}/bin/clang-cl.exe' | str replace -a '\' '/')\"" $"-DARGS=\"($args | str replace -a '"' '\"')\""
+          '${toolchain.shim}' -o $"($out)/bin/clang-cl.exe")
         # smoke test: C and C++ with the STL, linked by lld-link
         "#include <stdio.h>\nint main(void) { puts(\"clang-cl ok\"); }\n" | save -f hello.c
         "#include <string>\n#include <iostream>\nint main() { std::cout << std::string(\"clang-cl++ ok\") << std::endl; }\n" | save -f hello.cpp
