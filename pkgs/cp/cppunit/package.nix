@@ -30,9 +30,9 @@ package (
         name = "headers-pc";
         run = ''
           mkdir $"($c.out)/include" $"($c.out)/lib/pkgconfig"
-          ^cp -r include/cppunit $"($c.out)/include/"
+          ^cp -r $"($c.src)/include/cppunit" $"($c.out)/include/"
           glob $"($c.out)/include/**/Makefile.*" | each { rm $in } | ignore
-          (open --raw cppunit.pc.in
+          (open --raw $"($c.src)/cppunit.pc.in"
             | str replace '@prefix@' ($c.out | str replace -a '\' '/') | str replace '@exec_prefix@' "''${prefix}"
             | str replace '@libdir@' "''${exec_prefix}/lib" | str replace '@includedir@' "''${prefix}/include"
             | str replace '@VERSION@' $c.spec.version | str replace '-lcppunit' '-lcppunit_dll' | str replace '@LIBADD_DL@' ""
