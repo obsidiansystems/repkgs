@@ -40,7 +40,7 @@ export def build []: nothing -> nothing {
   let arch = ({x86_64: x64, aarch64: arm64} | get $c.platform.cpu)
   x ./out/genccode.exe -o -c $arch -e $"icudt($major)" -d out $dat
   rm $"out/icudt($major).dll" out/icudt.lib
-  do $dll $"out/icudt($major)" out/icudt [$"out/icudt($major)l_dat.obj"] [-nostdlib -Wl,/noentry]
+  do $dll $"out/icudt($major)" out/icudt [$"out/icudt($major)l_dat.obj"] [-nostdlib '-Wl,/noentry']
 
   let o = $c.out
   mkdir $"($o)/bin" $"($o)/lib/pkgconfig" $"($o)/include/unicode"
