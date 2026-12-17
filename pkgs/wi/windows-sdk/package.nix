@@ -34,7 +34,8 @@ package {
         mkdir $c.out
         cp -r $"($c.src)/crt" $"($c.src)/sdk" $c.out
         ^chmod -R u+w $c.out
-        rm $"($c.out)/crt/redist/Microsoft.VisualC.STLCLR.dll"
+        cd $c.out
+        glob "crt/**/Microsoft.VisualC.STLCLR.dll" | each {|f| rm $f } | ignore
       '';
     }
   ];
