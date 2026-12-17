@@ -587,3 +587,17 @@ world rebuild and Quake; each was worked around or patched narrowly, and wants a
 - VNC shows the console, which starts at the logon screen: logging on needs a Windows password
   (set over SSH by hand for now). Auto-logon with a random password, as an LSA secret, would
   keep SSH keys the only credential, once WFVM has secrets.
+
+## cargo-dyndrv (branch `cargo-dyndrv`)
+
+`cargo.dyndrv = true` builds a cargo package as one derivation per crate compile
+(docs/design.md). Opt-in per package for now.
+
+- Make it the default for cargo packages once it covers what they need (tests, -sys crates,
+  cross), at a moment a mass rebuild is convenient; packages it cannot build opt out with a
+  comment saying why.
+- Build Rust itself with it, replacing x.py's stage orchestration with derivations per stage
+  and per crate, LLVM from `llvm22`. First std (core, alloc, std from `library/`, as
+  `-Zbuild-std` does, `RUSTC_BOOTSTRAP=1`) with the bootstrap rustc of the same version,
+  assembled into a sysroot that compiles a hello world; then rustc (`compiler/`) as stage 1
+  against it, then std again with stage 1.
