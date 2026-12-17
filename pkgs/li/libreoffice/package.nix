@@ -109,7 +109,11 @@ in
 package {
   name = "libreoffice";
   uses = [ "autotools" ];
-  patches = [ ./no-opensymbol.patch ];
+  patches = [
+    ./no-opensymbol.patch
+    # headers newer libc++ no longer pulls in transitively
+    ./missing-includes.patch
+  ];
   autotools = {
     # gbuild builds in the source tree, workdir/ and instdir/ beside it
     outOfTree = false;
@@ -203,6 +207,12 @@ package {
         $env.PYTHON_LIBS = (^pkg-config --libs python3-embed | str trim)
         # it runs `$PYTHON meson`, which wants the script: ours is .meson behind its launcher
         $env.MESON = (which meson | get 0.path | path dirname | path join .meson)
+        # external/xmlsec's autoreconf wants pkg.m4, and ACLOCAL_PATH has only dependencies'
+        # macros; the build that follows runs in this environment
+        # externals' boost.m4 (liborcus) tries the compiler's default path only after `cd ""`
+        # fails under sh, so it never finds the headers unless told where boost is
+        $env.BOOST_ROOT = ($c.deps | where name == boost | get 0.root)
+        $env.ACLOCAL_PATH = ([$env.ACLOCAL_PATH? (tool pkgconf | path dirname -n 2 | path join share aclocal)] | compact -e | str join ":")
         autotools configure
       '';
     }
