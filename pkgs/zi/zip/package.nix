@@ -10,7 +10,11 @@ in
 package {
   name = "zip";
   # glibc's fortified printf macro hid these from -Wformat-security
-  patches = [ ./upstream-format-security.patch ];
+  patches = [
+    ./upstream-format-security.patch
+  ]
+  # Windows: the NUL device is no terminal
+  ++ (if windows then [ ./win32-nul-not-a-tty.patch ] else [ ]);
   phases = [
     {
       name = "build";

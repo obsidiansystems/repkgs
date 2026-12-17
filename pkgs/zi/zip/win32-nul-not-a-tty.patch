@@ -1,0 +1,24 @@
+On Windows isatty() is true for the NUL device as well, so `zip ... >NUL` (and
+LibreOffice's configure probe `zip --filesync </dev/null >/dev/null`) failed with
+"cannot write zip file to terminal". Only a console counts.
+
+--- a/zip.c
++++ b/zip.c
+@@ -29,6 +29,17 @@
+ #include "crypt.h"
+ #include "ttyio.h"
+ #include <ctype.h>
++
++#ifdef WIN32
++/* The NUL device is a character device too, which isatty() reports as a terminal, so `zip -
++   >NUL` refused to write: only a console is one. */
++local int win32_isatty(int fd)
++{
++  DWORD mode;
++  return isatty(fd) && GetConsoleMode((HANDLE)_get_osfhandle(fd), &mode);
++}
++#  define isatty win32_isatty
++#endif
+ #include <errno.h>
+ #ifdef VMS
+ #  include <stsdef.h>
