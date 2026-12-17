@@ -29,6 +29,7 @@ package (
   }
   # configure and libtool do not know the msvc ABI, the CMake build does
   // lib.on msvc {
+    patches = [ ./msvc-abi-win32config.patch ];
     cmake.defs = {
       LIBXSLT_WITH_PYTHON = false;
       LIBXSLT_WITH_CRYPTO = false;
