@@ -234,6 +234,33 @@ in
       preferLocalBuild = true;
     };
 
+  # One downloaded file (`unpack = false`, nothing to unpack: a bare executable) alone in a
+  # directory under the name `as`, the source tree the build copies
+  file =
+    {
+      name,
+      file,
+      as,
+    }:
+    derivation {
+      inherit
+        name
+        system
+        file
+        as
+        ;
+      builder = "${nu}/bin/nu";
+      # a script file, not `nu -c`, which looks for a config directory the sandbox has not
+      args = [
+        "--no-config-file"
+        (builtins.toFile "file.nu" ''
+          mkdir $env.out
+          cp $env.file $"($env.out)/($env.as)"
+        '')
+      ];
+      preferLocalBuild = true;
+    };
+
   # VisualStudio.vsman -> {crt,sdk}/: MSVC CRT with the STL, UCRT and the Windows SDK headers
   # and import libraries for one cpu, the sysroot of the msvc platforms. Unfree (Visual Studio
   # license terms), so CI keeps it out of the public cache.
