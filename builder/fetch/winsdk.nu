@@ -35,7 +35,7 @@ def main []: nothing -> nothing {
     [Headers ($arch | str uppercase)] | each {|k| do $package $"Microsoft.VC.($crt).ATL.($k).base" | get payloads.0 | insert kind crt }
   } else { [] })
   let tools = (if "tools" in $extras {
-    [$"Windows SDK Desktop Tools ($arch)-x86_en-us.msi" "Windows SDK for Windows Store Apps Tools-x86_en-us.msi"]
+    [$"Windows SDK Desktop Tools ($arch)-x86_en-us.msi" "Windows SDK Desktop Tools x86-x86_en-us.msi" "Windows SDK for Windows Store Apps Tools-x86_en-us.msi"]
       | each {|n| $sdk | where fileName == $n | first | insert kind msi }
   } else { [] })
   let cabs = ($sdk | where fileName =~ '\.cab$' | insert kind cab)

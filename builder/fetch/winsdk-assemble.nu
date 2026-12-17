@@ -33,7 +33,7 @@ def main []: nothing -> nothing {
       if ($rel | is-empty) or not ($"($x)/($e.id)" | path exists) { continue }
       # of the tools, what build files call. The rest include .NET programs, whose mscoree.dll
       # import no SDK library names
-      let tool = '^(midl|midlc|midlrtmd|rc|rcdll|servicingcommon|mt|mc|uuidgen)\.(exe|dll)$'
+      let tool = '^(midl|midlc|midlrtmd|rc|rcdll|servicingcommon|mt|mc|uuidgen|msiinfo|msidb|msitran|msimsp|wilangid|wisubstg)\.(exe|dll|vbs)$'
       if $rel.0.capture0 == bin and ($rel.0.capture1 | path basename | str lowercase) !~ $tool { continue }
       let dst = $"($out)/sdk/($rel.0.capture0 | str lowercase)/($rel.0.capture1)"
       mkdir ($dst | path dirname)

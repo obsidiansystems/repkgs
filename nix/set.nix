@@ -294,7 +294,13 @@ in
     else
       self
   );
-  inherit bootstrap buildSystems toolchain;
+  inherit
+    bootstrap
+    buildSystems
+    toolchain
+    fetch
+    readSources
+    ;
   # a dev shell from this set's packages (nix/mk-shell.nix): mkShell carries the set's cc
   # wrapper, mkShellNoCC does not
   inherit mkShell;
