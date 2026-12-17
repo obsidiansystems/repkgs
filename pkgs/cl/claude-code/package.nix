@@ -10,7 +10,9 @@ package {
   name = "claude-code";
   platforms.os = [ "windows" ];
   platforms.cpu = [ "x86_64" ];
-  prebuilt = true;
+  # upstream's executable as it is: no DWARF to split off. Not `prebuilt`, which is for ELF (it
+  # brings the tools that implant our dynamic linker); a PE needs nothing of the sort
+  debug = false;
   # a bare executable, not an archive: alone in a directory for the build to copy
   source = fetch.file {
     name = "claude-code-${sources.version}-source";
