@@ -266,20 +266,6 @@ package {
   };
   env.LO_EXTERNALS = builtins.toJSON (map sources.fetch (without system externals));
   phases.before."autotools.configure" = [ "libreoffice.tarballs" ];
-  # make has come back 0 with the build unfinished, at a different point each time and without an
-  # error (cause unknown). Another `make build` carries on from there; the office binary is the
-  # proof it got to the end
-  phases.after."autotools.build" = {
-    name = "built";
-    run = ''
-      for attempt in 1..3 {
-        if ("instdir/program/soffice.bin" | path exists) { break }
-        print -e $"make build came back before the end; again, attempt ($attempt)"
-        ^make $"-j($c.njobs)" build
-      }
-      if not ("instdir/program/soffice.bin" | path exists) { error make {msg: "make build stopped before instdir/program/soffice.bin"} }
-    '';
-  };
   phases.replace."autotools.install" = [ "libreoffice.install" ];
   # --enable-python=system asks distutils for the headers and library, which Python 3.12 dropped;
   # it takes them from the environment instead
