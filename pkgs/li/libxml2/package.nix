@@ -27,6 +27,8 @@ package (
       LIBXML2_WITH_ICONV = false;
       LIBXML2_WITH_ZLIB = true;
       LIBXML2_WITH_PYTHON = false;
+      # the default catalogs, as --sysconfdir=/etc does above, rather than the prefix's
+      CMAKE_INSTALL_SYSCONFDIR = "/etc";
     };
   }
 )
