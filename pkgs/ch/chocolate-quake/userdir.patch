@@ -1,6 +1,6 @@
 --- a/src/common/src/com_fs.c
 +++ b/src/common/src/com_fs.c
-@@ -673,18 +673,38 @@
+@@ -673,18 +673,39 @@
      }
  }
  
@@ -19,6 +19,7 @@
 +    if (userdir[0] && Q_strcasecmp(userdir, basedir) != 0) {
 +        char dir[MAX_OSPATH];
 +        sprintf(dir, "%s/%s", userdir, game);
++        Sys_mkdir(userdir);
 +        Sys_mkdir(dir);
 +        COM_AddGameDirectory(dir);
 +    }
@@ -42,7 +43,7 @@
      }
  
      //
-@@ -694,7 +714,7 @@
+@@ -694,7 +715,7 @@
      i32 i = COM_CheckParm("-game");
      if (i && i < com_argc - 1) {
          com_modified = true;
