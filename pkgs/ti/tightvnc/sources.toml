@@ -1,0 +1,10 @@
+[upstream]
+purl = 'pkg:generic/tightvnc?url=https://www.tightvnc.com/download.php&regex=tightvnc-([0-9.]+)-src-gpl\.zip'
+
+[[source]]
+key = "default"
+url = "https://www.tightvnc.com/download/{version}/tightvnc-{version}-src-gpl.zip"
+hash = "sha256-20CKfeVBNH7hKDBlZYBOgcxd35t0qEEC2aMy38vRyl4="
+
+[pin]
+version = "2.8.91"
