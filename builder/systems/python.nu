@@ -2,7 +2,7 @@ use ../core.nu *
 
 # PEP 517 wheel build + install (setuptools/flit/hatch via `build`, maturin directly), import check, optional pytest.
 export const OPTIONS = {
-  backend: {default: setuptools, doc: "PEP 517 backend when pyproject.toml names none: setuptools, flit_core, maturin"}
+  backend: {default: setuptools, doc: "PEP 517 backend when pyproject.toml names none: setuptools, flit_core, maturin, or wheel: the source is a built wheel, installed as it is"}
   module: {default: null, type: string, doc: "module the import test loads (null: the package name with - as _)"}
   pytest: {default: false, doc: "also run pytest on tests/"}
 }
@@ -55,7 +55,11 @@ export def maturin-interpreter []: nothing -> string {
 export def build []: nothing -> nothing {
   let c = (ctx); let o = (options python)
   let dist = $"($c.build)/dist"
-  if $o.backend == "maturin" {
+  if $o.backend == "wheel" {
+    # upstream's binary wheel, alone in the source directory (fetch.file): nothing to build
+    mkdir $dist
+    cp ...(files $"($c.src)/*.whl") $dist
+  } else if $o.backend == "maturin" {
     # maturin's PEP 517 backend only shells out to `maturin`. Call it directly. cargo setup came from `uses`.
     # auditwheel=skip: the wheel is installed into this closure, not shipped to PyPI. Bundling our libunwind is wrong.
     x maturin build --release --offline $"-j($c.njobs)" --interpreter (maturin-interpreter) --auditwheel skip -o $dist
