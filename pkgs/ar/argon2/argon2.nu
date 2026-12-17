@@ -12,9 +12,10 @@ export def msvc []: nothing -> nothing {
   let objs = ($srcs | each { str replace -r '\.c$' '.obj' })
   x cc -fms-runtime-lib=dll -shared -o argon2.dll ...$objs -Wl,-implib:argon2.lib
   # run.c and test.c call internals the DLL does not export: against the objects, as the
-  # Makefile links them
-  x cc ...$flags -o argon2.exe src/run.c ...$objs
-  x cc ...$flags -o test.exe src/test.c ...$objs
+  # Makefile links them. Those export the API too, and lld-link would write their import
+  # library over argon2.lib
+  x cc ...$flags -o argon2.exe src/run.c ...$objs -Wl,/noimplib
+  x cc ...$flags -o test.exe src/test.c ...$objs -Wl,/noimplib
   x ./test.exe
   (open --raw libargon2.pc.in
     | str replace '@PREFIX@' ($c.out | str replace -a '\' '/') | str replace '@HOST_MULTIARCH@' lib | str replace '@INCLUDE@' include
