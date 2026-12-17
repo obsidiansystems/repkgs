@@ -9,6 +9,7 @@ export const OPTIONS = {
   skipTests: {default: [], doc: "cargo test --skip filters (substring of the test path)"}
   cratePatches: {default: {}, doc: "crate name -> patches applied to its vendored copy (-p1 inside the crate)"}
   git: {default: {}, doc: "repository URL (as Cargo.toml spells it) -> its tree, for crates the lock pins by commit (with `fetch.cargoVendor { git }`)"}
+  dyndrv: {default: false, doc: "build through cargo-dyndrv: a derivation per crate compile (nix/package.nix `units`)"}
 }
 
 # features and `cargo.flags`, for build and test alike
@@ -91,11 +92,16 @@ def patched-vendor [deps: string, patches: record]: nothing -> string {
 
 export def workdir []: nothing -> string { project-dir cargo }
 
-# cargo build --release
-export def build []: nothing -> nothing { x cargo build --release --offline ...(args (options cargo)) }
+# cargo build --release, or with `cargo.dyndrv` the binaries the per-crate derivations built
+export def build []: nothing -> nothing {
+  let units = ((attrs).cargoUnits? | default null)
+  if $units != null { collect-units $units; return }
+  x cargo build --release --offline ...(args (options cargo))
+}
 # cargo test --release, tests.parallel as --test-threads, cargo.skipTests as --skip filters
 export def test []: nothing -> nothing {
   let o = (options cargo)
+  if $o.dyndrv { note untested "cargo.dyndrv: no test harnesses through cargo-dyndrv yet"; return }
   x cargo test --release --offline ...(args $o) -- --test-threads (test-jobs) ...($o.skipTests | each { [--skip $in] } | flatten)
 }
 # the executables cargo built -> $out/bin (those in `bin` when the spec names some), as go does
@@ -115,3 +121,35 @@ def git-crates [tree: string]: nothing -> record {
   glob $"($tree)/**/Cargo.toml" | each {|m| {m: $m, t: (open $m)} } | where { $in.t.package?.name? != null } | each {|e| {($e.t.package.name): {path: ($e.m | path dirname)}} } | into record
 }
 
+# `cargo.dyndrv`, in nix/package.nix's `units` producer (builder-rpc-v0): cargo-dyndrv reads
+# cargo's unit graph, writes a derivation per crate compile and submits each binary's as output
+# `<bin>.drv`. Its tools must be store paths: the derivations it writes run them
+export def units []: nothing -> nothing {
+  let a = (attrs)
+  let helpers = (tool cargo-dyndrv | path dirname)
+  load-env {
+    # cargo-dyndrv names the derivations it submits after `name` and submits only `outputs`
+    CARGO_DYNDRV_IN_DRV: "", name: $a.name, outputs: ($a.outputs | columns | str join " ")
+    CARGO: (tool cargo), RUSTDOC: (tool rustdoc)
+    CC: (tool cc), CXX: (tool c++), HOST_CC: (tool $env.CC_FOR_BUILD), HOST_CXX: (tool $env.CXX_FOR_BUILD)
+    ENV_WRAP: $"($helpers)/env-wrap", BUILD_WRAP: $"($helpers)/build-wrap", TARGET_ENV: $"($helpers)/target-env"
+    LN: (tool ln)
+    # `--unit-graph` is unstable
+    __CARGO_TEST_CHANNEL_OVERRIDE_DO_NOT_USE_THIS: nightly
+  }
+  # binaries only: a library of the same name would be a second root called the same
+  x cargo-dyndrv build --release --offline --bins ...(args (options cargo))
+}
+
+# the binaries of `cargoUnits` (name -> rustc's output directory for it) where `install` looks
+def collect-units [units: record]: nothing -> nothing {
+  let release = $"($env.CARGO_TARGET_DIR)/($env.CARGO_BUILD_TARGET)/release"
+  mkdir $release
+  let exe = (ctx).platform.ext.exe
+  for u in ($units | transpose name dir) {
+    # rustc names the file after --crate-name, which has `_` for `-`
+    let file = ([$u.name ($u.name | str replace -a "-" "_")] | each { $"($u.dir)/($in)($exe)" } | where { path exists } | first)
+    note unit $"($u.name): ($file)"
+    ^cp $file $"($release)/($u.name)($exe)"
+  }
+}

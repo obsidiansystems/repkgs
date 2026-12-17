@@ -159,7 +159,11 @@ builtins.mapAttrs
       # built (formatelf, git). Cross: std for the target is its own package, <tool>-std.
       # Windows has no `rust` from source yet: upstream's gnullvm binaries are the toolchain
       tool = if platform.os == "windows" then buildPkgs.rust-bootstrap else buildPkgs.rust;
-      tools = spec: lib.on platform.cross [ pkgs."${spec.cargo.tool.pname}-std" ];
+      tools =
+        spec:
+        lib.on platform.cross [ pkgs."${spec.cargo.tool.pname}-std" ]
+        # `cargo.dyndrv`: what writes the per-crate derivations (nix/package.nix `units`)
+        ++ lib.on (spec.cargo.dyndrv or false) [ buildPkgs.cargo-dyndrv ];
       deps = fetch.cargoVendor;
     };
     cabal = {
