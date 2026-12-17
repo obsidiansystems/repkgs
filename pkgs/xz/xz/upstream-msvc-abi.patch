@@ -1,18 +1,21 @@
 clang with the GNU driver targeting *-windows-msvc links with lld-link: no --output-def,
-the default manifest still needs turning off, and MSVC is only set for cl-style drivers.
+the default manifest still needs turning off (after CMake's /MANIFEST:EMBED), and MSVC
+is only set for cl-style drivers.
 
 --- a/CMakeLists.txt
 +++ b/CMakeLists.txt
-@@ -226,6 +226,8 @@
+@@ -226,6 +226,10 @@
  # See: https://gitlab.kitware.com/cmake/cmake/-/issues/23066
  if(MSVC)
      set(CMAKE_EXE_LINKER_FLAGS "${CMAKE_EXE_LINKER_FLAGS} /MANIFEST:NO")
 +elseif(CMAKE_C_SIMULATE_ID STREQUAL "MSVC")
-+    set(CMAKE_EXE_LINKER_FLAGS "${CMAKE_EXE_LINKER_FLAGS} -Wl,/MANIFEST:NO")
++    # CMake's Windows-Clang link rule puts -Xlinker /MANIFEST:EMBED after the flags,
++    # lld-link takes the last one: only the libraries come later
++    string(APPEND CMAKE_C_STANDARD_LIBRARIES " -Xlinker /MANIFEST:NO")
  endif()
  
  # Dependencies for all Windows resource files:
-@@ -1485,7 +1487,7 @@
+@@ -1485,7 +1489,7 @@
          # Export the public API symbols with __declspec(dllexport).
          target_compile_definitions(liblzma PRIVATE DLL_EXPORT)
  
