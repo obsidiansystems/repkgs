@@ -598,29 +598,43 @@ world rebuild and Quake; each was worked around or patched narrowly, and wants a
   Linux: libxslt and fontconfig build; LibreOffice configures and gets well into gbuild
   (externals, UI files, core C++). First compile error was a missing `<iterator>` under
   libc++ (`missing-includes.patch`, likely more to come); not yet built end to end.
-- Windows (branch `libreoffice-win`, based on `libreoffice`). Done:
-  - `fetch.windowsSdk { extras = [ "atl" "tools" ]; }`: ATL (`crt/atlmfc/{include,lib}`) and the
-    SDK's `midl.exe`, `midlc.exe`, `rc.exe`, `mt.exe`, `mc.exe`, `uuidgen.exe` (`sdk/bin/<v>/<arch>/`).
-    The `windows-sdk` package itself does not take them: the PE import check rejects the C++/CLI
-    redist DLL (`mscoree.dll`) and the tools' `msvcrt.dll`, so a recipe uses the fetch directly.
-  - `clang-cl`: `bin/clang-cl.exe`, the msvc toolchain's flags in cl spelling (`/vctoolsdir`,
-    `/winsdkdir`, `/winsdkversion`, `-vfsoverlay`, `/imsvc`). Checked on the box: C and C++/STL,
-    an ATL program (`CComBSTR`, with `/imsvc <sdk>/crt/atlmfc/include` and the atlmfc libpath),
-    and `midl /cpp_cmd clang-cl.exe` on an `oaidl.idl`-importing interface.
-  - `pkgs/li/libreoffice/windows/cygpath`: a busybox-w32 `cygpath` (-u/-m/-w/-p; -s/-d give the
-    path unchanged).
-- First `configure` by hand on the box (`busybox sh configure --build=x86_64-pc-cygwin`;
-  config.guess knows no busybox-w32 system). Needed: a config.site with `PATH_SEPARATOR=';'
-  ac_executable_extensions=.exe` (as nix/config.site; env vars alone are not seen), `MAKE` (busybox's
-  own `make` applet comes first otherwise), `PKG_CONFIG`, `GREP`/`SED`, busybox applets as files
-  on PATH (`awk.exe` etc. copies: `AC_PATH_PROG` wants a file), and bsdtar (libarchive). Not
-  available for Windows in this set: flex, zip (and coreutils, gawk, findutils, patch, which
-  busybox covers). It gets through the tool checks and finds `clang-cl.exe`, then stops at Visual
-  C++: `find_msvc` runs vswhere from `%ProgramFiles(x86)%` and then wants a whole VS install
-  (`VC/Tools/MSVC/<v>/bin/Hostx64/x64/cl.exe` + `mspdb140.dll`, `VsDevCmd.bat`, MSBuild,
-  `Common7`), the UCRT/SDK from the registry, and 8.3 short names for any path with spaces.
-- Next: a configure.ac patch for a given toolchain instead of a VS install (COMPATH = the fetch's
-  `crt/`, UCRT/SDK dirs and version from it, CC/CXX clang-cl, `MIDL_PATH`, no MSBuild/devenv),
-  then `--without-java` and `--with-system-*` for the externals, which are packages
-  (branch `libreoffice-unbundle`) rather than LibreOffice's nmake/MSBuild builds; Python from
-  `cpython314` (msvc) for its prebuilt nupkg. flex and zip need Windows builds.
+- Windows (branch `libreoffice-win`, based on `libreoffice`, with `libreoffice-unbundle` merged).
+  Pieces in place:
+  - `fetch.windowsSdk { extras = [ "atl" "tools" ]; }`: ATL (`crt/atlmfc/`) and the SDK's
+    `midl`, `rc`, `mt`, `mc`, `uuidgen` and the MSI tools (`sdk/bin/<v>/{x64,x86}/`). The
+    `windows-sdk` package does not take them (its PE import check rejected `mscoree.dll` and
+    `msvcrt.dll`; the `pytorch` branch has a pe.nu fix, not merged here as it rebuilds
+    everything), so a recipe uses the fetch; `nix/set.nix` hands out `fetch` and `readSources`.
+  - `clang-cl`: `bin/clang-cl.exe` (the msvc toolchain's flags in cl spelling) and
+    `bin/lld-link.exe` (with the runtime's and SDK's library dirs, for CMake's MSVC rules).
+    Checked: C, C++/STL, an ATL program, `midl /cpp_cmd clang-cl.exe`.
+  - `winflexbison` (flex 2.6.4's Windows port, built with clang-cl, as `flex.exe`) and `zip` on
+    Windows (`win32/makefile.gcc`; `isatty()` false for NUL). GNU `patch` is still POSIX-only.
+  - `pkgs/li/libreoffice/windows/cygpath.c`: a `cygpath.exe` for busybox-w32 paths (GNU make's
+    `$(shell)` runs it without a shell, so a script does not do).
+  - `pkgs/li/libreoffice/windows-given-toolchain.patch` (configure.ac, config_host.mk.in, gbuild;
+    configure has to be regenerated): `--with-msvc-tools`, `--with-windows-sdk-dir`,
+    `--with-windows-sdk-version`, `ML_EXE`, `LINK_EXE` take the toolchain as given (no vswhere,
+    registry, VsDevCmd.bat, MSBuild, devenv); SOLARINC as `-imsvc` (an `-I` to the runtime's
+    headers shadows clang's intrinsics headers), turned into `-I` for rc.exe; BusyBox cp and
+    PATH tools instead of Cygwin's /usr/bin; awk filters as `awk -f` and `pipefail` instead of
+    bash's PIPESTATUS. Not wired into the recipe yet.
+- By hand on the box (busybox-w32 `sh`, `--build=x86_64-pc-cygwin` as config.guess knows no
+  busybox-w32; a config.site with `PATH_SEPARATOR=';' ac_executable_extensions=.exe`; busybox
+  applets as `.exe` copies on PATH; tarballs fetched by Nix): configure completes with clang-cl,
+  the fetch, `llvm-ml64`, `lld-link`, `--disable-cli` (C# needs csc.exe), `--without-java`, and
+  `cpython314` (msvc) as `--enable-python=system` (`PYTHON_CFLAGS`/`PYTHON_LIBS`, plus `LIB` for
+  Python.h's `#pragma comment(lib)`). `make build` then runs gbuild: RC, YACC (bison) and the
+  first compiles and links go through; it stops at LibreOffice's own patching of externals,
+  which uses `patch -s` (BusyBox patch lacks `-s`; GNU patch does not build for Windows here).
+  Also seen: `id -u` is 0 under busybox-w32 (Makefile's root check; `container=` skips it);
+  `git` not found (harmless); an awk "Unexpected token" in a Makefile `$(shell)`.
+- Externals as packages for x86_64-windows-msvc (from `libreoffice-unbundle`): build now zlib,
+  expat, libpng, libjpeg-turbo. Not yet: bzip2 and xz (`platforms.abi` excludes msvc: their build
+  systems key Windows on MSVC, which clang-cl as CMAKE_C_COMPILER would now give), and through
+  them zstd, curl, freetype, lcms2 (via libtiff), boost; libxml2, libxslt, icu, cppunit (autotools
+  refuses the msvc ABI); openssl (`./Configure` not found on Windows); argon2 (`lld-link:
+  subsystem must be defined`); libwebp (giflib fails).
+- Next: GNU patch for Windows (or gbuild's `patch -s` made optional), then on through gbuild;
+  wire the patch, cygpath.exe and the hand-run environment into a Windows recipe (autoreconf on
+  Windows); clang-cl as the CMake compiler for the externals that want MSVC.
