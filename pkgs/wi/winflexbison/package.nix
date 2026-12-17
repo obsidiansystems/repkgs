@@ -1,0 +1,27 @@
+# flex 2.6.4 and bison 3.8.2 ported to Windows (no fork, pipes or <regex.h>): the flex this set
+# has for Windows, as `flex.exe`. Its CMakeLists.txt wants MSVC, so cl's spelling: clang-cl.
+{
+  package,
+  pkgs,
+}:
+package {
+  name = "winflexbison";
+  platforms.abi = [ "msvc" ];
+  uses = [ "cmake" ];
+  buildDependencies = [ pkgs.clang-cl ];
+  cmake.defs = {
+    CMAKE_C_COMPILER = "clang-cl";
+    CMAKE_CXX_COMPILER = "clang-cl";
+  };
+  # no install rules: the programs land in bin/Release of the source tree
+  phases.replace."cmake.install" = [
+    {
+      name = "install";
+      run = ''
+        mkdir $"($c.out)/bin"
+        cp (glob $"($env.NIX_BUILD_TOP | str replace -a '\\' '/')/**/bin/Release/win_flex.exe" | first) $"($c.out)/bin/flex.exe"
+      '';
+    }
+  ];
+  tests.version = "--version";
+}
