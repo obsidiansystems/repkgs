@@ -205,6 +205,35 @@ in
     name = "empty";
   };
 
+  # One directory of an archive only 7-Zip opens (a 7-Zip self-extracting installer), as it is:
+  # `member` of `archive` becomes the output, nothing in it relocated or checked, for upstream
+  # files that are installed elsewhere and never run from the store (a driver package)
+  sevenZip =
+    {
+      name,
+      archive,
+      member,
+    }:
+    derivation {
+      inherit
+        name
+        system
+        archive
+        member
+        ;
+      builder = "${nu}/bin/nu";
+      PATH = "${sevenzip}/bin";
+      args = [
+        "--no-config-file"
+        "-c"
+        ''
+          ^7zz x $env.archive -ox $env.member
+          mv $"x/($env.member)" $env.out
+        ''
+      ];
+      preferLocalBuild = true;
+    };
+
   # VisualStudio.vsman -> {crt,sdk}/: MSVC CRT with the STL, UCRT and the Windows SDK headers
   # and import libraries for one cpu, the sysroot of the msvc platforms. Unfree (Visual Studio
   # license terms), so CI keeps it out of the public cache.

@@ -2,32 +2,25 @@
 # package itself, the .inf files with the .sys, .dll and .cat files they name, out of NVIDIA's
 # installer, not the installer. What `pnputil /add-driver <out>\*.inf /subdirs /install` takes;
 # nvidia-smi.exe is among them. Unfree, stays out of the public cache.
+#
+# Not a `package`: its DLLs and programs are installed by the .inf into the driver store and
+# System32 and run from there, against each other (nvcuda.dll, nvml.dll), so finish's checks of
+# what a PE imports do not apply, and the files must stay byte for byte as the catalog's
+# signature covers them. The installer is a 7-Zip self-extracting archive, which bsdtar does not
+# open: fetched as it is and its Display.Driver directory taken out with 7zz
 {
-  package,
   fetch,
   sources,
-  buildPkgs,
+  platform,
 }:
-package {
-  name = "nvidia-driver";
-  platforms.cpu = [ "x86_64" ];
-  platforms.os = [ "windows" ];
-  # the installer is a 7-Zip self-extracting archive, which bsdtar does not open: fetched as it
-  # is and unpacked here
-  source = fetch.empty;
-  env.installer = sources.fetch "default";
-  buildDependencies = [ buildPkgs."7zip" ];
-  # NVIDIA's signed files as NVIDIA ships them: the catalog's signature covers them byte for byte
-  prebuilt = "ldso";
-  phases = [
-    {
-      name = "unpack";
-      run = ''
-        x 7zz x $env.installer "-o." Display.Driver
-        mkdir $c.out
-        mv ...(glob Display.Driver/*) $c.out
-      '';
-    }
-  ];
-  exports = false;
+fetch.sevenZip {
+  name = "nvidia-driver-${sources.version}";
+  archive = sources.fetch "default";
+  member = "Display.Driver";
+}
+// {
+  pname = "nvidia-driver";
+  platform = platform.name;
+  # what `package` would say for `platforms.os = [ "windows" ]; platforms.cpu = [ "x86_64" ]`
+  supported = platform.os == "windows" && platform.cpu == "x86_64";
 }
