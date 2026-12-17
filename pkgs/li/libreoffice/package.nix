@@ -22,6 +22,7 @@ let
     "bzip2"
     "cairo"
     "cdr"
+    "clucene"
     "cppunit"
     "curl"
     "dragonbox"
@@ -122,6 +123,7 @@ let
     "bzip2"
     "cairo"
     "cdr"
+    "clucene"
     "clucene"
     "cppunit"
     "curl"
@@ -292,6 +294,7 @@ package {
     pkgs.argon2
     pkgs.boost
     pkgs.bzip2
+    pkgs.clucene
     pkgs.cairo
     pkgs.cppunit
     pkgs.cpython314
