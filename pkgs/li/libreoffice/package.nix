@@ -124,7 +124,6 @@ let
     "cairo"
     "cdr"
     "clucene"
-    "clucene"
     "cppunit"
     "curl"
     "dragonbox"
