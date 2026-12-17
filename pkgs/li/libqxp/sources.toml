@@ -1,0 +1,10 @@
+[upstream]
+purl = "pkg:generic/libqxp?url=https://dev-www.libreoffice.org/src/libqxp/"
+
+[[source]]
+key = "default"
+url = "https://dev-www.libreoffice.org/src/libqxp/libqxp-{version}.tar.xz"
+hash = "sha256-cdf9URJUXANhTIbpmeBycaicmNb6YS4sOZc2u1lshUc="
+
+[pin]
+version = "0.0.3"

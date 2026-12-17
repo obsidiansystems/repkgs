@@ -1,0 +1,10 @@
+[upstream]
+purl = "pkg:generic/libcdr?url=https://dev-www.libreoffice.org/src/libcdr/"
+
+[[source]]
+key = "default"
+url = "https://dev-www.libreoffice.org/src/libcdr/libcdr-{version}.tar.xz"
+hash = "sha256-r/2CFbw8nAlLnZv7YHsJaN4Ynk0lP2ej/VpTtgQ+uP4="
+
+[pin]
+version = "0.1.9"

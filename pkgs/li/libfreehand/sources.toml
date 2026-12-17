@@ -1,0 +1,10 @@
+[upstream]
+purl = "pkg:generic/libfreehand?url=https://dev-www.libreoffice.org/src/libfreehand/"
+
+[[source]]
+key = "default"
+url = "https://dev-www.libreoffice.org/src/libfreehand/libfreehand-{version}.tar.xz"
+hash = "sha256-zIH6zx0TI+tP9odEuW5ZP42jzfXWcGCIj5XbsSibLN8="
+
+[pin]
+version = "0.1.4"
