@@ -2,7 +2,8 @@
 # want an MSVC-style compiler (nmake makefiles, gbuild's Windows half, CMake projects that test
 # MSVC). The toolchain's own driver flags (etc/cc.cfg, written by pkgs/ll/llvm/cc.nu) respelled
 # for the cl driver and compiled into the same cc-shim.c as `cc`; clang-cl finds lld-link beside
-# itself for -fuse-ld=lld. bin/lld-link.exe: the linker with the library dirs clang-cl would pass.
+# itself for -fuse-ld=lld; bin/cl.exe is the same. bin/lld-link.exe: the linker with the library
+# dirs clang-cl would pass.
 { package, toolchain }:
 package {
   name = "clang-cl";
@@ -30,6 +31,8 @@ package {
         let args = ([-no-canonical-prefixes] ++ ($cfg | each { $"\"($in)\"" }) | str join " ")
         (x cc -O2 $"-DTOOL=\"('${toolchain.llvm}/bin/clang-cl.exe' | str replace -a '\' '/')\"" $"-DARGS=\"($args | str replace -a '"' '\"')\""
           '${toolchain.shim}' -o $"($out)/bin/clang-cl.exe")
+        # cl.exe too: midl runs the C preprocessor by that name (/cpp_cmd otherwise)
+        cp $"($out)/bin/clang-cl.exe" $"($out)/bin/cl.exe"
         # lld-link with the runtime's and the SDK's library dirs, for build systems that link
         # by calling the linker itself (CMake's MSVC rules), where clang-cl would have named them
         let after = {|k| $cfg | get (($cfg | enumerate | where item == $k | get 0.index) + 1) }
