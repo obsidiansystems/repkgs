@@ -14,6 +14,8 @@ package {
     # cmake_minimum_required(VERSION 3.0.0), which current CMake refuses
     CMAKE_POLICY_VERSION_MINIMUM = "3.5";
     CMAKE_LINKER = "${pkgs.clang-cl}/bin/lld-link.exe";
+    # no mt.exe: CMake embeds a manifest only when the link asks for one
+    CMAKE_EXE_LINKER_FLAGS = "/MANIFEST:NO";
   };
   # no install rules: the programs land in bin/Release of the source tree
   phases.replace."cmake.install" = [
