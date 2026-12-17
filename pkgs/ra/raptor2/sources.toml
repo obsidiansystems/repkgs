@@ -1,0 +1,10 @@
+[upstream]
+purl = "pkg:generic/raptor2?url=https://download.librdf.org/source/"
+
+[[source]]
+key = "default"
+url = "https://download.librdf.org/source/raptor2-{version}.tar.gz"
+hash = "sha256-FqhmFk8YS8Qe3k/SZrSHBV6QT8q0PsqUMYx9+tHM35w="
+
+[pin]
+version = "2.0.16"
