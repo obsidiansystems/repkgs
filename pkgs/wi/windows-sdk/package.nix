@@ -31,6 +31,7 @@ package {
       # the C++/CLI runtime among the redistributable DLLs is .NET code, importing mscoree.dll,
       # which no SDK import library names: left out
       run = ''
+        mkdir $c.out
         cp -r $"($c.src)/crt" $"($c.src)/sdk" $c.out
         ^chmod -R u+w $c.out
         rm $"($c.out)/crt/redist/Microsoft.VisualC.STLCLR.dll"

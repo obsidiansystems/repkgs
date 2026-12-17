@@ -1,7 +1,7 @@
 # bin/clang-cl.exe: the toolchain's clang behind the cl.exe command line, for build systems that
-# want an MSVC-style compiler (nmake makefiles, gbuild's Windows half). The toolchain's own config
-# (etc/cc.cfg, written by pkgs/ll/llvm/cc.nu) respelled for the cl driver, run through the same
-# cc-shim.c as `cc`; clang-cl itself finds lld-link beside it for -fuse-ld=lld.
+# want an MSVC-style compiler (nmake makefiles, gbuild's Windows half). The toolchain's own driver
+# flags (etc/cc.cfg, written by pkgs/ll/llvm/cc.nu) respelled for the cl driver and compiled into
+# the same cc-shim.c as `cc`; clang-cl finds lld-link beside itself for -fuse-ld=lld.
 { package, toolchain }:
 package {
   name = "clang-cl";
@@ -13,7 +13,7 @@ package {
       name = "build";
       run = ''
         let out = $c.out
-        mkdir $"($out)/bin" $"($out)/etc"
+        mkdir $"($out)/bin"
         let gnu = (open --raw '${toolchain}/etc/cc.cfg' | lines | where { $in != "" })
         # the GNU driver's spellings of the sysroot options, and what cl's driver calls them
         let rename = {
@@ -25,8 +25,8 @@ package {
         let cfg = ($gnu
           | where { $in !~ '^-(rtlib|unwindlib)=' and $in != "-no-canonical-prefixes" }
           | each {|f| if ($f | str starts-with "-isystem") { $"/imsvc($f | str substring 8..)" } else { $rename | get -o $f | default $f } })
-        $cfg | str join "\n" | $in + "\n" | save $"($out)/etc/clang-cl.cfg"
-        let args = $"-no-canonical-prefixes \"--config=($out)/etc/clang-cl.cfg\""
+        # on the shim's command line rather than in a config file, which would name $out
+        let args = ([-no-canonical-prefixes] ++ ($cfg | each { $"\"($in)\"" }) | str join " ")
         (x cc -O2 $"-DTOOL=\"('${toolchain.llvm}/bin/clang-cl.exe' | str replace -a '\' '/')\"" $"-DARGS=\"($args | str replace -a '"' '\"')\""
           '${toolchain.shim}' -o $"($out)/bin/clang-cl.exe")
         # smoke test: C and C++ with the STL, linked by lld-link
