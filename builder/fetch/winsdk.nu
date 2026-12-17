@@ -4,7 +4,7 @@
 # Store libs, the redistributable DLLs) as .vsix, and from the newest Win11 SDK the header/lib/UCRT .msi plus all of its
 # cabinets (an .msi names the ones it needs only inside itself; unused ones cost a download, not
 # output). winsdk-assemble.nu unpacks. $env.extras (space-separated, optional) adds more: `atl` the
-# ATL headers and libs (crt/atlmfc/), `tools` the SDK's Desktop Tools .msi (sdk/bin/<v>/<arch>/:
+# ATL headers and libs (crt/atlmfc/), `tools` the SDK tools .msis (sdk/bin/<v>/<arch>/:
 # midl.exe, rc.exe, mt.exe and the rest).
 use dyn-drv.nu
 
@@ -35,7 +35,8 @@ def main []: nothing -> nothing {
     [Headers ($arch | str uppercase)] | each {|k| do $package $"Microsoft.VC.($crt).ATL.($k).base" | get payloads.0 | insert kind crt }
   } else { [] })
   let tools = (if "tools" in $extras {
-    [($sdk | where fileName == $"Windows SDK Desktop Tools ($arch)-x86_en-us.msi" | first | insert kind msi)]
+    [$"Windows SDK Desktop Tools ($arch)-x86_en-us.msi" "Windows SDK for Windows Store Apps Tools-x86_en-us.msi"]
+      | each {|n| $sdk | where fileName == $n | first | insert kind msi }
   } else { [] })
   let cabs = ($sdk | where fileName =~ '\.cab$' | insert kind cab)
   let fetched = ($vsix ++ $atl ++ $msis ++ $tools ++ $cabs | rename -c {fileName: file} | select file url sha256 kind | dyn-drv fetchurls)
