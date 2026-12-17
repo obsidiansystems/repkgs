@@ -1,5 +1,8 @@
 Build with mingw-w64: no SIGHUP, SIGCHLD or getrlimit there; owners, groups, symlinks and
-fd-relative chmod are absent on Windows, so those calls succeed doing nothing.
+fd-relative chmod are absent on Windows, so those calls succeed doing nothing. And read and
+write in binary mode by default (as --binary): in text mode the C runtime's ftell() is off for
+LF-only files, so patch sought hunks in the wrong place and reported success without
+changing the file, and its output would gain CRs.
 
 diff --git a/src/common.h b/src/common.h
 index f33346c..21d8819 100644
@@ -70,3 +73,21 @@ index d0facb4..542a8d4 100644
  
  #if HAVE_SIGACTION && HAVE_SIGFILLSET
    struct sigaction fatal_act = { .sa_handler = handle_signal };
+diff --git a/src/patch.c b/src/patch.c
+index e4d0524..c30f844 100644
+--- a/src/patch.c
++++ b/src/patch.c
+@@ -65,7 +65,13 @@ enum diff diff_type;
+ enum verbosity verbosity;
+ idx_t last_frozen_line;
+ #ifndef binary_transput
++# if defined _WIN32 && ! defined __CYGWIN__
++/* binary by default: in text mode the C runtime's ftell() is off for LF-only files, so the
++   hunks were sought in the wrong place, and output would gain CRs.  As patch does elsewhere.  */
++int binary_transput = O_BINARY;
++# else
+ int binary_transput;
++# endif
+ #endif
+ int inerrno;
+ intmax_t patch_get;
