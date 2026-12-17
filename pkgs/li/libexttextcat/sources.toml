@@ -1,0 +1,10 @@
+[upstream]
+purl = "pkg:generic/libexttextcat?url=https://dev-www.libreoffice.org/src/libexttextcat/"
+
+[[source]]
+key = "default"
+url = "https://dev-www.libreoffice.org/src/libexttextcat/libexttextcat-{version}.tar.xz"
+hash = "sha256-Tp+87mruK8uBHj1agCly+VX1QisSDpt0IZvbtvuEWF0="
+
+[pin]
+version = "3.4.8"

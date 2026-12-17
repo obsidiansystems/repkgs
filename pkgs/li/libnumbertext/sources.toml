@@ -1,0 +1,11 @@
+[upstream]
+purl = "pkg:github/Numbertext/libnumbertext"
+
+[[source]]
+key = "default"
+url = "https://github.com/Numbertext/libnumbertext/releases/download/{tag}/libnumbertext-{version}.tar.xz"
+hash = "sha256-qgl5CrsjTl+WVC2G5wtugFiEMobKZjZzBnNLia+I+8M="
+
+[pin]
+version = "1.0.11"
+tag = "1.0.11"
