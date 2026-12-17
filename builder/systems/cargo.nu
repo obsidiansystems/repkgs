@@ -135,7 +135,7 @@ export def units []: nothing -> nothing {
   # the target's rustflags as cargo merges them: configure's (frame pointers, --sysroot when
   # cross) and the project's own .cargo/config.toml. Not the remaps, which name this build's
   # directories: what cargo-dyndrv compiles is in the store, and it remaps that itself
-  let rustflags = (try { ^cargo -Zunstable-options config get --format json-value  target.(.CARGO_BUILD_TARGET).rustflags" | from json } catch { [] })
+  let rustflags = (try { ^cargo -Zunstable-options config get --format json-value $"target.($env.CARGO_BUILD_TARGET).rustflags" | from json } catch { [] })
   load-env {
     # cargo-dyndrv names the derivations it submits after `name` and submits only `outputs`
     CARGO_DYNDRV_IN_DRV: "", name: $a.name, outputs: ($a.outputs | columns | str join " ")
