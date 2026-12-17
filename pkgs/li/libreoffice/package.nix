@@ -289,6 +289,8 @@ package {
     }
   ];
   tests.run = false; # make check is hours of unit tests
+  # gbuild's C objects (oosplash, pyuno's wrapper, clew) come out without DWARF
+  debug = false;
   dependencies = lib.on (!windows) [
     pkgs.argon2
     pkgs.boost
