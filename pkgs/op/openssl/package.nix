@@ -5,6 +5,7 @@
   on,
 }:
 let
+  msvc = platform.abi == "msvc";
   # a Windows build machine, also for the msvc ABI, which counts as cross from its windows-gnu
   windowsNative = platform.os == "windows" && builtins.match ".*-windows-.*" platform.buildName != null;
 in
@@ -16,13 +17,16 @@ package {
   uses = [ "make" ];
   # --openssldir is the ambient path, not a store path
   make.configureScript = "Configure";
-  make.configureFlags = [
-    platform.opensslTarget
-    "--libdir=lib"
-    "--openssldir=/etc/ssl"
-    "shared"
-    "no-tests"
-  ]
+  # msvc: OpenSSL's VC-* targets want cl, link and nmake, msvc-clang.conf is mingw64's build over
+  # the MSVC ABI (x86_64 only, as mingw64)
+  make.configureFlags =
+    (if msvc then [ "--config=${./msvc-clang.conf}" "mingw64-msvc-abi" ] else [ platform.opensslTarget ])
+    ++ [
+      "--libdir=lib"
+      "--openssldir=/etc/ssl"
+      "shared"
+      "no-tests"
+    ]
   ++ on (platform.os == "linux") [ "enable-ktls" ];
   # Windows runs no script by its #! line. Every perl of the build loads UnixPaths, and the
   # Makefile names perl by PATH: $^X has backslashes, which sh drops
@@ -51,6 +55,6 @@ package {
     }
   ];
   tests.run = false;
-  buildDependencies = [ buildPkgs.perl ] ++ on (platform.abi == "msvc") [ buildPkgs.nasm ];
+  buildDependencies = [ buildPkgs.perl ] ++ on msvc [ buildPkgs.nasm ];
   tests.version = "version";
 }
