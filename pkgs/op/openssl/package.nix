@@ -20,7 +20,17 @@ package {
   # msvc: OpenSSL's VC-* targets want cl, link and nmake, msvc-clang.conf is mingw64's build over
   # the MSVC ABI (x86_64 only, as mingw64)
   make.configureFlags =
-    (if msvc then [ "--config=${./msvc-clang.conf}" "mingw64-msvc-abi" ] else [ platform.opensslTarget ])
+    (
+      if msvc then
+        [
+          "--config=${./msvc-clang.conf}"
+          "mingw64-msvc-abi"
+          # cc.cflags reach the compiler through jig, which the msvc cc goes without
+          "-DOSSL_RELOCATABLE"
+        ]
+      else
+        [ platform.opensslTarget ]
+    )
     ++ [
       "--libdir=lib"
       "--openssldir=/etc/ssl"
