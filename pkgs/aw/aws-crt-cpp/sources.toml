@@ -1,0 +1,12 @@
+[upstream]
+purl = "pkg:github/awslabs/aws-crt-cpp"
+
+[[source]]
+key = "default"
+url = "https://github.com/awslabs/aws-crt-cpp/archive/refs/tags/v{version}.tar.gz"
+hash = "sha256-XCf9pLpjhD4GdHzVIvJvjlayKNsZ2Zr6fAI+93oAwlA="
+
+[pin]
+version = "0.44.8"
+date = "2026-12-15"
+tag = "v0.44.8"

@@ -1,0 +1,12 @@
+[upstream]
+purl = "pkg:github/awslabs/aws-c-auth"
+
+[[source]]
+key = "default"
+url = "https://github.com/awslabs/aws-c-auth/archive/refs/tags/v{version}.tar.gz"
+hash = "sha256-iEUN5VJxjrj9tSXbqIrO0LxxlEpvHs+duIghWfBtROI="
+
+[pin]
+version = "1.2.0"
+date = "2026-12-10"
+tag = "v1.2.0"

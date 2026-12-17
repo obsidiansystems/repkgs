@@ -13,7 +13,7 @@ export def configure []: nothing -> nothing {
   let c = (ctx)
   cd $c.src
   let libs = ([[flag dep inc]; [ffi libffi include] [gmp gmp include] [curses ncurses include/ncursesw]]
-    | each {|l| let r = (dep-root $l.dep "ghc links it"); [$"--with-($l.flag)-includes=($r)/($l.inc)" $"--with-($l.flag)-libraries=($r)/lib"] }
+    | each {|l| let r = (dep-dev $l.dep "ghc links it"); [$"--with-($l.flag)-includes=($r)/($l.inc)" $"--with-($l.flag)-libraries=($r)/lib"] }
     | flatten)
   # no automake for autoreconf's aclocal, and AC_PATH_PROG only takes an absolute preset
   x sh ./configure $"--prefix=($c.out)" --with-system-libffi ...$libs GHC=ghc $"AutoreconfCmd=(tool autoconf)" ...$ghc_bindist.TOOLCHAIN

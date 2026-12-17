@@ -181,7 +181,9 @@ phases = [ "foo.gen" "cmake.build" ];                 # foo.<phase> lives in foo
 
 - **Dependencies contribute data, never behaviour.** Each output has an `exports.json`
   (include/lib/pkg-config dirs, env, propagation). `prepare` renders the closure into flags jig
-  injects and search paths. Nothing a dependency ships runs in your build.
+  injects and search paths. Nothing a dependency ships runs in your build. On Windows a build
+  reads the `dev` output's, which names its `out`: headers and libraries come from `dev`,
+  DLLs from `out`, and `out` never refers to `dev`.
 - **Two dependency lists.** `buildDependencies` (build machine, on `PATH`) and `dependencies`
   (target).
 - **Cross is the build system's job**, from one platform record: `--host`/`--build` (always passed, even natively) + `config.site`, meson

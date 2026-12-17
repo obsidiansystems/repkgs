@@ -19,6 +19,13 @@ package {
         $env.GOFLAGS = "-trimpath"
         # a GNU build-id for finish.nu's debug split
         $env.GO_LDFLAGS = "-B gobuildid"
+      ''
+      # Windows: no DWARF (-w). Debug info there is a .pdb, which Go does not write, and
+      # llvm-strip on a Go PE leaves it unrunnable
+      + (if platform.os == "windows" then ''
+        $env.GO_LDFLAGS = "-B gobuildid -w"
+      '' else "")
+      + ''
         if $c.cache { $env.GOCACHEPROG = (which gocacheprog | get 0.path) }
         $env.CC = "cc"
         # cross: make.bash builds the toolchain twice, the target's lands in bin/<os>_<arch>/

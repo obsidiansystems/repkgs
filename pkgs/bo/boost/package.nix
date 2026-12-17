@@ -21,7 +21,11 @@ package {
     ./upstream-redis-cmath.patch
   ]
   # 66b967a: -lmswsock -lbcrypt on mingw, in 1.93
-  ++ (if windows then [ ] else [ ./upstream-cobalt-mingw-libs.patch ]);
+  ++ (if windows then [ ] else [ ./upstream-cobalt-mingw-libs.patch ])
+  # BoostInstall compares a target's include dir with the project's by string, and on Windows
+  # one may be spelled with the 8.3 short TEMP (JCERIC~1), the other long: the installed export
+  # then names the source tree and CMake refuses to generate
+  ++ (if windows then [ ./windows-short-paths.patch ] else [ ]);
   dependencies = [
     pkgs.zlib
     pkgs.bzip2

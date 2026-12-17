@@ -45,6 +45,9 @@ if windowsNative then
       "USE_LIBPCRE2=1"
       "CURL_LDFLAGS=-lcurl"
       "NO_INSTALL_HARDLINKS=1"
+      # libexec/git-core/git-*.exe as links to bin/git.exe (whose launcher they then share),
+      # not 60 MB of copies
+      "INSTALL_SYMLINKS=1"
       "SKIP_DASHED_BUILT_INS=1"
     ];
     tests.run = false;

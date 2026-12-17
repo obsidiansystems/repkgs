@@ -26,6 +26,8 @@ package {
   // on windows {
     "libcmd:markdown" = "disabled";
     "libcmd:readline-flavor" = "readline";
+    # S3 credentials (the profile, SSO, IMDS) through aws-crt-cpp; S3 itself is curl's
+    "libstore:s3-aws-auth" = "enabled";
   };
   dependencies = [
     pkgs.bzip2
@@ -48,7 +50,10 @@ package {
   ]
   ++ (
     if windows then
-      [ pkgs.readline ]
+      [
+        pkgs.readline
+        pkgs.aws-crt-cpp
+      ]
     else
       [
         pkgs.lowdown

@@ -56,8 +56,8 @@ package {
           --with-stdc++lib=dynamic
           --with-zlib=system --with-libpng=system --with-freetype=system
           --with-giflib=bundled --with-libjpeg=bundled --with-lcms=bundled --with-harfbuzz=bundled
-          $"--with-cups-include=(dep-root cups-headers cups)/include"
-          $"--with-fontconfig-include=(dep-root fontconfig-headers fontconfig)/include"
+          $"--with-cups-include=(dep-dev cups-headers cups)/include"
+          $"--with-fontconfig-include=(dep-dev fontconfig-headers fontconfig)/include"
           $"--with-jobs=($c.njobs)"
           --with-version-build=1 --with-version-pre= --with-version-opt=pkgs
           --with-vendor-name=pkgs

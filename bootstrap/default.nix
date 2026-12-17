@@ -38,6 +38,7 @@ let
     sysroot = ./sysroot.nu;
     compiler-rt = pkg "llvm" + "/compiler-rt.nu";
     runtimes = pkg "llvm" + "/runtimes.nu";
+    runtimes-dll = pkg "llvm" + "/runtimes-dll.nu";
     cc = pkg "llvm" + "/cc.nu";
     llvm = pkg "llvm" + "/toolchain.nu";
     cmake = pkg "cmake-bootstrap" + "/bootstrap.nu";
@@ -255,7 +256,19 @@ let
       ]
       ++ extraParts;
       runtimes = if given then null else run [ ] "runtimes" { sysroot = sysroot base; };
-      full = sysroot (base ++ [ runtimes ]);
+      # Windows: the DLLs on their own, what launchers put on PATH (pkgs/ll/llvm/runtimes-dll.nu)
+      runtimesDll =
+        if platform.os == "windows" && runtimes != null then
+          run [ ] "runtimes-dll" { inherit runtimes; }
+        else
+          null;
+      full = sysroot (
+        base
+        ++ [
+          runtimes
+          runtimesDll
+        ]
+      );
       # built against this chain's own sysroot, for a build machine with no stage0 jig
       jig = if ownJig then run [ ] "jig" { sysroot = full; } else null;
       cc = run [ ] "cc" (

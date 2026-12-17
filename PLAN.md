@@ -155,8 +155,19 @@ Done:
   putting dependency dirs on PATH, and remain only where something else needs them. A
   builder check fails a package whose PE imports a non-system DLL that is not beside it. Then
   a `bin` works on its own, from a profile, or copied flat with links resolved, which is all
-  an "old school" installer has to do. Being done with the symlink round of the closure
-  shrinking (`windows-slim`).
+  an "old school" installer has to do. Done in the symlink rounds of the closure shrinking
+  (`windows-slim`, merged): nix, git and busybox-w32 at 120.7 MB in 26 paths, the full MSI
+  35.9 MB, down from 1109 MB / 182 MB.
+- More closure shrinking, saved for later:
+  - git, 45 MB: its builtins are links now, but `git.exe` and the remote helpers are still
+    separate binaries.
+  - openssl 9.9, libarchive 8.9, pcre2 8.0, boost 6.8 (MB): not looked at yet.
+  - The remaining launchers (nix 1, git 11, curl 1) exist only because `runtime-env` puts every
+    dependency `bin` with programs on PATH (curl, expat's `xmlwf`, pcre2's tools); narrowing it
+    to the programs a package actually runs (busybox `sh` for git) would remove most.
+  - Profiles: `nix-env`'s buildenv calls two links to the same DLL a conflict (curl's
+    `libcurl.dll` and nix's link to it); it should treat entries resolving to the same file as
+    one (a Nix change).
 - WFVM in situ, to be NixOS-like: one activation script generated from a declarative machine
   description (system and user packages as one `buildEnv`-like store path, which also leaves
   out the colliding `exports.json`; services, users, firewall, registry, PATH), converging the
@@ -231,6 +242,17 @@ Now:
   `sshd`'s PATH), Defender settings, Windows features. Users and ssh can lock us out, so
   only with the user in the loop. Software itself (e.g. git instead of winget's) belongs in
   a Nix profile (`nix-env`), once repkgs builds it for Windows.
+- S3 binary caches from Windows (branch `aws-crt-s3`, 2026-12-16): `aws-crt-cpp` and the
+  `aws-c-*` libraries as packages, built natively on the box, and `pkgs/ni/nix` with
+  `libstore:s3-aws-auth` on Windows (Nix needs aws-crt-cpp only, for credentials; signing and
+  transfer are curl's, so no aws-sdk-cpp). That Nix reaches S3 (`nix store info --store
+  s3://…` gets S3's answer) and walks the credential chain. Not yet tried: an actual upload
+  with real credentials. On the way, Nix on Windows could not open non-ASCII file names
+  (aws-c-common's `Å Éxample.txt`): fixed with the UTF-8 code page in `nix.exe`'s manifest
+  (obsidiansystems/nix `windows-utf8-acp`, `44f5443c1a`, not yet in `windows-slop-fixes`).
+  The branch pins Nix's Windows source there, which also takes `e9867ff399`, without which
+  binary cache stores do not open on Windows. Linux side (`s2n-tls`, OpenSSL in `aws-c-cal`)
+  not yet built.
 
 Next, in order:
 
@@ -511,3 +533,46 @@ Found:
 - Fixed. Since e53bbcd, `unpack.nu` ran `chmod` on every non-Windows machine, which broke
   building the windows seed on Linux. The `which chmod` check is back. The linux `cc`
   failure noticed then no longer reproduces, as `stage0.cc` builds and its hello worlds run.
+
+## Long-term fixes, queued (2026-12-16)
+
+Workarounds and gaps found while getting a fresh VM to bootstrap from the binary cache, the
+world rebuild and Quake; each was worked around or patched narrowly, and wants a proper fix.
+
+- Nix, upstream candidates from `windows-slop-fixes` (for John's triage): a binary cache
+  signs realisations with its keys, as it does narinfos (`281764afac`; soften its message,
+  the "ignored them" claim was inferred, not tested); stdin through `getStandardInput()`
+  (`bdb09fbf38`); the symlink privilege enabled before writing a symlink (`5826690348`);
+  a binary cache's store dir is native on Windows (`bd7459cb3b`); backslashed installables
+  (`e9867ff399`); `nix.exe`'s UTF-8 code page (`44f5443c1a`).
+- Nix: store paths with non-ASCII names still fail on the box with the UTF-8 code page
+  (libFLAC's `Prøve.flac`, worked around in chocolate-quake by dropping FLAC/MP3); find
+  where a narrow or ANSI API remains.
+- Nix: `nix-env`/buildenv calls two links to the same file a collision (DLL links in
+  profiles); entries resolving to the same file should be one.
+- Nix: with floating CA, `nix copy` of a closure gives a cache only of the runtime closure's
+  realisations, so another machine rebuilds the build-time ones; and a machine that built
+  anything itself resolves differently and misses the cache from then on. Today: copy every
+  derivation in the build closure (`drv^*`). Better: copy realisations without their
+  outputs, or substitute by unresolved derivation.
+- repkgs builder: `pe.nu` wraps a `write-launcher` program in a second launcher, overwriting
+  its record, when a dependency exports DLL dirs (quake names its engine and data in the
+  phase to avoid it). A builder change, so a world rebuild.
+- repkgs builder: CMake projects that compare paths as text break when the temp dir comes as
+  an 8.3 short name (`JCERIC~1`); boost has a patch (`windows-short-paths.patch`). Better:
+  give builds a long-path temp dir (`GetLongPathName` on `TMP`/`NIX_BUILD_TOP`), and drop the
+  patch.
+- repkgs builder: stripping DWARF made Go binaries unrunnable, so Go links with `-w` on
+  Windows; the debug split should cope with Go's PE files instead.
+- Binary cache upkeep: refilling it is a hand-run script on the box (build, `nix copy` of
+  every `drv^*`, upload); it should be a script in `example-wfvm-config` or a WFVM service,
+  writing with Nix's own `s3://` store (aws-crt-cpp, now built; first real upload pending).
+- WFVM: services for programs that don't speak to the SCM (nginx, other console daemons):
+  a small service shim in repkgs that runs a program and forwards stop.
+- WFVM: secrets at activation (from AWS Secrets Manager or the like, as sops-nix), and
+  reboot-aware activation; needed for an RDP password, joining a domain or promoting a
+  domain controller.
+- WFVM's sshd: `scp` to a freshly bootstrapped machine silently copies nothing (sftp
+  subsystem?).
+- Quake: its game dir is the read-only store, so `config.cfg` and saves can't be written;
+  point the engine's writable dir at the user's profile.

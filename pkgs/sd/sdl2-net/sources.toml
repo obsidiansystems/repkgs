@@ -1,0 +1,12 @@
+[upstream]
+purl = "pkg:github/libsdl-org/SDL_net"
+allow = "<3" # SDL3_net is another library
+
+[[source]]
+key = "default"
+url = "https://github.com/libsdl-org/SDL_net/releases/download/{tag}/SDL2_net-{version}.tar.gz"
+hash = "sha256-DyVfF2BmePRgH9B+Jdr4l9PMHDqqX5PG1b7s5D0CAMw="
+
+[pin]
+version = "2.4.0"
+tag = "release-2.4.0"

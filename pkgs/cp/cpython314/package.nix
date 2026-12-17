@@ -16,6 +16,8 @@ let
   self = package args // pythonProject package self;
   args = {
     name = "cpython314";
+    # include/ and libs/ are what extension builds find through sysconfig, relative to python.exe
+    dev = false;
     # configure: "cross build not supported" for mingw
     platforms.libc = [
       "glibc"
