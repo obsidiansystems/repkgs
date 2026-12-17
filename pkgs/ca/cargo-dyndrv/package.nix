@@ -16,6 +16,8 @@ package {
   name = "cargo-dyndrv";
   uses = [ "cargo" ];
   cargo = {
+    # it is what writes the per-crate derivations
+    dyndrv = false;
     # harmonia's crates come from git, pinned by commit in Cargo.lock
     git.${harmonia} = sources.fetch "harmonia";
     deps = fetch.cargoVendor {

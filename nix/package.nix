@@ -605,7 +605,7 @@ let
   # `<bin>.drv`, a derivation per binary; `cargo.build` takes their outputs (`cargoUnits`)
   # instead of running cargo (builder/systems/cargo.nu)
   drvName = if platform.cross then "${name}-${platform.name}" else name;
-  dyndrv = elem "cargo" uses && spec.cargo.dyndrv or false;
+  dyndrv = elem "cargo" uses && spec.cargo.dyndrv && elem "cargo.build" phases;
   unitNames = args.bin or [ name ];
   units = derivation (
     common

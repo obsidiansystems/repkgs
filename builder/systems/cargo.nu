@@ -101,7 +101,6 @@ export def build []: nothing -> nothing {
 # cargo test --release, tests.parallel as --test-threads, cargo.skipTests as --skip filters
 export def test []: nothing -> nothing {
   let o = (options cargo)
-  if $o.dyndrv { note untested "cargo.dyndrv: no test harnesses through cargo-dyndrv yet"; return }
   x cargo test --release --offline ...(args $o) -- --test-threads (test-jobs) ...($o.skipTests | each { [--skip $in] } | flatten)
 }
 # the executables cargo built -> $out/bin (those in `bin` when the spec names some), as go does

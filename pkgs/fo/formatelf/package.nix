@@ -10,7 +10,11 @@ package {
   name = "formatelf";
   uses = [ "cargo" ];
   # finish.nu needs it on Linux before llvm + rust exist
-  cargo = on (platform.os == "linux") { tool = buildPkgs.rust-bootstrap; };
+  cargo = on (platform.os == "linux") {
+    tool = buildPkgs.rust-bootstrap;
+    # rust-bootstrap, which cargo-dyndrv is built with, needs it (finish.nu)
+    dyndrv = false;
+  };
   links."bin/auto-formatelf" = "formatelf";
   links."bin/patchelf" = "formatelf";
   bin = [
