@@ -1,0 +1,25 @@
+On mingw gnulib replaces DIR with a wrapper around the C runtime's (for fdopendir), but patch
+does not import gnulib's rewinddir module, so backupfile.c passed the wrapper to the runtime's
+rewinddir: rewind the wrapped DIR instead.
+
+--- a/lib/backupfile.c
++++ b/lib/backupfile.c
+@@ -37,6 +37,18 @@
+ #include "opendirat.h"
+ #include "renameatu.h"
+ 
++/* mingw: gnulib wraps the C runtime's DIR (for fdopendir), but patch does not take gnulib's
++   rewinddir module, so the runtime's rewinddir would get the wrapper: rewind the real one.  */
++#if GNULIB_defined_DIR && HAVE_DIRENT_H
++# include "dirent-private.h"
++static void
++wrapped_rewinddir (DIR *dirp)
++{
++  rewinddir (dirp->real_dirp);
++}
++# define rewinddir wrapped_rewinddir
++#endif
++
+ #ifndef _D_EXACT_NAMLEN
+ # define _D_EXACT_NAMLEN(dp) strlen ((dp)->d_name)
+ #endif
