@@ -1,0 +1,11 @@
+[upstream]
+purl = "pkg:github/harfbuzz/harfbuzz"
+
+[[source]]
+key = "default"
+url = "https://github.com/harfbuzz/harfbuzz/releases/download/{tag}/harfbuzz-{version}.tar.xz"
+hash = "sha256-lVt8k0z6YcwHieFvtmbGoArasZzVDF24ghbjKS3sX9U="
+
+[pin]
+version = "14.2.1"
+tag = "14.2.1"
