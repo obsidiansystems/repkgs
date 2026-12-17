@@ -12,7 +12,7 @@ in
 package {
   name = "openssl";
   # engines and providers next to the loaded libcrypto (reloc.h) instead of a configured libdir
-  patches = [ ./relocatable.patch ];
+  patches = [ ./relocatable.patch ] ++ on msvc [ ./msvc-abi-import-lib-names.patch ];
   cc.cflags = [ "-DOSSL_RELOCATABLE" ];
   uses = [ "make" ];
   # --openssldir is the ambient path, not a store path
