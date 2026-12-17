@@ -533,3 +533,46 @@ Found:
 - Fixed. Since e53bbcd, `unpack.nu` ran `chmod` on every non-Windows machine, which broke
   building the windows seed on Linux. The `which chmod` check is back. The linux `cc`
   failure noticed then no longer reproduces, as `stage0.cc` builds and its hello worlds run.
+
+## Long-term fixes, queued (2026-12-16)
+
+Workarounds and gaps found while getting a fresh VM to bootstrap from the binary cache, the
+world rebuild and Quake; each was worked around or patched narrowly, and wants a proper fix.
+
+- Nix, upstream candidates from `windows-slop-fixes` (for John's triage): a binary cache
+  signs realisations with its keys, as it does narinfos (`281764afac`; soften its message,
+  the "ignored them" claim was inferred, not tested); stdin through `getStandardInput()`
+  (`bdb09fbf38`); the symlink privilege enabled before writing a symlink (`5826690348`);
+  a binary cache's store dir is native on Windows (`bd7459cb3b`); backslashed installables
+  (`e9867ff399`); `nix.exe`'s UTF-8 code page (`44f5443c1a`).
+- Nix: store paths with non-ASCII names still fail on the box with the UTF-8 code page
+  (libFLAC's `Prøve.flac`, worked around in chocolate-quake by dropping FLAC/MP3); find
+  where a narrow or ANSI API remains.
+- Nix: `nix-env`/buildenv calls two links to the same file a collision (DLL links in
+  profiles); entries resolving to the same file should be one.
+- Nix: with floating CA, `nix copy` of a closure gives a cache only of the runtime closure's
+  realisations, so another machine rebuilds the build-time ones; and a machine that built
+  anything itself resolves differently and misses the cache from then on. Today: copy every
+  derivation in the build closure (`drv^*`). Better: copy realisations without their
+  outputs, or substitute by unresolved derivation.
+- repkgs builder: `pe.nu` wraps a `write-launcher` program in a second launcher, overwriting
+  its record, when a dependency exports DLL dirs (quake names its engine and data in the
+  phase to avoid it). A builder change, so a world rebuild.
+- repkgs builder: CMake projects that compare paths as text break when the temp dir comes as
+  an 8.3 short name (`JCERIC~1`); boost has a patch (`windows-short-paths.patch`). Better:
+  give builds a long-path temp dir (`GetLongPathName` on `TMP`/`NIX_BUILD_TOP`), and drop the
+  patch.
+- repkgs builder: stripping DWARF made Go binaries unrunnable, so Go links with `-w` on
+  Windows; the debug split should cope with Go's PE files instead.
+- Binary cache upkeep: refilling it is a hand-run script on the box (build, `nix copy` of
+  every `drv^*`, upload); it should be a script in `example-wfvm-config` or a WFVM service,
+  writing with Nix's own `s3://` store (aws-crt-cpp, now built; first real upload pending).
+- WFVM: services for programs that don't speak to the SCM (nginx, other console daemons):
+  a small service shim in repkgs that runs a program and forwards stop.
+- WFVM: secrets at activation (from AWS Secrets Manager or the like, as sops-nix), and
+  reboot-aware activation; needed for an RDP password, joining a domain or promoting a
+  domain controller.
+- WFVM's sshd: `scp` to a freshly bootstrapped machine silently copies nothing (sftp
+  subsystem?).
+- Quake: its game dir is the read-only store, so `config.cfg` and saves can't be written;
+  point the engine's writable dir at the user's profile.
