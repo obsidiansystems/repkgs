@@ -94,13 +94,13 @@ export def libs []: nothing -> nothing {
 
 # the static libraries are the build's own. Beside the programs as in upstream's zip: the
 # event log manifest (`wevtutil im` registers the OpenSSH provider sshd logs to) and the
-# sshd_config the service copies to %ProgramData%\ssh on first start. In bin/.real, where
-# finish puts the programs behind their launchers: sshd looks next to itself
+# sshd_config the service copies to %ProgramData%\ssh on first start. sshd looks next to itself,
+# and needs no launcher since its DLLs sit beside it, so in bin
 export def layout []: nothing -> nothing {
   let c = (ctx)
   rm -rf $"($c.out)/lib"
   let sln = $"($c.src)/contrib/win32/openssh"
-  mkdir $"($c.out)/bin/.real"
-  cp $"($sln)/openssh-events.man" $"($c.out)/bin/.real/"
-  cp $"($sln)/sshd_config" $"($c.out)/bin/.real/sshd_config_default"
+  mkdir $"($c.out)/bin"
+  cp $"($sln)/openssh-events.man" $"($c.out)/bin/"
+  cp $"($sln)/sshd_config" $"($c.out)/bin/sshd_config_default"
 }
