@@ -283,9 +283,6 @@ let
         x clang-cl /nologo /O2 /MD '${./windows/cygpath.c}' $"/Fe:($tools)/cygpath.exe"
         let busybox = (which busybox | get 0.path)
         for n in ('${builtins.toJSON windowsApplets}' | from json) { cp $busybox $"($tools)/($n).exe" }
-        # midl and rc find the SDK's headers through INCLUDE, as in a Visual Studio environment
-        $env.INCLUDE = ([crt/include crt/atlmfc/include $"sdk/include/($v)/ucrt" $"sdk/include/($v)/um"
-          $"sdk/include/($v)/shared" $"sdk/include/($v)/winrt"] | each { $"($sdk)/($in)" } | str join ";")
         # Python.h names its import library itself (#pragma comment(lib))
         $env.LIB = $"($py)/libs"
         $env.CC = "clang-cl.exe"

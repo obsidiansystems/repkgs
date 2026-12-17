@@ -18,7 +18,8 @@ Studio installation and Cygwin. configure is regenerated here too (autoconf 2.72
   only under Cygwin itself (`uname -o`).
 - gbuild's Windows rules run their awk filters as `$(gb_AWK) -f`, not through the scripts'
   #!/usr/bin/gawk, and take the compiler's status with pipefail rather than bash's PIPESTATUS;
-  solenv/bin/localestr runs through $(SHELL), as make's $(shell) may not run a script itself.
+  solenv/bin/localestr runs through $(SHELL) and sh, as Windows runs no script by itself;
+  midl gets SOLARINC's header dirs as -I, as the ia2 IDL target already does.
 
 --- a/configure.ac
 +++ b/configure.ac
@@ -272,6 +273,38 @@ Studio installation and Cygwin. configure is regenerated here too (autoconf 2.72
  export MOC5=@MOC5@
  export MOC6=@MOC6@
  MODULAR_JAVA=@MODULAR_JAVA@
+--- a/extensions/CustomTarget_so_activex_idl.mk
++++ b/extensions/CustomTarget_so_activex_idl.mk
+@@ -31,6 +31,7 @@
+ 		-proxy $(extensions_AXIDLDIR)/so_activex_p.c \
+ 		-Oicf \
+ 		$(INCLUDE) \
++		$(subst -imsvc,-I,$(SOLARINC)) \
+ 		$<)
+ 	$(call gb_Trace_EndRange,$(subst $(WORKDIR)/,,$@),IDL)
+ 
+--- a/scp2/macros/macro.pl
++++ b/scp2/macros/macro.pl
+@@ -149,7 +149,8 @@
+             print OUTFILE "; " unless $first;
+             $first = 0;
+             my $SRC_ROOT = $ENV{"SRC_ROOT"};
+-            my $langdir = `$SRC_ROOT/solenv/bin/localestr $lang`;
++            # through sh: a shell script, which Windows would not run by itself
++            my $langdir = `sh $SRC_ROOT/solenv/bin/localestr $lang`;
+             chomp $langdir;
+             print OUTFILE
+                 "\\\n\tName ($lang) = STRING(CONCAT3($langdir/LC_MESSAGES/,name,.mo))";
+--- a/shell/CustomTarget_spsupp_idl.mk
++++ b/shell/CustomTarget_spsupp_idl.mk
+@@ -25,6 +25,7 @@
+ 		-h $(spsupp_IDLDIR)/spsupp_h.h \
+ 		-iid $(spsupp_IDLDIR)/spsupp_i.c \
+ 		$(INCLUDE) \
++		$(subst -imsvc,-I,$(SOLARINC)) \
+ 		$(SOLARINC) \
+ 		-Oicf \
+ 		$<)
 --- a/solenv/gbuild/AllLangMoTarget.mk
 +++ b/solenv/gbuild/AllLangMoTarget.mk
 @@ -83,7 +83,7 @@
@@ -362,6 +395,26 @@ Studio installation and Cygwin. configure is regenerated here too (autoconf 2.72
  endef
  endif
  
+--- a/winaccessibility/CustomTarget_ia2_idl.mk
++++ b/winaccessibility/CustomTarget_ia2_idl.mk
+@@ -32,7 +32,7 @@
+ 		-dlldata $(wina11y_COMIDLDIR)/dlldata.c \
+ 		-proxy $(wina11y_COMIDLDIR)/ia2_api_all_p.c \
+ 		-Oicf \
+-		$(SOLARINC) \
++		$(subst -imsvc,-I,$(SOLARINC)) \
+ 		-I $(wina11y_SOURCE) \
+ 		-I $(iaccessible2_DIR) \
+ 		$(iaccessible2_DIR)/ia2_api_all.idl)
+@@ -51,7 +51,7 @@
+ 		-dlldata $(wina11y_COMIDLDIR)/dlldata.c \
+ 		-proxy $(wina11y_COMIDLDIR)/$*_p.c \
+ 		-Oicf \
+-		$(SOLARINC) \
++		$(subst -imsvc,-I,$(SOLARINC)) \
+ 		-I $(wina11y_SOURCE) \
+ 		-I $(iaccessible2_DIR) \
+ 		$<)
 --- a/configure
 +++ b/configure
 @@ -926,6 +926,8 @@
