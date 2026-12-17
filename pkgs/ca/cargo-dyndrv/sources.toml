@@ -1,0 +1,18 @@
+[upstream]
+purl = "pkg:github/obsidiansystems/cargo-dyndrv"
+
+# the cargo-parity branch, with the fixes of dyndrv-names-and-paths
+[[source]]
+key = "default"
+url = "https://github.com/obsidiansystems/cargo-dyndrv/archive/{commit}.tar.gz"
+hash = "sha256-f1PgXtEtlw/BQx+y+EGao9bhyEA/vIqqhvhGZJksYlM="
+
+# the commit Cargo.lock pins for the harmonia crates
+[[source]]
+key = "harmonia"
+url = "https://github.com/nix-community/harmonia/archive/b14686ad852e280d877577fd1db5e696320b14e5.tar.gz"
+hash = "sha256-hPdQB+DWc/q6w/wnTVGCS8iugEGd60Ym3x2eWvVw3ss="
+
+[pin]
+version = "0.1.0-unstable-2026-12-17"
+commit = "907f6e111bc29245f8db607dd6d77aeae64d665b"

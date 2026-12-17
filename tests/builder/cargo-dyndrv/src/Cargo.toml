@@ -1,0 +1,10 @@
+[workspace]
+members = ["greet"]
+
+[package]
+name = "test-cargo-dyndrv"
+version = "0.1.0"
+edition = "2021"
+
+[dependencies]
+greet = { path = "greet" }
