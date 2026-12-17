@@ -1,0 +1,212 @@
+On Windows, take the toolchain as given instead of finding a Visual Studio installation:
+
+- --with-msvc-tools=<dir> (the MSVC runtime/STL/ATL, laid out as VC/Tools/MSVC/<v>) and
+  --with-windows-sdk-dir=<dir> (Windows Kits/10 layout; --with-windows-sdk-version picks a
+  version, else the newest), with CC and CXX given: no vswhere, registry, VsDevCmd.bat,
+  MSBuild or devenv. The compiler then knows the runtime and SDK headers itself, so they are
+  not added as -I (which would put the runtime's intrinsics headers ahead of clang's).
+- ML_EXE may be given (llvm-ml64), rather than looked for beside cl.exe.
+- An SDK without WiLangId.vbs no longer falls back to a "Program Files (x86)" path that
+  PathFormat refuses when 8.3 names are off.
+- BusyBox cp is taken like the BSDs' cp (gbuild then copies without GNU cp's options).
+- The "Cygwin zip, not WinNT zip" check only under Cygwin itself (`uname -o`): with a shell
+  whose paths are Windows paths (busybox-w32) the native zip is the right one.
+
+diff --git a/configure.ac b/configure.ac
+index f317d87..b1157a0 100644
+--- a/configure.ac
++++ b/configure.ac
+@@ -3014,6 +3014,27 @@ AC_ARG_WITH(visual-studio,
+          installed. Currently 2022 (default) is supported.]),
+ ,)
+ 
++AC_ARG_WITH(msvc-tools,
++    AS_HELP_STRING([--with-msvc-tools=<dir>],
++        [Use the MSVC C/C++ runtime, STL and ATL in <dir> (laid out as
++         VC/Tools/MSVC/<version>: include, lib, atlmfc) instead of looking for a
++         Visual Studio installation. CC and CXX must be given (for example
++         clang-cl), and --with-windows-sdk-dir too. No vswhere, registry,
++         MSBuild or devenv is then used.]),
++,)
++
++AC_ARG_WITH(windows-sdk-dir,
++    AS_HELP_STRING([--with-windows-sdk-dir=<dir>],
++        [With --with-msvc-tools: the Windows SDK and UCRT root (laid out as
++         Windows Kits/10: Include, Lib, bin), whose newest version is used
++         unless --with-windows-sdk-version says otherwise.]),
++,)
++
++AC_ARG_WITH(windows-sdk-version,
++    AS_HELP_STRING([--with-windows-sdk-version=<10.0.x.0>],
++        [With --with-windows-sdk-dir: which version of the SDK there to use.]),
++,)
++
+ AC_ARG_WITH(windows-sdk,
+     AS_HELP_STRING([--with-windows-sdk=<8.0(A)/8.1(A)/10.0>],
+         [Specify which Windows SDK, or "Windows Kit", version to use
+@@ -4652,7 +4673,51 @@ SOLARINC=
+ MSBUILD_PATH=
+ DEVENV=
+ CMAKE=
+-if test "$_os" = "WINNT"; then
++if test "$_os" = "WINNT" -a -n "$with_msvc_tools"; then
++    dnl A toolchain given as directories (--with-msvc-tools, --with-windows-sdk-dir) and CC/CXX,
++    dnl rather than a Visual Studio installation found by vswhere and the registry
++    AC_MSG_CHECKING([for the MSVC tools given])
++    if test -z "$CC" -o -z "$CXX"; then
++        AC_MSG_ERROR([--with-msvc-tools needs CC and CXX])
++    fi
++    if test -z "$with_windows_sdk_dir"; then
++        AC_MSG_ERROR([--with-msvc-tools needs --with-windows-sdk-dir])
++    fi
++    PathFormat "$with_msvc_tools"
++    if test ! -f "$formatted_path_unix/include/vcruntime.h"; then
++        AC_MSG_ERROR([no include/vcruntime.h in $formatted_path])
++    fi
++    AC_MSG_RESULT([$formatted_path])
++    COMPATH="$formatted_path"
++    vcyear=2022
++    vcnumwithdot=17.14
++    vctoolset=v143
++    VC_PRODUCT_DIR=
++    MSVC_CXX="$CXX"
++    CC_BASE=`first_arg_basename "$CC"`
++    CXX_BASE=`first_arg_basename "$CXX"`
++
++    AC_MSG_CHECKING([for UCRT location])
++    PathFormat "$with_windows_sdk_dir"
++    UCRTSDKDIR="$formatted_path/"
++    UCRTSDKDIR_unix="$formatted_path_unix/"
++    UCRTVERSION="$with_windows_sdk_version"
++    if test -z "$UCRTVERSION"; then
++        UCRTVERSION=`ls "${UCRTSDKDIR_unix}Include" | sort -t. -k1,1n -k2,2n -k3,3n -k4,4n | tail -1`
++    fi
++    if test ! -d "${UCRTSDKDIR_unix}Include/$UCRTVERSION/ucrt"; then
++        AC_MSG_ERROR([no Include/$UCRTVERSION/ucrt in $UCRTSDKDIR])
++    fi
++    AC_MSG_RESULT([$UCRTSDKDIR ($UCRTVERSION)])
++    PathFormat "${UCRTSDKDIR}Include/$UCRTVERSION/ucrt"
++    ucrtincpath_formatted=$formatted_path
++    SOLARINC="$SOLARINC -I$ucrtincpath_formatted"
++    CFLAGS="$CFLAGS -I$ucrtincpath_formatted"
++    CXXFLAGS="$CXXFLAGS -I$ucrtincpath_formatted"
++    CPPFLAGS="$CPPFLAGS -I$ucrtincpath_formatted"
++    AC_SUBST(UCRTSDKDIR)
++    AC_SUBST(UCRTVERSION)
++elif test "$_os" = "WINNT"; then
+     AC_MSG_CHECKING([Visual C++])
+     find_msvc "$with_visual_studio"
+     if test -z "$vctest"; then
+@@ -4757,6 +4822,8 @@ if test "$_os" = "WINNT"; then
+         CXX=$MSVC_CXX
+         CXX_BASE=`first_arg_basename "$CXX"`
+     fi
++fi
++if test "$_os" = "WINNT"; then
+ 
+     if test -n "$CC"; then
+         # Remove /cl.exe from CC case insensitive
+@@ -4765,7 +4832,11 @@ if test "$_os" = "WINNT"; then
+         PathFormat "$COMPATH"
+         COMPATH="$formatted_path"
+         COMPATH_unix="$formatted_path_unix"
+-        CPPFLAGS="$CPPFLAGS -I$COMPATH/Include"
++        # a given toolchain has the runtime headers among its system ones already, after the
++        # compiler's own intrinsics headers, which the runtime's same-named ones would shadow
++        if test -z "$with_msvc_tools"; then
++            CPPFLAGS="$CPPFLAGS -I$COMPATH/Include"
++        fi
+ 
+         VCVER=$vcnumwithdot
+         VCTOOLSET=$vctoolset
+@@ -7297,6 +7368,13 @@ find_winsdk()
+ 
+     unset winsdktest
+ 
++    if test -n "$with_windows_sdk_dir"; then
++        winsdktest=$with_windows_sdk_dir
++        winsdkbinsubdir=$UCRTVERSION
++        winsdklibsubdir=$UCRTVERSION
++        return
++    fi
++
+     for ver in $WINDOWS_SDK_ACCEPTABLE_VERSIONS; do
+         find_winsdk_version $ver
+         if test -n "$winsdktest"; then
+@@ -7399,6 +7477,9 @@ the  Windows SDK are installed.])
+ 
+     if test -z "$WINDOWS_SDK_HOME"; then
+         AC_MSG_RESULT([no, hoping the necessary headers and libraries will be found anyway!?])
++    elif test -n "$with_windows_sdk_dir"; then
++        WINDOWS_SDK_VERSION=10
++        AC_MSG_RESULT([given Windows SDK $winsdklibsubdir ($WINDOWS_SDK_HOME)])
+     elif echo $WINDOWS_SDK_HOME | grep "8.0" >/dev/null 2>/dev/null; then
+         WINDOWS_SDK_VERSION=80
+         AC_MSG_RESULT([found Windows SDK 8.0 ($WINDOWS_SDK_HOME)])
+@@ -7414,7 +7495,9 @@ the  Windows SDK are installed.])
+     PathFormat "$WINDOWS_SDK_HOME"
+     WINDOWS_SDK_HOME="$formatted_path"
+     WINDOWS_SDK_HOME_unix="$formatted_path_unix"
+-    if test "$build_os" = "cygwin" -o "$build_os" = "wsl" -o -n "$WSL_ONLY_AS_HELPER"; then
++    if test -n "$with_msvc_tools"; then
++        : # the compiler knows the SDK and runtime headers itself
++    elif test "$build_os" = "cygwin" -o "$build_os" = "wsl" -o -n "$WSL_ONLY_AS_HELPER"; then
+         SOLARINC="$SOLARINC -I$WINDOWS_SDK_HOME/include -I$COMPATH/Include"
+         if test -d "$WINDOWS_SDK_HOME_unix/include/um"; then
+             SOLARINC="$SOLARINC -I$WINDOWS_SDK_HOME/include/um -I$WINDOWS_SDK_HOME/include/shared"
+@@ -7446,8 +7529,11 @@ the  Windows SDK are installed.])
+         if ! test -e "$WINDOWS_SDK_WILANGID_unix" ; then
+             WINDOWS_SDK_WILANGID_unix="C:/Program Files (x86)/Windows Kits/8.1/bin/$WIN_BUILD_ARCH/WiLangId.vbs"
+         fi
+-        PathFormat "$WINDOWS_SDK_WILANGID_unix"
+-        WINDOWS_SDK_WILANGID="$formatted_path"
++        # only an existing one: PathFormat refuses a path with spaces it cannot shorten
++        if test -e "$WINDOWS_SDK_WILANGID_unix"; then
++            PathFormat "$WINDOWS_SDK_WILANGID_unix"
++            WINDOWS_SDK_WILANGID="$formatted_path"
++        fi
+     fi
+     if test -n "$with_lang" -a "$with_lang" != "en-US"; then
+         if test -n "$with_package_format" -a "$with_package_format" != no; then
+@@ -12626,6 +12712,11 @@ if $GNUCP --version 2>/dev/null | grep "coreutils" >/dev/null 2>/dev/null; then
+     AC_MSG_RESULT([yes])
+ elif $GNUCP --version 2>/dev/null | grep "GNU fileutils" >/dev/null 2>/dev/null; then
+     AC_MSG_RESULT([yes])
++elif $GNUCP --help 2>&1 | grep BusyBox >/dev/null 2>/dev/null; then
++    dnl busybox(-w32): gbuild then copies with plain cp, as on the BSDs
++    x_GNUCP=[\#]
++    GNUCP=''
++    AC_MSG_RESULT([no gnucp found - using BusyBox cp])
+ else
+     case "$build_os" in
+     darwin*|netbsd*|openbsd*|freebsd*|dragonfly*)
+@@ -12646,7 +12737,7 @@ AC_SUBST(x_GNUCP)
+ dnl ***************************************
+ dnl testing assembler path
+ dnl ***************************************
+-ML_EXE=""
++AC_ARG_VAR([ML_EXE], [the MSVC-style assembler (ml64.exe, or e.g. llvm-ml64), when not the one beside cl.exe])
+ if test "$_os" = "WINNT"; then
+     case "$WIN_HOST_ARCH" in
+     x86) assembler=ml.exe ;;
+@@ -12655,7 +12746,9 @@ if test "$_os" = "WINNT"; then
+     esac
+ 
+     AC_MSG_CHECKING([for the MSVC assembler ($assembler)])
+-    if test -f "$MSVC_HOST_PATH/$assembler"; then
++    if test -n "$ML_EXE"; then
++        AC_MSG_RESULT([$ML_EXE (given)])
++    elif test -f "$MSVC_HOST_PATH/$assembler"; then
+         ML_EXE=`win_short_path_for_make "$MSVC_HOST_PATH/$assembler"`
+         AC_MSG_RESULT([$ML_EXE])
+     else
+@@ -12680,7 +12773,8 @@ test -z "$UNZIP" && AC_MSG_ERROR([unzip is required])
+ dnl ===================================================================
+ dnl Zip must be a specific type for different build types.
+ dnl ===================================================================
+-if test $build_os = cygwin; then
++dnl only under Cygwin itself, whose paths a native zip.exe would not take
++if test $build_os = cygwin -a "`uname -o 2>/dev/null`" = Cygwin; then
+     if test -n "`$ZIP -h | $GREP -i WinNT`"; then
+         AC_MSG_ERROR([$ZIP is not the required Cygwin version of Info-ZIP's zip.exe.])
+     fi
