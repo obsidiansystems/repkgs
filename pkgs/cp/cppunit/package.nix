@@ -19,6 +19,7 @@ package (
   # (cppunit_dll.dll, cppunit_dll.lib). The project installs no headers and there is no .pc, which
   # configure would write. Users of the DLL define CPPUNIT_DLL
   // lib.on msvc {
+    patches = [ ./vcxproj-no-documents.patch ];
     vcxproj.projects = [ "src/cppunit/cppunit_dll.vcxproj" ];
     vcxproj.properties = {
       Configuration = "Release";
