@@ -73,21 +73,25 @@
  #include <SDL_hints.h>
  #include <SDL_stdinc.h>
  #include <SDL_timer.h>
-@@ -35,6 +36,11 @@
+@@ -35,6 +36,9 @@
  #include <errno.h>
  #include <stdarg.h>
  #include <string.h>
-+#ifdef _WIN32
-+#include <direct.h>
-+#else
++#ifndef _WIN32
 +#include <sys/stat.h>
 +#endif
  
  #ifdef HAVE_SIGNAL_H
  #include <signal.h>
-@@ -142,6 +148,11 @@
+@@ -141,7 +145,17 @@
+     return -1;
  }
  
++#ifdef _WIN32
++// the CRT's, from <direct.h>, which brings <io.h>, whose filelength clashes with ours
++int _mkdir(const char* path);
++#endif
++
  void Sys_mkdir(char* path) {
 +#ifdef _WIN32
 +    _mkdir(path);
@@ -97,7 +101,7 @@
  }
  
  
-@@ -314,6 +325,31 @@
+@@ -314,6 +328,31 @@
  #endif
  }
  
