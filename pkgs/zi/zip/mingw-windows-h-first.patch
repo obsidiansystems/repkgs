@@ -1,29 +1,17 @@
 mingw-w64's winnt.h has a bit-field named `CR` (ARM64 unwind data), which zip.h's
-`#define CR 13` turns into a syntax error: take <windows.h> before zip.h.
+`#define CR 13` turns into a syntax error wherever <windows.h> comes after it: take
+it in win32/osdep.h, which zip.h reads first.
 
-diff --git a/win32/nt.c b/win32/nt.c
-index aa0529f..bc7b449 100644
---- a/win32/nt.c
-+++ b/win32/nt.c
-@@ -38,6 +38,8 @@ Author:
- 
- --*/
- 
-+/* before zip.h, whose CR macro would rename a member of winnt.h's ARM64 unwind structs */
+diff --git a/win32/osdep.h b/win32/osdep.h
+index eaf6507..3485140 100644
+--- a/win32/osdep.h
++++ b/win32/osdep.h
+@@ -50,6 +50,8 @@
+ #include <sys/types.h>
+ #include <sys/stat.h>
+ #include <io.h>
++/* here, before zip.h defines CR: mingw-w64's winnt.h has a bit-field of that name */
 +#include <windows.h>
- #include "../zip.h"
  
- #define WIN32_LEAN_AND_MEAN
-diff --git a/win32/win32i64.c b/win32/win32i64.c
-index a07eb1a..4df8b8a 100644
---- a/win32/win32i64.c
-+++ b/win32/win32i64.c
-@@ -9,6 +9,8 @@
-   also may be found at:  ftp://ftp.info-zip.org/pub/infozip/license.html
- */
- 
-+/* before zip.h, whose CR macro would rename a member of winnt.h's ARM64 unwind structs */
-+#include <windows.h>
- #include "../zip.h"
- 
- #include <stdlib.h>
+ #ifndef MSDOS
+ /*
