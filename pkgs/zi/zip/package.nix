@@ -10,18 +10,17 @@ in
 package {
   name = "zip";
   # glibc's fortified printf macro hid these from -Wformat-security
-  patches = [
-    ./upstream-format-security.patch
-    ./mingw-windows-h-first.patch
-  ];
+  patches = [ ./upstream-format-security.patch ];
   phases = [
     {
       name = "build";
       run =
         if windows then
+          # -include windows.h: before zip.h's `#define CR 13`, as mingw-w64's winnt.h has a
+          # bit-field of that name
           ''
             (x make -f win32/makefile.gcc zip.exe CC=cc LD=cc RC=windres
-              "LOCAL_ZIP=-DNO_ASM ${oldC}" OBJA= CRCA_O= CRCAUO= $"-j($c.njobs)")
+              "LOCAL_ZIP=-DNO_ASM -include windows.h ${oldC}" OBJA= CRCA_O= CRCAUO= $"-j($c.njobs)")
           ''
         else
           ''
