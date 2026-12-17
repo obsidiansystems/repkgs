@@ -7,13 +7,15 @@ package {
   uses = [ "vcxproj" ];
   # the server; its ProjectReferences bring in the libraries it links (zlib and libjpeg included)
   vcxproj.projects = [ "tvnserver/tvnserver.vcxproj" ];
-  # every project's Release|x64 is <CharacterSet>Unicode</CharacterSet>, which builder/msbuild.nu
-  # does not read
-  cc.cflags = [
-    "-DUNICODE"
-    "-D_UNICODE"
+  phases.before."vcxproj.configure" = [
+    "tightvnc.properties"
+    "tightvnc.messages"
+    "tightvnc.reencode"
+    "tightvnc.options"
+    "tightvnc.clang"
+    "tightvnc.libs"
   ];
-  phases.before."vcxproj.configure" = [ "tightvnc.properties" ];
+  phases.after."vcxproj.install" = [ "tightvnc.layout" ];
   tests.run = false;
   tests.version = false; # no --version: it starts the server
 }
