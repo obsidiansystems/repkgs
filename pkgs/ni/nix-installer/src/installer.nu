@@ -9,8 +9,12 @@ def main [out: string, version: string] {
 
   let bin = ($env.PWD | path join stage bin)
   mkdir $bin
-  # the real executables, not the launchers that find their DLLs through the store
-  ls ($nix | path join bin .real) | where type == file | each {|e| cp $e.name $bin }
+  # the real executables, not the launchers that find their DLLs through the store, and the DLLs
+  # beside them: the package's own as files, other store objects' as links, copied as the files
+  # they lead to
+  ls ($nix | path join bin .real) | where type in [file symlink] | each {|e|
+    cp ($e.name | path expand) ($bin | path join ($e.name | path basename))
+  }
   # every DLL directory the launchers put on PATH, the same for all of them; the first DLL by a
   # name wins, as on PATH
   let launch = (open --raw ($nix | path join bin .nix.exe.launch) | from json)
