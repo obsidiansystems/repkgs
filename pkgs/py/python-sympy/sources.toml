@@ -1,0 +1,10 @@
+[upstream]
+purl = "pkg:pypi/sympy"
+
+[[source]]
+key = "default"
+url = "https://files.pythonhosted.org/packages/source/s/sympy/sympy-{version}.tar.gz"
+hash = "sha256-KZQ08y0AqmsZ2PIL/X/Wxt0nCrLipKATalsFnAqqaSU="
+
+[pin]
+version = "1.14.0"
