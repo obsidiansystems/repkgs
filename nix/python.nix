@@ -2,13 +2,17 @@
 #   cpython.env { src | lock, … }     an environment: every locked dependency plus bin/python3
 #   cpython.project { src, … }        { package = the application; devEnv = an env whose python
 #                                     also imports the checkout named by $REPKGS_PROJECT }
-# Both are pyapp packages around fetch.pythonDeps. Example: tests/builder/pyproject.
+#   cpython.withPackages { name, packages, … }
+#                                     bin/python: this interpreter with those packages (built by the
+#                                     python build system) and what they propagate on its path
+# env and project are pyapp packages around fetch.pythonDeps. Example: tests/builder/pyproject.
 {
   package,
   fetch,
   pkgs,
   buildPkgs,
   python,
+  platform,
 }:
 let
   inherit (builtins)
@@ -152,6 +156,37 @@ let
     };
 in
 {
+  # The packages are named in the phase, not `dependencies`: a dependency with programs would make
+  # builder/pe.nu wrap bin/python.exe, itself a launcher, in a second one, overwriting its record
+  # (as pkgs/qu/quake). Single-quoted for nu, which reads a Windows store path's backslashes as
+  # escapes otherwise
+  withPackages =
+    # the rest of the arguments go to `package` (platforms, …)
+    { packages, ... }@args:
+    let
+      quote = p: "'${p}'";
+      roots = "[${builtins.concatStringsSep " " (map quote packages)}]";
+      # the msvc layout has python.exe at the root (pkgs/cp/cpython314)
+      interpreter = if platform.os == "windows" then "${python}/python.exe" else "${python}/bin/python3";
+    in
+    package (
+      removeAttrs args [ "packages" ]
+      // {
+        inherit (python) version;
+        source = ./empty;
+        phases = [
+          {
+            name = "launcher";
+            # what each package propagates (its python dependencies) comes along
+            run = ''
+              let sp = (dep-closure ${roots} | each {|d| files --dirs $"($d.root)/lib/python3*/site-packages" } | flatten)
+              write-launcher python ${quote interpreter} [] {PYTHONPATH: ($sp | str join (char esep))}
+            '';
+          }
+        ];
+      }
+    );
+
   env = args: mk "env" (if args ? src then args else args // { src = dirOf args.lock; });
   project = args: {
     package = mk "project" args;
