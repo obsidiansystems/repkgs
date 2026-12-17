@@ -223,13 +223,13 @@ in
         ;
       builder = "${nu}/bin/nu";
       PATH = "${sevenzip}/bin";
+      # a script file, as for sources: `nu -c` looks for a config directory, which the sandbox has not
       args = [
         "--no-config-file"
-        "-c"
-        ''
+        (builtins.toFile "seven-zip.nu" ''
           ^7zz x $env.archive -ox $env.member
           mv $"x/($env.member)" $env.out
-        ''
+        '')
       ];
       preferLocalBuild = true;
     };
