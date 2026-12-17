@@ -8,10 +8,9 @@ package {
   name = "winflexbison";
   platforms.abi = [ "msvc" ];
   uses = [ "cmake" ];
-  buildDependencies = [ pkgs.clang-cl ];
   cmake.defs = {
-    CMAKE_C_COMPILER = "clang-cl";
-    CMAKE_CXX_COMPILER = "clang-cl";
+    CMAKE_C_COMPILER = "${pkgs.clang-cl}/bin/clang-cl.exe";
+    CMAKE_CXX_COMPILER = "${pkgs.clang-cl}/bin/clang-cl.exe";
   };
   # no install rules: the programs land in bin/Release of the source tree
   phases.replace."cmake.install" = [
