@@ -12,6 +12,10 @@
 //         --uninstall-action CMDLINE     run deferred as SYSTEM before the files go, on uninstall
 //         --skip-symlinks                leave symlinks out (an MSI cannot make them), else an error
 //
+// A file with the same contents as an earlier one (in sorted order) is stored once: a
+// DuplicateFile row copies the earlier one at install. An administrative install (msiexec /a)
+// leaves such copies out.
+//
 // Deterministic: files in sorted order, every GUID a hash of the upgrade code and what it names
 // (the product and package codes also of every file's path and contents), cabinet and summary
 // timestamps from $SOURCE_DATE_EPOCH.
@@ -173,6 +177,8 @@ typedef struct {
   int is_dir;
   int has_files; // dirs: holds files directly (else a CreateFolder keeps it)
   LONGLONG size;
+  int dup;       // files: 1 + the index of the earlier file with the same contents, else 0
+  unsigned char hash[32];
 } entry;
 
 static entry *dirs, *files;
@@ -454,6 +460,7 @@ static void build_cab(const char *cab_path) {
   if (!fci) die("FCICreate: %d", erf.erfOper);
   LONGLONG total = 0;
   for (int i = 0; i < nfiles; i++) {
+    if (files[i].dup) continue;
     total += files[i].size;
     char *src = utf8(files[i].src), *key = utf8(files[i].key);
     // LZX with a 2 MiB window: compresses executables far better than MSZIP
@@ -607,9 +614,23 @@ int wmain(int argc, wchar_t **argv) {
     if (h == INVALID_HANDLE_VALUE) die("cannot open %s", utf8(files[i].src));
     static unsigned char buf[1 << 16];
     DWORD n;
-    while (ReadFile(h, buf, sizeof buf, &n, NULL) && n) sha_add(&s, buf, n);
+    sha fs;
+    sha_init(&fs);
+    while (ReadFile(h, buf, sizeof buf, &n, NULL) && n) {
+      sha_add(&s, buf, n);
+      sha_add(&fs, buf, n);
+    }
     CloseHandle(h);
+    sha_done(&fs, files[i].hash);
+    // the same contents as an earlier file: a copy of that one
+    for (int j = 0; j < i && !files[i].dup; j++)
+      if (!files[j].dup && files[j].size == files[i].size && files[i].size > 0 &&
+          !memcmp(files[j].hash, files[i].hash, 32))
+        files[i].dup = j + 1;
   }
+  int ndups = 0;
+  for (int i = 0; i < nfiles; i++) ndups += files[i].dup != 0;
+  if (ndups) fprintf(stderr, "mkmsi: %d files are copies of others\n", ndups);
   for (int i = 0; i < ndirs; i++) sha_addw(&s, dirs[i].rel);
   sha_done(&s, d);
   wchar_t content[65];
@@ -638,6 +659,9 @@ int wmain(int argc, wchar_t **argv) {
   sql(L"CREATE TABLE `Media` (`DiskId` SHORT NOT NULL, `LastSequence` LONG NOT NULL, `DiskPrompt` "
       L"CHAR(64) LOCALIZABLE, `Cabinet` CHAR(255), `VolumeLabel` CHAR(32), `Source` CHAR(72) PRIMARY "
       L"KEY `DiskId`)");
+  sql(L"CREATE TABLE `DuplicateFile` (`FileKey` CHAR(72) NOT NULL, `Component_` CHAR(72) NOT NULL, "
+      L"`File_` CHAR(72) NOT NULL, `DestName` CHAR(255) LOCALIZABLE, `DestFolder` CHAR(72) PRIMARY KEY "
+      L"`FileKey`)");
   sql(L"CREATE TABLE `CreateFolder` (`Directory_` CHAR(72) NOT NULL, `Component_` CHAR(72) NOT NULL "
       L"PRIMARY KEY `Directory_`, `Component_`)");
   sql(L"CREATE TABLE `Environment` (`Environment` CHAR(72) NOT NULL, `Name` CHAR(255) NOT NULL "
@@ -689,6 +713,13 @@ int wmain(int argc, wchar_t **argv) {
   for (int i = 0; i < nfiles; i++) {
     entry *f = &files[i];
     wchar_t comp[24];
+    if (f->dup) {
+      // installed and removed with the original's component
+      entry *o = &files[f->dup - 1];
+      swprintf(comp, 24, L"c%ls", o->key);
+      insert(L"DuplicateFile", 5, f->key, comp, o->key, short_long(f->name), dirs[f->parent].key);
+      continue;
+    }
     swprintf(comp, 24, L"c%ls", f->key);
     insert(L"Component", 6, comp, guid_for(L"file", f->rel), dirs[f->parent].key, L"\001256", NULL, f->key);
     insert(L"FeatureComponents", 2, L"Main", comp);
@@ -731,10 +762,12 @@ int wmain(int argc, wchar_t **argv) {
       {L"UnpublishFeatures", NULL, 1800},
       {L"PreUninstall", L"REMOVE~=\"ALL\"", 3400},
       {L"RemoveEnvironmentStrings", NULL, 3450},
+      {L"RemoveDuplicateFiles", NULL, 3480},
       {L"RemoveFiles", NULL, 3500},
       {L"RemoveFolders", NULL, 3600},
       {L"CreateFolders", NULL, 3700},
       {L"InstallFiles", NULL, 4000},
+      {L"DuplicateFiles", NULL, 4210},
       {L"WriteEnvironmentStrings", NULL, 5200},
       {L"RegisterUser", NULL, 6000},
       {L"RegisterProduct", NULL, 6100},
@@ -748,6 +781,8 @@ int wmain(int argc, wchar_t **argv) {
     if (!wcscmp(ie[i].a, L"PostInstall") && !install_action) continue;
     if (!wcscmp(ie[i].a, L"RemoveEnvironmentStrings") && !path_append) continue;
     if (!wcscmp(ie[i].a, L"WriteEnvironmentStrings") && !path_append) continue;
+    if (!wcscmp(ie[i].a, L"RemoveDuplicateFiles") && !ndups) continue;
+    if (!wcscmp(ie[i].a, L"DuplicateFiles") && !ndups) continue;
     insert(L"InstallExecuteSequence", 3, ie[i].a, ie[i].cond, num(ie[i].seq));
   }
   const wchar_t *ui[] = {L"FindRelatedProducts", L"CostInitialize", L"FileCost", L"CostFinalize",
