@@ -12,7 +12,13 @@ in
 package {
   name = "openssl";
   # engines and providers next to the loaded libcrypto (reloc.h) instead of a configured libdir
-  patches = [ ./relocatable.patch ] ++ on msvc [ ./msvc-abi-import-lib-names.patch ];
+  patches = [
+    ./relocatable.patch
+  ]
+  ++ on msvc [
+    ./msvc-abi-reloc-from-bin.patch
+    ./msvc-abi-import-lib-names.patch
+  ];
   cc.cflags = [ "-DOSSL_RELOCATABLE" ];
   uses = [ "make" ];
   # --openssldir is the ambient path, not a store path
@@ -62,6 +68,17 @@ package {
     {
       name = "no-c_rehash";
       run = "rm ($c.out)/bin/c_rehash";
+    }
+  ]
+  # the .pc files say -lcrypto, which clang over the MSVC ABI looks up as crypto.lib
+  ++ on msvc [
+    {
+      name = "msvc-pc-libs";
+      run = ''
+        for f in (glob $"($c.out)/lib/pkgconfig/*.pc") {
+          open --raw $f | str replace -a -r '-l(crypto|ssl)\b' '-llib$1' | save -f $f
+        }
+      '';
     }
   ];
   tests.run = false;
