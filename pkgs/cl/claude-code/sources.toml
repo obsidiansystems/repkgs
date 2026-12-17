@@ -1,0 +1,15 @@
+# Anthropic's native build of Claude Code, the single executable its installer
+# (https://claude.ai/install.ps1) fetches; `checksum` in the release's manifest.json is its sha256.
+# Proprietary: https://www.anthropic.com/legal/commercial-terms
+[upstream]
+# the stable channel's version is https://downloads.claude.ai/claude-code-releases/stable
+frozen = "Anthropic publishes no release list uptrack reads: bumped by hand"
+
+[[source]]
+key = "x86_64-windows"
+url = "https://downloads.claude.ai/claude-code-releases/{version}/win32-x64/claude.exe"
+hash = "sha256-gOb7ftx63FUPsIReR+CyYKsblL16MsEuUBlmcjoNpuI="
+unpack = false
+
+[pin]
+version = "2.1.345"

@@ -1,0 +1,14 @@
+# NVIDIA's data-center driver for Windows Server 2022 and 2025, the self-extracting installer as
+# NVIDIA publishes it. Unfree: https://www.nvidia.com/en-us/drivers/nvidia-license/
+[upstream]
+# no release list to poll, only the driver search at https://www.nvidia.com/en-us/drivers/
+frozen = "NVIDIA lists data-center drivers through its driver search only: bumped by hand"
+
+[[source]]
+key = "default"
+url = "https://us.download.nvidia.com/tesla/{version}/{version}-data-center-tesla-desktop-winserver-2022-2025-dch-international.exe"
+hash = "sha256-AO0qJhADyPlEJ1YXii0nEQH5nwsEpn12n0IKdEFUUmk="
+unpack = false
+
+[pin]
+version = "582.16"

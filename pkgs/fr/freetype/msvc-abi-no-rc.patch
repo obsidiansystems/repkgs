@@ -1,0 +1,20 @@
+Leave out the version resource over the MSVC ABI: meson compiles it with llvm-rc, whose own
+preprocessing finds no windows.h without the SDK paths that only the compiler driver has.
+
+--- a/meson.build
++++ b/meson.build
+@@ -238,10 +238,10 @@
+ 
+ if host_machine.system() == 'windows'
+   winmod = import('windows')
+-  ft2_sources += [
+-    'builds/windows/ftdebug.c',
+-    winmod.compile_resources('src/base/ftver.rc'),
+-  ]
++  ft2_sources += 'builds/windows/ftdebug.c'
++  if cc.get_define('_MSC_VER') == ''
++    ft2_sources += winmod.compile_resources('src/base/ftver.rc')
++  endif
+ else
+   ft2_sources += 'src/base/ftdebug.c'
+ endif

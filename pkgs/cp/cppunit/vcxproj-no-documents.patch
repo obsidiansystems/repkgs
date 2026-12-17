@@ -1,0 +1,37 @@
+Documents as CustomBuild items without a Command, which MSBuild skips and repkgs' vcxproj
+build trips over.
+
+--- a/src/cppunit/cppunit_dll.vcxproj
++++ b/src/cppunit/cppunit_dll.vcxproj
+@@ -394,31 +394,6 @@
+     <ClInclude Include="..\..\include\cppunit\extensions\XmlInputHelper.h" />
+   </ItemGroup>
+   <ItemGroup>
+-    <CustomBuild Include="..\..\ChangeLog">
+-      <FileType>Document</FileType>
+-    </CustomBuild>
+-    <CustomBuild Include="..\..\doc\cookbook.dox">
+-      <FileType>Document</FileType>
+-    </CustomBuild>
+-    <CustomBuild Include="..\..\doc\FAQ">
+-      <FileType>Document</FileType>
+-    </CustomBuild>
+-    <CustomBuild Include="..\..\NEWS">
+-      <FileType>Document</FileType>
+-    </CustomBuild>
+-    <CustomBuild Include="..\..\doc\other_documentation.dox">
+-      <FileType>Document</FileType>
+-    </CustomBuild>
+-    <CustomBuild Include="..\..\TODO">
+-      <FileType>Document</FileType>
+-    </CustomBuild>
+-    <CustomBuild Include="..\..\INSTALL-WIN32.txt" />
+-    <CustomBuild Include="..\..\include\cppunit\Makefile.am">
+-      <FileType>Document</FileType>
+-    </CustomBuild>
+-    <CustomBuild Include="Makefile.am">
+-      <FileType>Document</FileType>
+-    </CustomBuild>
+   </ItemGroup>
+   <Import Project="$(VCTargetsPath)\Microsoft.Cpp.targets" />
+   <ImportGroup Label="ExtensionTargets">
