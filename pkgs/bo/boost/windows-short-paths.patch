@@ -1,0 +1,19 @@
+--- a/tools/cmake/include/BoostInstall.cmake
++++ b/tools/cmake/include/BoostInstall.cmake
+@@ -207,6 +207,16 @@
+ 
+   get_target_property(value ${lib} ${prop})
+ 
++  # Windows: the same directory may come spelled two ways, one with an 8.3 short
++  # name (C:/Users/JCERIC~1/...), and the comparison below is by string
++  if(WIN32 AND value AND NOT value MATCHES "[$;]" AND IS_DIRECTORY "${value}")
++    file(REAL_PATH "${value}" real_value)
++    file(REAL_PATH "${incdir}" real_incdir)
++    if(real_value STREQUAL real_incdir)
++      set(value "${incdir}")
++    endif()
++  endif()
++
+   if("${value}" STREQUAL "${incdir}" OR "${value}" STREQUAL "$<BUILD_INTERFACE:${incdir}>")
+ 
+     set_target_properties(${lib} PROPERTIES ${prop} "$<BUILD_INTERFACE:${incdir}>;$<INSTALL_INTERFACE:${CMAKE_INSTALL_INCLUDEDIR}>")
