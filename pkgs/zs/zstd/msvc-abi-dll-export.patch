@@ -1,0 +1,16 @@
+Without `ZSTD_DLL_EXPORT=1` zstd.dll exports nothing when clang with the GNU driver targets
+*-windows-msvc: CMake sets `MSVC` only for cl-style drivers.
+
+--- a/build/cmake/lib/CMakeLists.txt
++++ b/build/cmake/lib/CMakeLists.txt
+@@ -182,8 +182,8 @@
+     endif ()
+ endif ()
+ 
+-# Add specific compile definitions for MSVC project
+-if (MSVC)
++# Add specific compile definitions for MSVC project, and clang's GNU driver for the MSVC ABI
++if (MSVC OR CMAKE_C_SIMULATE_ID STREQUAL "MSVC")
+     if (ZSTD_BUILD_SHARED)
+         set_property(TARGET libzstd_shared APPEND PROPERTY COMPILE_DEFINITIONS "ZSTD_DLL_EXPORT=1;ZSTD_HEAPMODE=0;_CONSOLE;_CRT_SECURE_NO_WARNINGS")
+     endif ()
