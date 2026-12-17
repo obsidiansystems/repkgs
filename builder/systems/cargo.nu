@@ -8,6 +8,7 @@ export const OPTIONS = {
   flags: {default: [], doc: "extra arguments for cargo build and cargo test"}
   skipTests: {default: [], doc: "cargo test --skip filters (substring of the test path)"}
   cratePatches: {default: {}, doc: "crate name -> patches applied to its vendored copy (-p1 inside the crate)"}
+  git: {default: {}, doc: "repository URL (as Cargo.toml spells it) -> its tree, for crates the lock pins by commit (with `fetch.cargoVendor { git }`)"}
 }
 
 # features and `cargo.flags`, for build and test alike
@@ -23,12 +24,13 @@ export def --env setup []: nothing -> nothing {
   let o = (options cargo)
   let vendor = (if ($o.cratePatches | is-empty) { $o.deps } else { patched-vendor $o.deps $o.cratePatches })
   sys-libs check (project-dir cargo) (ctx).spec.sys
-  configure $vendor $"((ctx).build)/cargo-home"
+  configure $vendor $"((ctx).build)/cargo-home" --git $o.git
 }
 
 # Also used for a cargo run inside another build system (pyapp's Rust sdists). `vendor` is null
 # when the source vendors its own crates, `home` becomes CARGO_HOME
-export def --env configure [vendor: any, home: string]: nothing -> nothing {
+# `git`: repository URL -> tree, whose crates replace the lock's git ones ([patch.<url>])
+export def --env configure [vendor: any, home: string, --git: record = {}]: nothing -> nothing {
   let c = (ctx)
   load-env {CARGO_HOME: $home, CARGO_TARGET_DIR: $"($c.build)/target", RUSTC: (tool rustc)}
   mkdir $env.CARGO_HOME
@@ -53,12 +55,13 @@ export def --env configure [vendor: any, home: string]: nothing -> nothing {
     [$"--sysroot=($s)"]
   } else { [] })
   # rustflags in config (RUSTFLAGS from the environment would replace them): panic strings embed
-  # source paths, map build tree, cargo home and vendor dir away. Frame pointers like the C side
+  # source paths, map build tree, cargo home, vendor dir and `git` trees away. Frame pointers like the C side
   # `deps` null: the source vendors (or has no) dependencies. An empty FROM would match every path
-  let remap = ({"/src": $c.src, "/cargo": $env.CARGO_HOME, "/vendor": $vendor} | items {|to, from| if $from != null { $"--remap-path-prefix=($from)=($to)" } } | compact)
+  let remap = ({"/src": $c.src, "/cargo": $env.CARGO_HOME, "/vendor": $vendor} | items {|to, from| if $from != null { $"--remap-path-prefix=($from)=($to)" } } | compact) ++ ($git | values | enumerate | each { $"--remap-path-prefix=($in.item)=/git/($in.index)" })
   let rustflags = ($remap ++ ["-Cforce-frame-pointers=yes"] ++ $sysroot)
   let source = (if $vendor == null { {} } else { {source: {crates-io: {replace-with: vendored}, vendored: {directory: $vendor}}} })
-  $source | merge {
+  let patch = (if ($git | is-empty) { {} } else { {patch: ($git | items {|url, tree| {$url: (git-crates $tree)} } | into record)} })
+  $source | merge $patch | merge {
     net: {offline: true}
     build: {jobs: $c.njobs}
     # host first: natively it is the target and cc wins
@@ -105,3 +108,10 @@ export def install []: nothing -> nothing {
   let exe = $c.platform.ext.exe
   install-bins $release ($built | where { $c.spec.bin? == null or ($in | str replace -r $'\($exe)$' "") in $c.spec.bin })
 }
+
+# the packages of a git checkout (any Cargo.toml with a [package] below `tree`) as [patch] entries
+# name -> {path}. Path dependencies inside it resolve there, workspace inheritance included
+def git-crates [tree: string]: nothing -> record {
+  glob $"($tree)/**/Cargo.toml" | each {|m| {m: $m, t: (open $m)} } | where { $in.t.package?.name? != null } | each {|e| {($e.t.package.name): {path: ($e.m | path dirname)}} } | into record
+}
+
