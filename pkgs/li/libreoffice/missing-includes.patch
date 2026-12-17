@@ -1,0 +1,11 @@
+diff -ru a/stoc/source/simpleregistry/simpleregistry.cxx b/stoc/source/simpleregistry/simpleregistry.cxx
+--- a/stoc/source/simpleregistry/simpleregistry.cxx	2026-12-17 15:44:27.972726155 -0500
++++ b/stoc/source/simpleregistry/simpleregistry.cxx	2026-12-17 15:44:27.977726148 -0500
+@@ -20,6 +20,7 @@
+ #include <sal/config.h>
+ 
+ #include <cstdlib>
++#include <iterator>
+ #include <mutex>
+ #include <optional>
+ #include <utility>

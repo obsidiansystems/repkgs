@@ -109,12 +109,18 @@ in
 package {
   name = "libreoffice";
   uses = [ "autotools" ];
-  patches = [ ./no-opensymbol.patch ];
+  patches = [
+    ./no-opensymbol.patch
+    # headers newer libc++ no longer pulls in transitively
+    ./missing-includes.patch
+  ];
   autotools = {
     # gbuild builds in the source tree, workdir/ and instdir/ beside it
     outOfTree = false;
     flags = [
       "--with-external-tar=/build/tarballs"
+      # every external is in that directory already: nothing to download, so no wget or curl
+      "--disable-fetch-external"
       "--disable-opensymbol"
       "--without-java"
       "--without-help"
@@ -168,6 +174,12 @@ package {
         "--disable-gui"
         "--with-system-fontconfig"
         "--enable-python=system"
+        # the AX_BOOST_* checks look for the libraries in a -L of BOOST_LDFLAGS, empty when boost is
+        # on the default search path: name them instead
+        "--with-boost-date-time=boost_date_time"
+        "--with-boost-filesystem=boost_filesystem"
+        "--with-boost-iostreams=boost_iostreams"
+        "--with-boost-locale=boost_locale"
       ]
       ++ map (e: "--with-system-${e}") (
         without [
@@ -180,11 +192,31 @@ package {
       )
       ++ [ "--with-system-jpeg" ]
     );
-    buildTarget = [ "build-nocheck" ];
+    buildTarget = [ "build" ]; # gbuild; `make check` is separate
   };
   env.LO_EXTERNALS = builtins.toJSON (map sources.fetch (without system externals));
   phases.before."autotools.configure" = [ "libreoffice.tarballs" ];
   phases.replace."autotools.install" = [ "libreoffice.install" ];
+  # --enable-python=system asks distutils for the headers and library, which Python 3.12 dropped;
+  # it takes them from the environment instead
+  phases.replace."autotools.configure" = if windows then [ "autotools.configure" ] else [
+    {
+      name = "configure";
+      run = ''
+        $env.PYTHON_CFLAGS = (^pkg-config --cflags python3-embed | str trim)
+        $env.PYTHON_LIBS = (^pkg-config --libs python3-embed | str trim)
+        # it runs `$PYTHON meson`, which wants the script: ours is .meson behind its launcher
+        $env.MESON = (which meson | get 0.path | path dirname | path join .meson)
+        # external/xmlsec's autoreconf wants pkg.m4, and ACLOCAL_PATH has only dependencies'
+        # macros; the build that follows runs in this environment
+        # externals' boost.m4 (liborcus) tries the compiler's default path only after `cd ""`
+        # fails under sh, so it never finds the headers unless told where boost is
+        $env.BOOST_ROOT = ($c.deps | where name == boost | get 0.root)
+        $env.ACLOCAL_PATH = ([$env.ACLOCAL_PATH? (tool pkgconf | path dirname -n 2 | path join share aclocal)] | compact -e | str join ":")
+        autotools configure
+      '';
+    }
+  ];
   tests.run = false; # make check is hours of unit tests
   dependencies = lib.on (!windows) [
     pkgs.boost
@@ -219,5 +251,12 @@ package {
     buildPkgs.ninja
     buildPkgs.nasm
     buildPkgs.cpython314
+    buildPkgs.libxslt # xsltproc
+    buildPkgs.libxml2 # xmllint
+    buildPkgs.icu # genbrk, genccode, gencmn for the system icu
+    # external/xmlsec regenerates its configure
+    buildPkgs.autoconf
+    buildPkgs.automake
+    buildPkgs.libtool
   ];
 }

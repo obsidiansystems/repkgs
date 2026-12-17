@@ -591,11 +591,13 @@ world rebuild and Quake; each was worked around or patched narrowly, and wants a
 ## LibreOffice (branch `libreoffice`)
 
 - Started 2026-12-17: `pkgs/li/libreoffice` (26.8.3.1, autotools, gbuild in tree, `make
-  build-nocheck`, instdir copied to `lib/libreoffice`), with new `pkgs/fo/fontconfig` (meson,
+  build`, instdir copied to `lib/libreoffice`), with new `pkgs/fo/fontconfig` (meson,
   `/etc/fonts`) and `pkgs/li/libxslt`. Linux: headless (`--disable-gui`), this set's libraries
   as system ones, LibreOffice's own builds of the rest from download.lst's tarballs (sources.toml);
   OpenSymbol left out (`no-opensymbol.patch`) rather than take the prebuilt `opens___.ttf`.
-  Evaluates; not built yet (the Linux bootstrap was rebuilding LLVM when stopped).
+  Linux: libxslt and fontconfig build; LibreOffice configures and gets well into gbuild
+  (externals, UI files, core C++). First compile error was a missing `<iterator>` under
+  libc++ (`missing-includes.patch`, likely more to come); not yet built end to end.
 - Windows: not started. Blockers: the build wants Cygwin or WSL+git-bash (`cygpath`, registry
   via `/proc/registry`, Visual Studio found by vswhere), cl-style compiler (clang-cl), ATL (not in
   `windows-sdk`), `midl.exe`, and nmake/MSBuild for 13 externals (argon2 bzip2 cppunit curl lcms2
