@@ -5,7 +5,8 @@
   on,
 }:
 let
-  windowsNative = platform.os == "windows" && !platform.cross;
+  # a Windows build machine, also for the msvc ABI, which counts as cross from its windows-gnu
+  windowsNative = platform.os == "windows" && builtins.match ".*-windows-.*" platform.buildName != null;
 in
 package {
   name = "openssl";
