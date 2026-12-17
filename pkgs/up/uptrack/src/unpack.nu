@@ -28,7 +28,12 @@ def download [urls: list<string>]: nothing -> nothing {
 def mark-executables [archive: path, stage: path]: nothing -> nothing {
   ^bsdtar -tvf $archive | lines
   | parse -r '^-..x\S*\s+\d+\s+\S+\s+\S+\s+\d+\s+\S+\s+\d+\s+\S+\s+(?<name>.+)$'
-  | each {|e| "" | save -f $"($stage)/($e.name):nix-executable" }
+  | each {|e|
+    let p = $"($stage)/($e.name):nix-executable"
+    # nu reads a one-letter last component followed by ':' as a drive (LibreOffice's `g`):
+    # such a stream is written by sh
+    if ($e.name | path basename | str length) == 1 { ^sh -c ': > "$1"' sh $p } else { "" | save -f $p }
+  }
   | ignore
 }
 
