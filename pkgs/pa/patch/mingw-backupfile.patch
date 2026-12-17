@@ -2,6 +2,9 @@ On mingw gnulib replaces DIR with a wrapper around the C runtime's (for fdopendi
 does not import gnulib's rewinddir module, so backupfile.c passed the wrapper to the runtime's
 rewinddir: rewind the wrapped DIR instead.
 
+And an unknown name length limit (no fpathconf there) became SIZE_MAX in an idx_t, that is -1,
+which then took the 8.3 branch for DOS file names.
+
 --- a/lib/backupfile.c
 +++ b/lib/backupfile.c
 @@ -37,6 +37,18 @@
@@ -23,3 +26,14 @@ rewinddir: rewind the wrapped DIR instead.
  #ifndef _D_EXACT_NAMLEN
  # define _D_EXACT_NAMLEN(dp) strlen ((dp)->d_name)
  #endif
+@@ -131,8 +143,8 @@
+               name_max -= !errno;
+             }
+ 
+-          *base_max = (0 <= name_max && name_max <= SIZE_MAX ? name_max
+-                       : name_max < -1 ? NAME_MAX_MINIMUM : SIZE_MAX);
++          *base_max = (0 <= name_max && name_max <= IDX_MAX ? name_max
++                       : name_max < -1 ? NAME_MAX_MINIMUM : IDX_MAX);
+         }
+ 
+       baselen_max = *base_max;
