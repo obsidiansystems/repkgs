@@ -3,7 +3,7 @@ know (MSVC), from the Windows configuration header upstream keeps
 
 --- a/repkgs/CMakeLists.txt
 +++ b/repkgs/CMakeLists.txt
-@@ -0,0 +1,48 @@
+@@ -0,0 +1,116 @@
 +# repkgs: librasqal with SPARQL (its shipped parser), internal digests and UUIDs, no regex or
 +# decimal library, from the Windows configuration upstream keeps (win32_rasqal_config.h.in);
 +# headers and rasqal.pc as `make install` has them
@@ -28,7 +28,75 @@ know (MSVC), from the Windows configuration header upstream keeps
 +configure_file(${s}/win32_rasqal_config.h.in win32_rasqal_config.h @ONLY)
 +configure_file(${s}/rasqal.h.in rasqal.h @ONLY)
 +set(sources
-+  ${s}/rasqal_algebra.c rasqal_expr.c rasqal_expr_evaluate.c rasqal_expr_datetimes.c rasqal_expr_numerics.c rasqal_expr_strings.c rasqal_general.c rasqal_query.c rasqal_query_results.c rasqal_engine.c rasqal_raptor.c rasqal_literal.c rasqal_formula.c rasqal_graph_pattern.c rasqal_map.c rasqal_feature.c rasqal_result_formats.c rasqal_xsd_datatypes.c rasqal_decimal.c rasqal_datetime.c rasqal_rowsource.c rasqal_format_sparql_xml.c rasqal_variable.c rasqal_rowsource_empty.c rasqal_rowsource_union.c rasqal_rowsource_rowsequence.c rasqal_query_transform.c rasqal_row.c rasqal_engine_algebra.c rasqal_triples_source.c rasqal_rowsource_triples.c rasqal_rowsource_filter.c rasqal_rowsource_sort.c rasqal_engine_sort.c rasqal_rowsource_project.c rasqal_rowsource_join.c rasqal_rowsource_graph.c rasqal_rowsource_distinct.c rasqal_rowsource_groupby.c rasqal_rowsource_aggregation.c rasqal_rowsource_having.c rasqal_rowsource_slice.c rasqal_rowsource_bindings.c rasqal_rowsource_service.c rasqal_row_compatible.c rasqal_format_table.c rasqal_query_write.c rasqal_format_json.c rasqal_format_sv.c rasqal_format_html.c rasqal_format_rdf.c rasqal_rowsource_assignment.c rasqal_update.c rasqal_triple.c rasqal_data_graph.c rasqal_prefix.c rasqal_solution_modifier.c rasqal_projection.c rasqal_bindings.c rasqal_service.c rasqal_dataset.c rasqal_random.c rasqal_digest.c rasqal_iostream.c rasqal_regex.c snprintf.c rasqal_double.c rasqal_ntriples.c rasqal_results_compare.c 
++  ${s}/rasqal_algebra.c
++  ${s}/rasqal_expr.c
++  ${s}/rasqal_expr_evaluate.c
++  ${s}/rasqal_expr_datetimes.c
++  ${s}/rasqal_expr_numerics.c
++  ${s}/rasqal_expr_strings.c
++  ${s}/rasqal_general.c
++  ${s}/rasqal_query.c
++  ${s}/rasqal_query_results.c
++  ${s}/rasqal_engine.c
++  ${s}/rasqal_raptor.c
++  ${s}/rasqal_literal.c
++  ${s}/rasqal_formula.c
++  ${s}/rasqal_graph_pattern.c
++  ${s}/rasqal_map.c
++  ${s}/rasqal_feature.c
++  ${s}/rasqal_result_formats.c
++  ${s}/rasqal_xsd_datatypes.c
++  ${s}/rasqal_decimal.c
++  ${s}/rasqal_datetime.c
++  ${s}/rasqal_rowsource.c
++  ${s}/rasqal_format_sparql_xml.c
++  ${s}/rasqal_variable.c
++  ${s}/rasqal_rowsource_empty.c
++  ${s}/rasqal_rowsource_union.c
++  ${s}/rasqal_rowsource_rowsequence.c
++  ${s}/rasqal_query_transform.c
++  ${s}/rasqal_row.c
++  ${s}/rasqal_engine_algebra.c
++  ${s}/rasqal_triples_source.c
++  ${s}/rasqal_rowsource_triples.c
++  ${s}/rasqal_rowsource_filter.c
++  ${s}/rasqal_rowsource_sort.c
++  ${s}/rasqal_engine_sort.c
++  ${s}/rasqal_rowsource_project.c
++  ${s}/rasqal_rowsource_join.c
++  ${s}/rasqal_rowsource_graph.c
++  ${s}/rasqal_rowsource_distinct.c
++  ${s}/rasqal_rowsource_groupby.c
++  ${s}/rasqal_rowsource_aggregation.c
++  ${s}/rasqal_rowsource_having.c
++  ${s}/rasqal_rowsource_slice.c
++  ${s}/rasqal_rowsource_bindings.c
++  ${s}/rasqal_rowsource_service.c
++  ${s}/rasqal_row_compatible.c
++  ${s}/rasqal_format_table.c
++  ${s}/rasqal_query_write.c
++  ${s}/rasqal_format_json.c
++  ${s}/rasqal_format_sv.c
++  ${s}/rasqal_format_html.c
++  ${s}/rasqal_format_rdf.c
++  ${s}/rasqal_rowsource_assignment.c
++  ${s}/rasqal_update.c
++  ${s}/rasqal_triple.c
++  ${s}/rasqal_data_graph.c
++  ${s}/rasqal_prefix.c
++  ${s}/rasqal_solution_modifier.c
++  ${s}/rasqal_projection.c
++  ${s}/rasqal_bindings.c
++  ${s}/rasqal_service.c
++  ${s}/rasqal_dataset.c
++  ${s}/rasqal_random.c
++  ${s}/rasqal_digest.c
++  ${s}/rasqal_iostream.c
++  ${s}/rasqal_regex.c
++  ${s}/snprintf.c
++  ${s}/rasqal_double.c
++  ${s}/rasqal_ntriples.c
++  ${s}/rasqal_results_compare.c
 +  ${s}/sparql_lexer.c
 +  ${s}/sparql_parser.c
 +  ${s}/rasqal_digest_md5.c
