@@ -564,6 +564,11 @@ world rebuild and Quake; each was worked around or patched narrowly, and wants a
 - Nix on Windows: `nix build -o <link>` / `nix-build -o` don't register their links in
   `gcroots\auto` (it is empty on the box), so result links don't protect their outputs from
   the GC; and `state\temproots` keeps a file per finished process (1285 on the box).
+- Nix: with floating CA, two concurrent builds of a derivation whose output isn't
+  reproducible both try to register a realisation, and the second fails the whole build
+  ("Trying to register a realisation of '…-zip.drv^debug', but we already have another one
+  locally", on the box, 2026-12-18). Nix should keep the existing realisation and use it;
+  and zip's (and other packages') `debug` outputs want to be reproducible.
 - WFVM: registry values a configuration stops declaring are left on the machine ("no longer
   declared, left as it is"), so dropping a setting (TightVNC's, `DisableCAD`, 2026-12-18)
   doesn't undo it; wants a way to declare values to remove, or to remove values a previous
