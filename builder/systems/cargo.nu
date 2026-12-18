@@ -61,14 +61,23 @@ export def --env configure [vendor: any, home: string, --git: record = {}, --no-
   # source paths, map build tree, cargo home, vendor dir and `git` trees away. Frame pointers like the C side
   # `deps` null: the source vendors (or has no) dependencies. An empty FROM would match every path
   let remap = ({"/src": $c.src, "/cargo": $env.CARGO_HOME, "/vendor": $vendor} | items {|to, from| if $from != null { $"--remap-path-prefix=($from)=($to)" } } | compact) ++ ($git | values | enumerate | each { $"--remap-path-prefix=($in.item)=/git/($in.index)" })
+  # msvc: rustc links with link.exe's flags, so lld-link, which finds the CRT and SDK libraries
+  # of our sysroot as cc's config tells clang (-Xmicrosoft-*-root)
+  let msvc = (if $c.platform.libc == "msvc" {
+    let s = $c.platform.sysroot
+    let sdk = (ls $"($s)/sdk/Lib" | get name | first)
+    let arch = (if $c.platform.cpu == "x86_64" { "x64" } else { "arm64" })
+    [$"-Clinker=(tool lld-link)"] ++ ([$"($s)/crt/lib/($arch)" $"($sdk)/ucrt/($arch)" $"($sdk)/um/($arch)"] | each { $"-Clink-arg=/LIBPATH:($in)" })
+  } else { [] })
   let rustflags = ($remap ++ ["-Cforce-frame-pointers=yes"] ++ $sysroot)
+  let target_flags = ($rustflags ++ $msvc)
   let source = (if $vendor == null { {} } else { {source: {crates-io: {replace-with: vendored}, vendored: {directory: $vendor}}} })
   let patch = (if ($git | is-empty) { {} } else { {patch: ($git | items {|url, tree| {$url: (git-crates $tree)} } | into record)} })
   $source | merge $patch | merge {
     net: {offline: true}
     build: {jobs: $c.njobs}
     # host first: natively it is the target and cc wins
-    target: ({} | upsert $host {linker: $env.CC_FOR_BUILD, rustflags: $rustflags} | upsert $target {linker: cc, rustflags: $rustflags})
+    target: ({} | upsert $host {linker: $env.CC_FOR_BUILD, rustflags: $rustflags} | upsert $target {linker: cc, rustflags: $target_flags})
   } | to toml | save -f $"($env.CARGO_HOME)/config.toml"
   hide-env -i RUSTFLAGS
 }
