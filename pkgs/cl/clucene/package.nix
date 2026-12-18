@@ -1,5 +1,9 @@
 # full-text search engine, a C++ port of Lucene (core and contribs libraries)
-{ package, pkgs }:
+{
+  package,
+  pkgs,
+  platform,
+}:
 package {
   name = "clucene";
   uses = [ "cmake" ];
@@ -15,7 +19,16 @@ package {
   cmake.defs = {
     BUILD_CONTRIBS_LIB = true;
     CMAKE_POLICY_VERSION_MINIMUM = "3.5"; # cmake_minimum_required(VERSION 2.4)
-  };
+  }
+  // (
+    if platform.abi == "msvc" then
+      {
+        # its check links a call to printf, which the UCRT has only inline in stdio.h
+        _CL_HAVE_FUNCTION_PRINTF = true;
+      }
+    else
+      { }
+  );
   tests.run = false; # its one test, cl_test, is not built by the default target
   dependencies = [
     pkgs.boost

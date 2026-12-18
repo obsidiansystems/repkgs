@@ -1,11 +1,21 @@
-# 2D graphics library. No X11, Quartz or Win32 surfaces here: images, PDF, PostScript and SVG
-{ package, pkgs }:
+# 2D graphics library. No X11 or Quartz surfaces here: images, PDF, PostScript and SVG, and on
+# Windows its Win32 surfaces and fonts
+{
+  package,
+  pkgs,
+  platform,
+  on,
+}:
+let
+  # fontconfig is how cairo finds fonts on Unix; Windows has its own font system (win32 backend)
+  fc = platform.os != "windows";
+in
 package {
   name = "cairo";
   uses = [ "meson" ];
   meson.defs = {
     freetype = "enabled";
-    fontconfig = "enabled";
+    fontconfig = if fc then "enabled" else "disabled";
     png = "enabled";
     zlib = "enabled";
     xlib = "disabled";
@@ -18,14 +28,18 @@ package {
   };
   dependencies = [
     pkgs.pixman
-    pkgs.fontconfig
+  ]
+  ++ on fc [ pkgs.fontconfig ]
+  ++ [
     pkgs.freetype
     pkgs.libpng
     pkgs.zlib
   ];
   exports.propagate = [
     pkgs.pixman
-    pkgs.fontconfig
+  ]
+  ++ on fc [ pkgs.fontconfig ]
+  ++ [
     pkgs.freetype
     pkgs.libpng
   ];
