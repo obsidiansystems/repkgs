@@ -34,6 +34,11 @@ let
     "rustc-std-workspace-std"
   ];
   triple = platform.rustTriple;
+  # as cargo spells it in variable names
+  envTriple = builtins.replaceStrings ([ "-" ] ++ lower) ([ "_" ] ++ upper) triple;
+  lower = chars "abcdefghijklmnopqrstuvwxyz";
+  upper = chars "ABCDEFGHIJKLMNOPQRSTUVWXYZ";
+  chars = s: builtins.genList (i: builtins.substring i 1 s) (builtins.stringLength s);
 in
 package {
   name = "rust-bootstrap-sysroot";
@@ -52,7 +57,12 @@ package {
     ]) crates;
     units = map (builtins.replaceStrings [ "-" ] [ "_" ]) crates;
   };
-  env.RUSTC_BOOTSTRAP = "1";
+  env = {
+    RUSTC_BOOTSTRAP = "1";
+    # as cargo gives the standard library's crates under -Zbuild-std: what they do not mark
+    # stable is unstable, so std may use hashbrown's functions in its const ones
+    "CARGO_TARGET_${envTriple}_RUSTFLAGS" = "-Zforce-unstable-if-unmarked";
+  };
   phases = {
     remove = [ "cargo.test" ];
     # the libraries where rustc looks under --sysroot, then a program built against them
