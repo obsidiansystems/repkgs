@@ -162,7 +162,8 @@ builtins.mapAttrs
       tool = if platform.os == "windows" then buildPkgs.rust-bootstrap else buildPkgs.rust;
       tools =
         spec:
-        lib.on platform.cross [ pkgs."${spec.cargo.tool.pname}-std" ]
+        # (`cargo.targetStd = false`: the package builds it, rust-bootstrap-sysroot)
+        lib.on (platform.cross && spec.cargo.targetStd or true) [ pkgs."${spec.cargo.tool.pname}-std" ]
         # `cargo.dyndrv`: what writes the per-crate derivations (nix/package.nix `units`), when
         # cargo builds (git and rpds-py only set it up for another build system)
         ++ lib.on (spec.cargo.dyndrv && builtins.elem "cargo.build" spec.phases) [ buildPkgs.cargo-dyndrv ];

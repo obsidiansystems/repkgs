@@ -11,6 +11,7 @@ export const OPTIONS = {
   git: {default: {}, doc: "repository URL (as Cargo.toml spells it) -> its tree, for crates the lock pins by commit (with `fetch.cargoVendor { git }`)"}
   dyndrv: {default: false, doc: "build through cargo-dyndrv: a derivation per crate compile (nix/package.nix `units`)"}
   units: {default: [], doc: "with `dyndrv`: the cargo targets whose outputs the package takes (default: its `bin`, else its name); a cdylib by its library name"}
+  targetStd: {default: true, doc: "when cross, build against <tool>-std, the target's standard library (false: the package builds it, rust-bootstrap-sysroot)"}
 }
 
 # features and `cargo.flags`, for build and test alike
@@ -26,13 +27,13 @@ export def --env setup []: nothing -> nothing {
   let o = (options cargo)
   let vendor = (if ($o.cratePatches | is-empty) { $o.deps } else { patched-vendor $o.deps $o.cratePatches })
   sys-libs check (project-dir cargo) (ctx).spec.sys
-  configure $vendor $"((ctx).build)/cargo-home" --git $o.git
+  configure $vendor $"((ctx).build)/cargo-home" --git $o.git --no-target-std=(not $o.targetStd)
 }
 
 # Also used for a cargo run inside another build system (pyapp's Rust sdists). `vendor` is null
 # when the source vendors its own crates, `home` becomes CARGO_HOME
 # `git`: repository URL -> tree, whose crates replace the lock's git ones ([patch.<url>])
-export def --env configure [vendor: any, home: string, --git: record = {}]: nothing -> nothing {
+export def --env configure [vendor: any, home: string, --git: record = {}, --no-target-std]: nothing -> nothing {
   let c = (ctx)
   load-env {CARGO_HOME: $home, CARGO_TARGET_DIR: $"($c.build)/target", RUSTC: (tool rustc)}
   mkdir $env.CARGO_HOME
@@ -48,7 +49,7 @@ export def --env configure [vendor: any, home: string, --git: record = {}]: noth
   $env.CLANG_PATH = (which cc | get 0.path)
   # cross: the toolchain carries std for the build machine only, the target's is <toolchain>-std
   # (cargo.tools): one sysroot of symlinks over both
-  let sysroot = (if $c.platform.cross {
+  let sysroot = (if $c.platform.cross and not $no_target_std {
     let s = $"($c.build)/rust-sysroot"
     let std = (tool-root $"((exports-of (tool rustc | path dirname -n 2)).name)-std")
     mkdir $"($s)/lib/rustlib"
