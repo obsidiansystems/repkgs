@@ -1,0 +1,29 @@
+A CMake build of the library, its header and mythes.pc, for toolchains autotools does not
+know (MSVC)
+
+--- a/repkgs/CMakeLists.txt
++++ b/repkgs/CMakeLists.txt
+@@ -0,0 +1,23 @@
++# repkgs: libmythes-<major>.<minor>, mythes.hxx and mythes.pc as `make install` has them
++cmake_minimum_required(VERSION 3.16)
++project(mythes CXX)
++include(GNUInstallDirs)
++set(top ${CMAKE_CURRENT_SOURCE_DIR}/..)
++file(READ ${top}/configure.ac ac)
++foreach(part major minor micro)
++  string(REGEX MATCH "mythes_version_${part}\\],\\[([0-9]+)" _ "${ac}")
++  set(${part} ${CMAKE_MATCH_1})
++endforeach()
++set(MYTHES_MAJOR_VERSION ${major})
++set(MYTHES_MINOR_VERSION ${minor})
++set(VERSION ${major}.${minor}.${micro})
++set(lib mythes-${major}.${minor})
++add_library(${lib} SHARED ${top}/mythes.cxx)
++set_target_properties(${lib} PROPERTIES WINDOWS_EXPORT_ALL_SYMBOLS ON)
++install(TARGETS ${lib})
++install(FILES ${top}/mythes.hxx DESTINATION ${CMAKE_INSTALL_INCLUDEDIR})
++set(prefix "\${pcfiledir}/../..")
++set(libdir "\${prefix}/${CMAKE_INSTALL_LIBDIR}")
++set(includedir "\${prefix}/${CMAKE_INSTALL_INCLUDEDIR}")
++configure_file(${top}/mythes.pc.in mythes.pc @ONLY)
++install(FILES ${CMAKE_CURRENT_BINARY_DIR}/mythes.pc DESTINATION ${CMAKE_INSTALL_LIBDIR}/pkgconfig)

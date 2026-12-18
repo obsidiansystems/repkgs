@@ -1,0 +1,39 @@
+A CMake build of the library, its headers and hunspell.pc, for toolchains autotools does
+not know (MSVC)
+
+--- a/repkgs/CMakeLists.txt
++++ b/repkgs/CMakeLists.txt
+@@ -0,0 +1,33 @@
++# repkgs: the library, its headers and hunspell.pc as `make install` has them
++cmake_minimum_required(VERSION 3.16)
++project(hunspell CXX)
++include(GNUInstallDirs)
++set(top ${CMAKE_CURRENT_SOURCE_DIR}/..)
++file(STRINGS ${top}/configure.ac ac REGEX "^AC_INIT")
++string(REGEX MATCH "([0-9]+)\\.([0-9]+)\\.([0-9]+)" VERSION "${ac}")
++set(HUNSPELL_VERSION_MAJOR ${CMAKE_MATCH_1})
++set(HUNSPELL_VERSION_MINOR ${CMAKE_MATCH_2})
++set(HUNSPELL_VERSION_PATCH ${CMAKE_MATCH_3})
++set(HUNSPELL_STATIC_ONLY 0)
++set(HAVE_VISIBILITY 1)
++set(s ${top}/src/hunspell)
++configure_file(${s}/hunvisapi.h.in hunvisapi.h @ONLY)
++configure_file(${s}/hunversion.h.in hunversion.h @ONLY)
++set(lib hunspell-${HUNSPELL_VERSION_MAJOR}.${HUNSPELL_VERSION_MINOR})
++add_library(${lib} SHARED
++  ${s}/affentry.cxx ${s}/affixmgr.cxx ${s}/csutil.cxx ${s}/filemgr.cxx ${s}/hashmgr.cxx
++  ${s}/hunspell.cxx ${s}/hunspelltrace.cxx ${s}/hunzip.cxx ${s}/phonet.cxx ${s}/replist.cxx
++  ${s}/suggestmgr.cxx)
++target_include_directories(${lib} PRIVATE ${CMAKE_CURRENT_BINARY_DIR} ${s})
++target_compile_definitions(${lib} PRIVATE BUILDING_LIBHUNSPELL)
++set_target_properties(${lib} PROPERTIES CXX_VISIBILITY_PRESET hidden CXX_STANDARD 11)
++install(TARGETS ${lib})
++install(FILES ${s}/hunspell.hxx ${s}/hunspell.h ${s}/w_char.hxx ${s}/atypes.hxx
++  ${CMAKE_CURRENT_BINARY_DIR}/hunvisapi.h ${CMAKE_CURRENT_BINARY_DIR}/hunversion.h
++  DESTINATION ${CMAKE_INSTALL_INCLUDEDIR}/hunspell)
++set(prefix "\${pcfiledir}/../..")
++set(libdir "\${prefix}/${CMAKE_INSTALL_LIBDIR}")
++set(includedir "\${prefix}/${CMAKE_INSTALL_INCLUDEDIR}")
++set(PC_CFLAGS "")
++configure_file(${top}/hunspell.pc.in hunspell.pc @ONLY)
++install(FILES ${CMAKE_CURRENT_BINARY_DIR}/hunspell.pc DESTINATION ${CMAKE_INSTALL_LIBDIR}/pkgconfig)
