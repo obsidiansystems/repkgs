@@ -17,7 +17,10 @@ package (
         "AR=llvm-ar"
         "LIBRARY_REL=lib"
         "OPTTARGET=none" # no -march=native
-      ];
+      ]
+      # the Makefile picks the library's suffix from `uname -s`, which busybox-w32 answers
+      # with `Windows_NT`, a name it doesn't know
+      ++ lib.optional (platform.os == "windows") "KERNEL_NAME=MINGW";
       testTarget = [ "test" ];
     };
     tests.version = false; # bin/argon2 has no --version
