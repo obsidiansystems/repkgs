@@ -19,6 +19,8 @@ export def --env gyp []: nothing -> nothing {
     --depth=. --generator-output=. -G ninja_use_custom_environment_files
     -Dclang_cl=1 -Dcc_is_clang=1 $"-Dllvm_bindir=($bin | str replace -a '\' '/')"
     -Dtarget_arch=x64 -Ddisable_tests=1 -Dsign_libs=0
+    # the Python its gyp files run scripts with (python3 by default, not on PATH here)
+    $"-Dpython=($env.NSS_PYTHON | str replace -a '\' '/')"
     -Denable_sslkeylogfile=1
     $"-Dnspr_include_dir=($nspr)/include/nspr" $"-Dnspr_lib_dir=($nspr)/lib"
     '-Dnss_dist_dir=<(DEPTH)/../dist'
