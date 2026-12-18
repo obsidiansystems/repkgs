@@ -342,6 +342,14 @@ url = "https://dev-www.libreoffice.org/src/librevenge-0.0.6.tar.bz2"
 hash = "sha256-UqZekE0lXb3Zeot7so1ldOFPmZ6wFBav8ARQJAbQkE0="
 unpack = false
 
+# Windows only: meson itself (pure Python), which LibreOffice runs with its Python for harfbuzz
+# where no meson is installed
+[[source]]
+key = "meson"
+url = "https://dev-www.libreoffice.org/src/meson-1.8.3.tar.gz"
+hash = "sha256-8RiqkQ/AoTfMLdASIjLb+CFT2aEvtbD1u2SJb2oVer8="
+unpack = false
+
 [[source]]
 key = "md4c"
 url = "https://dev-www.libreoffice.org/src/md4c-0.6.0.tar.gz"
