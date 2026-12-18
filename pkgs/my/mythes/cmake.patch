@@ -3,7 +3,7 @@ know (MSVC)
 
 --- a/repkgs/CMakeLists.txt
 +++ b/repkgs/CMakeLists.txt
-@@ -0,0 +1,23 @@
+@@ -0,0 +1,25 @@
 +# repkgs: libmythes-<major>.<minor>, mythes.hxx and mythes.pc as `make install` has them
 +cmake_minimum_required(VERSION 3.16)
 +project(mythes CXX)
@@ -20,6 +20,8 @@ know (MSVC)
 +set(lib mythes-${major}.${minor})
 +add_library(${lib} SHARED ${top}/mythes.cxx)
 +set_target_properties(${lib} PROPERTIES WINDOWS_EXPORT_ALL_SYMBOLS ON)
++# windows.h's min and max macros break std::numeric_limits<>::max()
++target_compile_definitions(${lib} PRIVATE $<$<BOOL:${WIN32}>:NOMINMAX>)
 +install(TARGETS ${lib})
 +install(FILES ${top}/mythes.hxx DESTINATION ${CMAKE_INSTALL_INCLUDEDIR})
 +set(prefix "\${pcfiledir}/../..")

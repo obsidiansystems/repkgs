@@ -17,9 +17,9 @@ Windows (a Visual Studio precompiled header)
 +add_executable(dictgen ${top}/dict-generate.cpp)
 +set_target_properties(dictgen PROPERTIES OUTPUT_NAME zxcvbn-dictgen CXX_STANDARD 11)
 +add_custom_command(OUTPUT dict-src.h DEPENDS dictgen ${WORDS}
-+  COMMAND dictgen -o dict-src.h ${WORDS})
++  COMMAND $<TARGET_FILE:dictgen> -o dict-src.h ${WORDS})
 +add_custom_command(OUTPUT dict-crc.h zxcvbn.dict DEPENDS dictgen ${WORDS}
-+  COMMAND dictgen -b -o zxcvbn.dict -h dict-crc.h ${WORDS})
++  COMMAND $<TARGET_FILE:dictgen> -b -o zxcvbn.dict -h dict-crc.h ${WORDS})
 +add_library(zxcvbn SHARED ${top}/zxcvbn.c dict-src.h)
 +target_include_directories(zxcvbn PRIVATE ${CMAKE_CURRENT_BINARY_DIR} ${top})
 +set_target_properties(zxcvbn PROPERTIES VERSION 0.0.0 SOVERSION 0 WINDOWS_EXPORT_ALL_SYMBOLS ON)
