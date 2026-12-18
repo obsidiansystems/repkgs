@@ -42,7 +42,7 @@ package (
           pkgs.zlib
         ];
         buildDependencies = [
-          buildPkgs.cpython314 # gyp, and gyp-win-tool in the generated rules
+          buildPkgs.cpython # gyp, and gyp-win-tool in the generated rules
           buildPkgs.python-gyp-next
           buildPkgs.ninja
         ];
