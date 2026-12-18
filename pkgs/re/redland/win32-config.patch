@@ -1,6 +1,7 @@
 The Windows configuration header describes a build with Berkeley DB, MySQL, SQLite, getopt and
-strings.h, none of which the MSVC build here has; and _snprintf stands in for snprintf, which
-breaks the UCRT's stdio.h: only for compilers before Visual C++ 2015
+strings.h, none of which the MSVC build here has; _snprintf stands in for snprintf, which breaks
+the UCRT's stdio.h, so only for compilers before Visual C++ 2015; and getpid is _getpid from
+process.h
 
 --- a/src/win32_rdf_config.h.in
 +++ b/src/win32_rdf_config.h.in
@@ -118,3 +119,12 @@ breaks the UCRT's stdio.h: only for compilers before Visual C++ 2015
  
  /* Building 3store storage */
  /*#undef STORAGE_TSTORE*/
+@@ -287,6 +289,8 @@
+ 
+ #include <windows.h>
+ #include <io.h>
++#include <process.h>
++#define getpid _getpid
+ #include <memory.h>
+ 
+ /* get _isnan() since it is not in math.h */
