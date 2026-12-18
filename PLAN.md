@@ -588,6 +588,16 @@ world rebuild and Quake; each was worked around or patched narrowly, and wants a
 - VNC shows the console, which starts at the logon screen: logging on needs a Windows password
   (set over SSH by hand for now). Auto-logon with a random password, as an LSA secret, would
   keep SSH keys the only credential, once WFVM has secrets.
+- repkgs builder: a stopped external is a finished one to nushell. Its job control turns a
+  SIGSTOPped foreground external into a frozen job and returns at once with exit 0, so a phase
+  carries on as if the step had succeeded while the process resumes later in the background
+  (LibreOffice's `make build` came back half done when a memory watchdog paused the build).
+  `job unfreeze` cannot take it back without a terminal. Repro (nu 0.115.1, no tty):
+  `nu -c '^sleep 12; print $env.LAST_EXIT_CODE; job list'` with `pkill -STOP -f "sleep 12"`
+  after 3 s prints `0` after 3 s and lists a `frozen` job. Fix in the builder: after each
+  external (`x` and the build systems' calls), fail when `job list | where type == frozen` is
+  not empty; or turn job control off for the builder's nu. A builder change, so a world
+  rebuild. Meanwhile, whatever pauses builds stops compilers, not make or anything nu runs.
 
 ## cargo-dyndrv (branch `cargo-dyndrv`)
 
@@ -602,16 +612,6 @@ world rebuild and Quake; each was worked around or patched narrowly, and wants a
   `-Zbuild-std` does, `RUSTC_BOOTSTRAP=1`) with the bootstrap rustc of the same version,
   assembled into a sysroot that compiles a hello world; then rustc (`compiler/`) as stage 1
   against it, then std again with stage 1.
-- repkgs builder: a stopped external is a finished one to nushell. Its job control turns a
-  SIGSTOPped foreground external into a frozen job and returns at once with exit 0, so a phase
-  carries on as if the step had succeeded while the process resumes later in the background
-  (LibreOffice's `make build` came back half done when a memory watchdog paused the build).
-  `job unfreeze` cannot take it back without a terminal. Repro (nu 0.115.1, no tty):
-  `nu -c '^sleep 12; print $env.LAST_EXIT_CODE; job list'` with `pkill -STOP -f "sleep 12"`
-  after 3 s prints `0` after 3 s and lists a `frozen` job. Fix in the builder: after each
-  external (`x` and the build systems' calls), fail when `job list | where type == frozen` is
-  not empty; or turn job control off for the builder's nu. A builder change, so a world
-  rebuild. Meanwhile, whatever pauses builds stops compilers, not make or anything nu runs.
 
 ## LibreOffice (branch `libreoffice`)
 
