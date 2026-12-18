@@ -3,7 +3,7 @@ know (MSVC), from the Windows configuration header upstream keeps
 
 --- a/repkgs/CMakeLists.txt
 +++ b/repkgs/CMakeLists.txt
-@@ -0,0 +1,116 @@
+@@ -0,0 +1,118 @@
 +# repkgs: librasqal with SPARQL (its shipped parser), internal digests and UUIDs, no regex or
 +# decimal library, from the Windows configuration upstream keeps (win32_rasqal_config.h.in);
 +# headers and rasqal.pc as `make install` has them
@@ -27,6 +27,8 @@ know (MSVC), from the Windows configuration header upstream keeps
 +set(HAVE_TIME_H 1)
 +configure_file(${s}/win32_rasqal_config.h.in win32_rasqal_config.h @ONLY)
 +configure_file(${s}/rasqal.h.in rasqal.h @ONLY)
++# sv_config.h includes rasqal_config.h unconditionally: the Windows header stands in
++file(WRITE ${CMAKE_CURRENT_BINARY_DIR}/rasqal_config.h "#include <win32_rasqal_config.h>\n")
 +set(sources
 +  ${s}/rasqal_algebra.c
 +  ${s}/rasqal_expr.c
