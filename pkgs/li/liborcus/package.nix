@@ -18,6 +18,11 @@ package (
       pkgs.boost
       pkgs.zlib
       pkgs.mdds
+    ]
+    # boost_iostreams' CMake package looks for the compressors it was built with
+    ++ on msvc [
+      pkgs.bzip2
+      pkgs.zstd
     ];
   }
   // (
