@@ -10,8 +10,8 @@ export def build []: nothing -> nothing {
     -DSQLITE_ENABLE_MATH_FUNCTIONS -DSQLITE_ENABLE_SESSION -DSQLITE_ENABLE_PREUPDATE_HOOK
     -DSQLITE_ENABLE_DBSTAT_VTAB -DSQLITE_ENABLE_BYTECODE_VTAB -DSQLITE_ENABLE_DBPAGE_VTAB
     -DSQLITE_ENABLE_STMTVTAB -DSQLITE_ENABLE_COLUMN_METADATA -DSQLITE_THREADSAFE=1]
-  x cc -O2 -DNDEBUG ...$opts "-DSQLITE_API=__declspec(dllexport)" -shared -o sqlite3.dll sqlite3.c -Wl,-implib:sqlite3.lib
-  x cc -O2 -DNDEBUG ...$opts "-DSQLITE_API=__declspec(dllimport)" -o sqlite3.exe shell.c sqlite3.lib
+  x cc -O2 -DNDEBUG -fms-runtime-lib=dll ...$opts "-DSQLITE_API=__declspec(dllexport)" -shared -o sqlite3.dll sqlite3.c -Wl,-implib:sqlite3.lib
+  x cc -O2 -DNDEBUG -fms-runtime-lib=dll ...$opts "-DSQLITE_API=__declspec(dllimport)" -o sqlite3.exe shell.c sqlite3.lib
   let o = $c.out
   mkdir $"($o)/bin" $"($o)/lib/pkgconfig" $"($o)/include"
   cp sqlite3.dll sqlite3.exe $"($o)/bin/"
