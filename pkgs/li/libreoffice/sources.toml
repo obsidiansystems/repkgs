@@ -342,6 +342,14 @@ url = "https://dev-www.libreoffice.org/src/librevenge-0.0.6.tar.bz2"
 hash = "sha256-UqZekE0lXb3Zeot7so1ldOFPmZ6wFBav8ARQJAbQkE0="
 unpack = false
 
+# Windows only: libepoxy, which LibreOffice's OpenGL code builds against there (the Linux build is
+# headless)
+[[source]]
+key = "epoxy"
+url = "https://dev-www.libreoffice.org/src/libepoxy-1.5.10.tar.gz"
+hash = "sha256-p87Tf0ECt0WshtanCp2jmcwTn/FoumuAArTY1DyQDBU="
+unpack = false
+
 # Windows only: meson itself (pure Python), which LibreOffice runs with its Python for harfbuzz
 # where no meson is installed
 [[source]]

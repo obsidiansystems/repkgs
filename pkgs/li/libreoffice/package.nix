@@ -188,8 +188,12 @@ let
     "zstd"
     "zxcvbn-c"
   ]
-  # Windows has no meson package here: LibreOffice's own copy, run by cpython314
-  ++ on windows [ "meson" ];
+  # Windows: no meson package here, so LibreOffice's own copy, run by cpython314; and libepoxy,
+  # for the OpenGL code a headless Linux build leaves out
+  ++ on windows [
+    "epoxy"
+    "meson"
+  ];
   # configure flags for every platform
   commonFlags = [
     # every external is in --with-external-tar already: nothing to download, so no wget or curl
