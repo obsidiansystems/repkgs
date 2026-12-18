@@ -3,7 +3,7 @@ does not know (MSVC)
 
 --- a/repkgs/CMakeLists.txt
 +++ b/repkgs/CMakeLists.txt
-@@ -0,0 +1,60 @@
+@@ -0,0 +1,64 @@
 +# repkgs: librevenge, -stream and -generators with their headers and .pc files as `make install`
 +# has them
 +cmake_minimum_required(VERSION 3.16)
@@ -55,6 +55,10 @@ does not know (MSVC)
 +  ${s}/RVNGStreamImplementation.cpp ${s}/RVNGDirectoryStream.cpp ${s}/RVNGOLEStream.cpp
 +  ${s}/RVNGZipStream.cpp)
 +target_link_libraries(${librevenge-stream_target} PRIVATE ${librevenge_target} ZLIB::ZLIB)
++# the Windows CRT has the S_IF* bits but not these macros
++target_compile_definitions(${librevenge-stream_target} PRIVATE
++  $<$<BOOL:${WIN32}>:S_ISREG(m)=(((m)&_S_IFMT)==_S_IFREG)>
++  $<$<BOOL:${WIN32}>:S_ISDIR(m)=(((m)&_S_IFMT)==_S_IFDIR)>)
 +rvng(librevenge-generators LIBREVENGE_GENERATORS_BUILD
 +  ${s}/RVNGCSVSpreadsheetGenerator.cpp ${s}/RVNGHTMLTextGenerator.cpp
 +  ${s}/RVNGHTMLTextTextStyle.cpp ${s}/RVNGHTMLTextTableStyle.cpp ${s}/RVNGRawGeneratorBase.cpp
