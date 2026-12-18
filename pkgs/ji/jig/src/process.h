@@ -1,6 +1,7 @@
 // Running the real compiler.
 #pragma once
 
+#include <filesystem>
 #include <span>
 #include <string>
 
@@ -36,7 +37,10 @@ struct RunResult {
 // false if the run died of a signal, or the driver reports its child did / crashed
 auto Deterministic(const RunResult& run) -> bool;
 
-// execvp(program, [program, args...]) and wait. Exit status 127 if exec failed.
-auto Run(const std::string& program, std::span<const std::string> args, StderrMode stderr_mode) -> RunResult;
+// execvp(program, [program, args...]) and wait. Exit status 127 if exec failed. `stdout_file`:
+// the child's stdout goes there instead (clang-cl's /showIncludes), with any StderrMode but
+// kCaptureStdout
+auto Run(const std::string& program, std::span<const std::string> args, StderrMode stderr_mode,
+         const std::filesystem::path* stdout_file = nullptr) -> RunResult;
 
 }  // namespace jig

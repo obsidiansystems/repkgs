@@ -71,4 +71,8 @@ auto WithPackageLibDirs(std::string_view search_dirs, std::span<const std::strin
 auto BuildDriverArgs(const DriverConf& conf, Language lang, std::span<const std::string> raw_args)
     -> std::vector<std::string>;
 
+// clang-cl (driver mode cl): the conf's flags, which are spelt for it, and the prefix maps through
+// /clang:, then the user's. No link policy, no package flags ($PKGS_CC is the GNU driver's)
+auto BuildClDriverArgs(const DriverConf& conf, std::span<const std::string> raw_args) -> std::vector<std::string>;
+
 }  // namespace jig

@@ -534,4 +534,23 @@ auto BuildDriverArgs(const DriverConf& conf, Language lang, std::span<const std:
   return out;
 }
 
+auto BuildClDriverArgs(const DriverConf& conf, std::span<const std::string> raw_args) -> std::vector<std::string> {
+  std::vector<std::string> out{"--start-no-unused-arguments"};
+  out.insert(out.end(), conf.flags.begin(), conf.flags.end());
+  out.emplace_back("--end-no-unused-arguments");
+  // clang-cl has no -ffile-prefix-map of its own: the GNU driver's, through /clang:
+  std::vector<std::string> mappings = conf.prefix_map;
+  for (std::string& mapping : SplitPathList(Env("PKGS_PREFIX_MAP"))) {
+    mappings.push_back(std::move(mapping));
+  }
+  for (const auto& [top, placeholder] : Store::Get().BuildTops()) {
+    mappings.push_back(top + "=/build");
+  }
+  for (const std::string& mapping : mappings) {
+    out.push_back("/clang:-ffile-prefix-map=" + mapping);
+  }
+  out.insert(out.end(), raw_args.begin(), raw_args.end());
+  return out;
+}
+
 }  // namespace jig
