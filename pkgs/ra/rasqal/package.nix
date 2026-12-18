@@ -16,6 +16,7 @@ package (
     patches = on msvc [
       ./cmake.patch
       ./win32-config-ucrt.patch
+      ./win32-ntriples-config.patch
     ];
     dependencies = [
       pkgs.raptor2

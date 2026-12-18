@@ -3,7 +3,7 @@ know (MSVC), from the Windows configuration header upstream keeps
 
 --- a/repkgs/CMakeLists.txt
 +++ b/repkgs/CMakeLists.txt
-@@ -0,0 +1,118 @@
+@@ -0,0 +1,120 @@
 +# repkgs: librasqal with SPARQL (its shipped parser), internal digests and UUIDs, no regex or
 +# decimal library, from the Windows configuration upstream keeps (win32_rasqal_config.h.in);
 +# headers and rasqal.pc as `make install` has them
@@ -107,6 +107,8 @@ know (MSVC), from the Windows configuration header upstream keeps
 +  ${s}/timegm.c
 +  ${s}/strcasecmp.c
 +  ${top}/libsv/sv.c)
++# libsv takes its configuration from sv_config.h only when told to, as its Makefile does
++set_source_files_properties(${top}/libsv/sv.c PROPERTIES COMPILE_DEFINITIONS SV_CONFIG)
 +add_library(rasqal SHARED ${sources})
 +target_include_directories(rasqal PRIVATE ${CMAKE_CURRENT_BINARY_DIR} ${s} ${top}/libsv)
 +target_compile_definitions(rasqal PRIVATE WIN32 RASQAL_INTERNAL RASQAL_REGEX_NONE RANDOM_ALGO_RAND
