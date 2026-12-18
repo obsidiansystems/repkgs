@@ -297,7 +297,8 @@ let
     {
       name = "build";
       run = ''
-        let top = ($env.NIX_BUILD_TOP |        let sdk = ('${windowsSdk}' | str replace -a '\' '/')
+        let top = ($env.NIX_BUILD_TOP | str replace -a '\' '/')
+        let sdk = ('${windowsSdk}' | str replace -a '\' '/')
         let py = ('${pkgs.cpython314}' | str replace -a '\' '/')
         let v = (ls $"($sdk)/sdk/include" | get name | path basename | first)
         let arch = ({x86_64: x64, aarch64: arm64} | get $c.platform.cpu)
