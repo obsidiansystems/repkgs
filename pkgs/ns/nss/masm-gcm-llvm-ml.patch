@@ -1,0 +1,154 @@
+freebl: intel-gcm-x64-masm.asm for llvm-ml as well as ml64
+
+- Memory operands of the constants (Lpoly, Lbswap_mask) with their size, XMMWORD PTR, as some
+  already have: llvm-ml does not infer it from the data definition.
+- PURGE NEXTCTR before intel_aes_gcmDEC defines it again: llvm-ml expands the existing macro
+  where ml64 redefines it.
+
+ml64 accepts both.
+
+--- a/nss/lib/freebl/intel-gcm-x64-masm.asm
++++ b/nss/lib/freebl/intel-gcm-x64-masm.asm
+@@ -40,11 +40,11 @@
+     vpxor       TMP1, TMP1, TMP3
+     vpxor       TMP4, TMP4, TMP2
+ 
+-    vpclmulqdq  TMP2, TMP1, [Lpoly], 010h
++    vpclmulqdq  TMP2, TMP1, XMMWORD PTR [Lpoly], 010h
+     vpshufd     TMP3, TMP1, 78
+     vpxor       TMP1, TMP2, TMP3
+ 
+-    vpclmulqdq  TMP2, TMP1, [Lpoly], 010h
++    vpclmulqdq  TMP2, TMP1, XMMWORD PTR [Lpoly], 010h
+     vpshufd     TMP3, TMP1, 78
+     vpxor       TMP1, TMP2, TMP3
+ 
+@@ -101,7 +101,7 @@
+     vmovdqu TMP0, XMMWORD PTR[Htbl]
+     GFMUL   T, T, TMP0, xmm2, xmm3, xmm4, xmm5
+ 
+-    vpshufb T, T, [Lbswap_mask]
++    vpshufb T, T, XMMWORD PTR [Lbswap_mask]
+     vpxor   T, T, [X0]
+     vmovdqu XMMWORD PTR[TAG], T
+     vzeroupper
+@@ -139,12 +139,12 @@
+         jnz Lenc_loop
+ 
+     vaesenclast T, T, [KS]
+-    vpshufb T, T, [Lbswap_mask]
++    vpshufb T, T, XMMWORD PTR [Lbswap_mask]
+ 
+     ;Calculate H` = GFMUL(H, 2)
+     vpsrad  xmm3, T, 31
+     vpshufd xmm3, xmm3, 0ffh
+-    vpand   xmm5, xmm3, [Lpoly]
++    vpand   xmm5, xmm3, XMMWORD PTR [Lpoly]
+     vpsrld  xmm3, T, 31
+     vpslld  xmm4, T, 1
+     vpslldq xmm3, xmm3, 4
+@@ -232,7 +232,7 @@
+ 
+     ; Prefix block
+     vmovdqu DATA, XMMWORD PTR[inp]
+-    vpshufb DATA, DATA, [Lbswap_mask]
++    vpshufb DATA, DATA, XMMWORD PTR [Lbswap_mask]
+     vpxor   DATA, DATA, T
+ 
+     vpclmulqdq  TMP0, DATA, [Htbl + hlp0], 0h
+@@ -252,7 +252,7 @@
+         sub hlp0, 16
+ 
+         vmovdqu DATA, XMMWORD PTR[inp]
+-        vpshufb DATA, DATA, [Lbswap_mask]
++        vpshufb DATA, DATA, XMMWORD PTR [Lbswap_mask]
+ 
+         vpclmulqdq  TMP3, DATA, [Htbl + hlp0], 0h
+         vpxor       TMP0, TMP0, TMP3
+@@ -284,7 +284,7 @@
+         jb  Ldone
+         ; Block #0
+         vmovdqu DATA, XMMWORD PTR[inp + 16*7]
+-        vpshufb DATA, DATA, [Lbswap_mask]
++        vpshufb DATA, DATA, XMMWORD PTR [Lbswap_mask]
+ 
+         vpclmulqdq  TMP0, DATA, [Htbl + 0*16], 0h
+         vpclmulqdq  TMP1, DATA, [Htbl + 0*16], 011h
+@@ -294,14 +294,14 @@
+ 
+         ; Block #1
+         vmovdqu DATA, XMMWORD PTR[inp + 16*6]
+-        vpshufb DATA, DATA, [Lbswap_mask]
++        vpshufb DATA, DATA, XMMWORD PTR [Lbswap_mask]
+         KARATSUBA_AAD 1
+ 
+         ; Block #2
+         vmovdqu DATA, XMMWORD PTR[inp + 16*5]
+-        vpshufb DATA, DATA, [Lbswap_mask]
++        vpshufb DATA, DATA, XMMWORD PTR [Lbswap_mask]
+ 
+-        vpclmulqdq  TMP4, T, [Lpoly], 010h         ;reduction stage 1a
++        vpclmulqdq  TMP4, T, XMMWORD PTR [Lpoly], 010h         ;reduction stage 1a
+         vpalignr    T, T, T, 8
+ 
+         KARATSUBA_AAD 2
+@@ -310,13 +310,13 @@
+ 
+         ; Block #3
+         vmovdqu DATA, XMMWORD PTR[inp + 16*4]
+-        vpshufb DATA, DATA, [Lbswap_mask]
++        vpshufb DATA, DATA, XMMWORD PTR [Lbswap_mask]
+         KARATSUBA_AAD 3
+         ; Block #4
+         vmovdqu DATA, XMMWORD PTR[inp + 16*3]
+-        vpshufb DATA, DATA, [Lbswap_mask]
++        vpshufb DATA, DATA, XMMWORD PTR [Lbswap_mask]
+ 
+-        vpclmulqdq  TMP4, T, [Lpoly], 010h        ;reduction stage 2a
++        vpclmulqdq  TMP4, T, XMMWORD PTR [Lpoly], 010h        ;reduction stage 2a
+         vpalignr    T, T, T, 8
+ 
+         KARATSUBA_AAD 4
+@@ -324,17 +324,17 @@
+         vpxor       T, T, TMP4                          ;reduction stage 2b
+         ; Block #5
+         vmovdqu DATA, XMMWORD PTR[inp + 16*2]
+-        vpshufb DATA, DATA, [Lbswap_mask]
++        vpshufb DATA, DATA, XMMWORD PTR [Lbswap_mask]
+         KARATSUBA_AAD 5
+ 
+         vpxor   T, T, Xhi                               ;reduction finalize
+         ; Block #6
+         vmovdqu DATA, XMMWORD PTR[inp + 16*1]
+-        vpshufb DATA, DATA, [Lbswap_mask]
++        vpshufb DATA, DATA, XMMWORD PTR [Lbswap_mask]
+         KARATSUBA_AAD 6
+         ; Block #7
+         vmovdqu DATA, XMMWORD PTR[inp + 16*0]
+-        vpshufb DATA, DATA, [Lbswap_mask]
++        vpshufb DATA, DATA, XMMWORD PTR [Lbswap_mask]
+         vpxor   DATA, DATA, T
+         KARATSUBA_AAD 7
+         ; Aggregated 8 blocks, now karatsuba fixup
+@@ -350,11 +350,11 @@
+         jmp Lmod_loop
+ 
+ Ldone:
+-    vpclmulqdq  TMP4, T, [Lpoly], 010h
++    vpclmulqdq  TMP4, T, XMMWORD PTR [Lpoly], 010h
+     vpalignr    T, T, T, 8
+     vpxor       T, T, TMP4
+ 
+-    vpclmulqdq  TMP4, T, [Lpoly], 010h
++    vpclmulqdq  TMP4, T, XMMWORD PTR [Lpoly], 010h
+     vpalignr    T, T, T, 8
+     vpxor       T, T, TMP4
+ 
+@@ -952,6 +952,7 @@
+ ALIGN 16
+ intel_aes_gcmDEC PROC
+ 
++PURGE NEXTCTR
+ NEXTCTR MACRO i
+     add aluCTR, 1
+     mov aluTMP, aluCTR

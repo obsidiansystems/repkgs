@@ -1,0 +1,185 @@
+A CMake build of the parser, MSO and filter libraries, their headers and liborcus.pc, for
+toolchains autotools does not know (MSVC); as --disable-spreadsheet-model, without Python or
+parquet
+
+--- a/repkgs/CMakeLists.txt
++++ b/repkgs/CMakeLists.txt
+@@ -0,0 +1,178 @@
++# repkgs: liborcus-parser, -mso and liborcus with the ODS, XLSX, XLS-XML and Gnumeric filters, as
++# `make install` has them with --disable-spreadsheet-model (no ixion), no Python, no parquet
++cmake_minimum_required(VERSION 3.16)
++project(liborcus CXX)
++include(GNUInstallDirs)
++set(top ${CMAKE_CURRENT_SOURCE_DIR}/..)
++file(READ ${top}/configure.ac ac)
++foreach(part major minor micro)
++  string(REGEX MATCH "orcus_${part}_version\\], \\[([0-9]+)" _ "${ac}")
++  set(${part} ${CMAKE_MATCH_1})
++endforeach()
++set(VERSION ${major}.${minor}.${micro})
++set(ORCUS_API_VERSION ${major}.${minor})
++set(api ${ORCUS_API_VERSION})
++set(ORCUS_MAJOR_VERSION ${major})
++set(ORCUS_MINOR_VERSION ${minor})
++set(ORCUS_MICRO_VERSION ${micro})
++configure_file(${top}/src/liborcus/constants.inl.in constants.inl @ONLY)
++find_package(PkgConfig REQUIRED)
++pkg_check_modules(mdds REQUIRED IMPORTED_TARGET mdds-3.0)
++find_package(ZLIB REQUIRED)
++find_package(Boost REQUIRED CONFIG COMPONENTS iostreams)
++set(CMAKE_CXX_STANDARD 17)
++add_compile_definitions(HAVE_FILESYSTEM=1 $<$<BOOL:${WIN32}>:NOMINMAX> $<$<BOOL:${WIN32}>:_USE_MATH_DEFINES>)
++include_directories(${CMAKE_CURRENT_BINARY_DIR} ${top}/include ${top}/src/include)
++link_libraries(PkgConfig::mdds Boost::headers)
++add_library(orcus-parser-${api} SHARED
++  ${top}/src/parser/base64.cpp
++  ${top}/src/parser/cell_buffer.cpp
++  ${top}/src/parser/css_parser_base.cpp
++  ${top}/src/parser/css_types.cpp
++  ${top}/src/parser/csv_parser_base.cpp
++  ${top}/src/parser/exception.cpp
++  ${top}/src/parser/json_global.cpp
++  ${top}/src/parser/json_parser_base.cpp
++  ${top}/src/parser/json_parser_thread.cpp
++  ${top}/src/parser/parser_base.cpp
++  ${top}/src/parser/parser_global.cpp
++  ${top}/src/parser/sax_parser_base.cpp
++  ${top}/src/parser/sax_token_parser.cpp
++  ${top}/src/parser/sax_token_parser_thread.cpp
++  ${top}/src/parser/stream.cpp
++  ${top}/src/parser/string_pool.cpp
++  ${top}/src/parser/tokens.cpp
++  ${top}/src/parser/types.cpp
++  ${top}/src/parser/utf8.cpp
++  ${top}/src/parser/xml_namespace.cpp
++  ${top}/src/parser/xml_writer.cpp
++  ${top}/src/parser/yaml_parser_base.cpp
++  ${top}/src/parser/zip_archive.cpp
++  ${top}/src/parser/zip_archive_stream.cpp
++)
++target_compile_definitions(orcus-parser-${api} PRIVATE __ORCUS_PSR_BUILDING_DLL)
++target_link_libraries(orcus-parser-${api} PRIVATE ZLIB::ZLIB)
++add_library(orcus-mso-${api} SHARED
++  ${top}/src/mso/encryption_info.cpp
++)
++target_compile_definitions(orcus-mso-${api} PRIVATE __ORCUS_MSO_BUILDING_DLL)
++target_link_libraries(orcus-mso-${api} PRIVATE orcus-parser-${api})
++add_library(orcus-${api} SHARED
++  ${top}/src/liborcus/config.cpp
++  ${top}/src/liborcus/css_document_tree.cpp
++  ${top}/src/liborcus/css_selector.cpp
++  ${top}/src/liborcus/debug_utils.cpp
++  ${top}/src/liborcus/detection_result.cpp
++  ${top}/src/liborcus/dom_tree.cpp
++  ${top}/src/liborcus/format_detection.cpp
++  ${top}/src/liborcus/formula_result.cpp
++  ${top}/src/liborcus/info.cpp
++  ${top}/src/liborcus/interface.cpp
++  ${top}/src/liborcus/json_document_tree.cpp
++  ${top}/src/liborcus/json_map_tree.cpp
++  ${top}/src/liborcus/json_path.cpp
++  ${top}/src/liborcus/json_structure_mapper.cpp
++  ${top}/src/liborcus/json_structure_tree.cpp
++  ${top}/src/liborcus/json_util.cpp
++  ${top}/src/liborcus/spreadsheet_interface.cpp
++  ${top}/src/liborcus/orcus_csv.cpp
++  ${top}/src/liborcus/orcus_json.cpp
++  ${top}/src/liborcus/orcus_json_filter.cpp
++  ${top}/src/liborcus/orcus_xml.cpp
++  ${top}/src/liborcus/orcus_xml_filter.cpp
++  ${top}/src/liborcus/orcus_xml_impl.cpp
++  ${top}/src/liborcus/orcus_xml_map_def.cpp
++  ${top}/src/liborcus/measurement.cpp
++  ${top}/src/liborcus/number_utils.cpp
++  ${top}/src/liborcus/xml_context_base.cpp
++  ${top}/src/liborcus/xml_context_global.cpp
++  ${top}/src/liborcus/xml_element_types.cpp
++  ${top}/src/liborcus/xml_element_validator.cpp
++  ${top}/src/liborcus/xml_empty_context.cpp
++  ${top}/src/liborcus/xml_map_tree.cpp
++  ${top}/src/liborcus/xml_stream_handler.cpp
++  ${top}/src/liborcus/xml_stream_parser.cpp
++  ${top}/src/liborcus/xml_simple_stream_handler.cpp
++  ${top}/src/liborcus/xml_structure_mapper.cpp
++  ${top}/src/liborcus/xml_structure_tree.cpp
++  ${top}/src/liborcus/xml_util.cpp
++  ${top}/src/liborcus/xpath_parser.cpp
++  ${top}/src/liborcus/yaml_document_tree.cpp
++  ${top}/src/liborcus/ooxml_namespace_types.cpp
++  ${top}/src/liborcus/odf_namespace_types.cpp
++  ${top}/src/liborcus/gnumeric_namespace_types.cpp
++  ${top}/src/liborcus/xls_xml_namespace_types.cpp
++  ${top}/src/liborcus/xls_types.cpp
++  ${top}/src/liborcus/xls_filter_utils.cpp
++  ${top}/src/liborcus/session_context.cpp
++  ${top}/src/liborcus/spreadsheet_impl_types.cpp
++  ${top}/src/liborcus/spreadsheet_types.cpp
++  ${top}/src/liborcus/spreadsheet_iface_util.cpp
++  ${top}/src/liborcus/string_helper.cpp
++  ${top}/src/liborcus/ooxml_content_types.cpp
++  ${top}/src/liborcus/ooxml_global.cpp
++  ${top}/src/liborcus/ooxml_schemas.cpp
++  ${top}/src/liborcus/ooxml_tokens.cpp
++  ${top}/src/liborcus/ooxml_types.cpp
++  ${top}/src/liborcus/opc_context.cpp
++  ${top}/src/liborcus/opc_reader.cpp
++  ${top}/src/liborcus/orcus_xlsx.cpp
++  ${top}/src/liborcus/orcus_import_xlsx.cpp
++  ${top}/src/liborcus/xlsx_shared_strings_context.cpp
++  ${top}/src/liborcus/xlsx_drawing_context.cpp
++  ${top}/src/liborcus/xlsx_handler.cpp
++  ${top}/src/liborcus/xlsx_helper.cpp
++  ${top}/src/liborcus/xlsx_session_data.cpp
++  ${top}/src/liborcus/xlsx_revision_context.cpp
++  ${top}/src/liborcus/xlsx_pivot_context.cpp
++  ${top}/src/liborcus/xlsx_sheet_context.cpp
++  ${top}/src/liborcus/xlsx_styles_context.cpp
++  ${top}/src/liborcus/xlsx_conditional_format_context.cpp
++  ${top}/src/liborcus/xlsx_table_context.cpp
++  ${top}/src/liborcus/xlsx_autofilter_context.cpp
++  ${top}/src/liborcus/xlsx_types.cpp
++  ${top}/src/liborcus/xlsx_workbook_context.cpp
++  ${top}/src/liborcus/xls_xml_tokens.cpp
++  ${top}/src/liborcus/orcus_xls_xml.cpp
++  ${top}/src/liborcus/xls_xml_detection_handler.cpp
++  ${top}/src/liborcus/xls_xml_handler.cpp
++  ${top}/src/liborcus/xls_xml_auto_filter_context.cpp
++  ${top}/src/liborcus/xls_xml_context.cpp
++  ${top}/src/liborcus/odf_document_styles_context.cpp
++  ${top}/src/liborcus/odf_para_context.cpp
++  ${top}/src/liborcus/odf_styles.cpp
++  ${top}/src/liborcus/odf_styles_context.cpp
++  ${top}/src/liborcus/odf_style_context.cpp
++  ${top}/src/liborcus/odf_number_format_context.cpp
++  ${top}/src/liborcus/odf_tokens.cpp
++  ${top}/src/liborcus/ods_content_xml_context.cpp
++  ${top}/src/liborcus/ods_database_ranges_context.cpp
++  ${top}/src/liborcus/ods_dde_links_context.cpp
++  ${top}/src/liborcus/ods_session_data.cpp
++  ${top}/src/liborcus/odf_helper.cpp
++  ${top}/src/liborcus/orcus_ods.cpp
++  ${top}/src/liborcus/orcus_import_ods.cpp
++  ${top}/src/liborcus/gnumeric_cell_context.cpp
++  ${top}/src/liborcus/gnumeric_context.cpp
++  ${top}/src/liborcus/gnumeric_detection_handler.cpp
++  ${top}/src/liborcus/gnumeric_filter_context.cpp
++  ${top}/src/liborcus/gnumeric_handler.cpp
++  ${top}/src/liborcus/gnumeric_names_context.cpp
++  ${top}/src/liborcus/gnumeric_sheet_context.cpp
++  ${top}/src/liborcus/gnumeric_styles_context.cpp
++  ${top}/src/liborcus/gnumeric_tokens.cpp
++  ${top}/src/liborcus/gnumeric_types.cpp
++  ${top}/src/liborcus/gnumeric_value_format_parser.cpp
++  ${top}/src/liborcus/orcus_gnumeric.cpp
++)
++target_compile_definitions(orcus-${api} PRIVATE __ORCUS_BUILDING_DLL)
++target_link_libraries(orcus-${api} PRIVATE orcus-parser-${api} ZLIB::ZLIB Boost::iostreams)
++install(TARGETS orcus-parser-${api} orcus-mso-${api} orcus-${api})
++install(DIRECTORY ${top}/include/orcus DESTINATION ${CMAKE_INSTALL_INCLUDEDIR}/liborcus-${api}
++  FILES_MATCHING PATTERN "*.hpp")
++set(prefix "\${pcfiledir}/../..")
++set(exec_prefix "\${prefix}")
++set(libdir "\${prefix}/${CMAKE_INSTALL_LIBDIR}")
++set(includedir "\${prefix}/${CMAKE_INSTALL_INCLUDEDIR}")
++configure_file(${top}/liborcus.pc.in liborcus-${api}.pc @ONLY)
++install(FILES ${CMAKE_CURRENT_BINARY_DIR}/liborcus-${api}.pc DESTINATION ${CMAKE_INSTALL_LIBDIR}/pkgconfig)
