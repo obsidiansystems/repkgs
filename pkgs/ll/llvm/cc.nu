@@ -57,10 +57,12 @@ def smoke-test [out: string]: nothing -> nothing {
   if $env.os == "linux" and $env.cpu == $nu.os-info.arch { note hello $"(x ./hello)(x ./hello++)" }
 }
 
-# a build-machine program: the native cc builds it when the target is another (msvc)
-def shim [out: string, name: string, tool: string, args: string]: nothing -> nothing {
+# a build-machine program: the native cc builds it when the target is another (msvc). `tool` is
+# an llvm tool by name, or with --exe a program by its path
+def shim [out: string, name: string, tool: string, args: string, --exe]: nothing -> nothing {
   let cc = (if "native" in $env { [$"($env.native)/bin/cc.exe"] } else { [clang ...(ccflags)] })
-  x ($cc | first) ...($cc | skip 1) -O2 $"-DTOOL=\"(llvm-bin $tool).exe\"" $"-DARGS=\"($args | str replace -a '"' '\"')\"" $env.shim -o $"($out)/bin/($name).exe"
+  let program = (if $exe { $tool | str replace -a (char backslash) "/" } else { $"(llvm-bin $tool).exe" })
+  x ($cc | first) ...($cc | skip 1) -O2 $"-DTOOL=\"($program)\"" $"-DARGS=\"($args | str replace -a '"' '\"')\"" $env.shim -o $"($out)/bin/($name).exe"
 }
 
 # A windows build machine has no jig yet: cc-shim.c runs clang with etc/<name>.cfg instead.
@@ -100,6 +102,8 @@ def main []: nothing -> nothing {
   cd $env.NIX_BUILD_TOP
   if "prebuilt" not-in $env {
     shim-cc $out $sysroot
+    # CC_FOR_BUILD when cross (msvc): the native cc under -build names, as jig's symlinks are elsewhere
+    if "native" in $env { for n in [cc c++] { shim $out $"($n)-build" $"($env.native)/bin/($n).exe" "" --exe } }
     "#include <stdio.h>\nint main(void) { puts(\"cc ok\"); }\n" | save -f hello.c
     x $"($out)/bin/cc.exe" hello.c -o hello.exe
     note hello (^./hello.exe | str trim)
