@@ -10,7 +10,7 @@
   on,
 }:
 let
-  harmonia = "https://github.com/nix-community/harmonia.git";
+  harmonia = "https://github.com/obsidiansystems/harmonia.git";
 in
 package {
   name = "cargo-dyndrv";
