@@ -13,6 +13,9 @@ Studio installation and Cygwin. configure is regenerated here too (autoconf 2.72
 - jpeglib.h is checked with stdio.h before it, as it requires.
 - CPP and CXXCPP for a given toolchain (`$CC -E`), for the preprocessor checks of system
   libraries' headers.
+- System expat and ICU under their MSVC library names (libexpat; icuin, icudt).
+- cppunittester's ProtectedFixtureFunctor, local to that file, without CPPUNIT_API, which
+  clang-cl refuses to dllimport into an anonymous namespace (system cppunit as a DLL).
 - ML_EXE, LINK_EXE and DUMPBIN_EXPORTS may be given (llvm-ml64, lld-link, llvm-readobj
   --coff-exports) rather than found beside cl.exe or on PATH as Visual Studio's.
 - --enable-python=system on Windows: PYTHON_VERSION from that Python, for pyuno's python.exe
@@ -316,6 +319,34 @@ Studio installation and Cygwin. configure is regenerated here too (autoconf 2.72
  export MOC5=@MOC5@
  export MOC6=@MOC6@
  MODULAR_JAVA=@MODULAR_JAVA@
+--- a/RepositoryExternal.mk
++++ b/RepositoryExternal.mk
+@@ -590,7 +590,8 @@
+ 	-DSYSTEM_EXPAT \
+ )
+ 
+-$(call gb_LinkTarget_add_libs,$(1),-lexpat)
++# expat's CMake build names it libexpat for MSVC
++$(call gb_LinkTarget_add_libs,$(1),-l$(if $(filter MSC,$(COM)),libexpat,expat))
+ 
+ endef
+ 
+@@ -1472,12 +1473,13 @@
+ gb_LinkTarget__use_icu_headers:=
+ gb_ExternalProject__use_icu:=
+ 
++# icudata and icui18n are icudt and icuin when built with MSVC, as below
+ define gb_LinkTarget__use_icudata
+-$(call gb_LinkTarget_add_libs,$(1),-licudata)
++$(call gb_LinkTarget_add_libs,$(1),-l$(if $(filter MSC,$(COM)),icudt,icudata))
+ 
+ endef
+ define gb_LinkTarget__use_icui18n
+-$(call gb_LinkTarget_add_libs,$(1),-licui18n)
++$(call gb_LinkTarget_add_libs,$(1),-l$(if $(filter MSC,$(COM)),icuin,icui18n))
+ 
+ endef
+ define gb_LinkTarget__use_icuuc
 --- a/extensions/CustomTarget_so_activex_idl.mk
 +++ b/extensions/CustomTarget_so_activex_idl.mk
 @@ -31,6 +31,7 @@
@@ -326,6 +357,18 @@ Studio installation and Cygwin. configure is regenerated here too (autoconf 2.72
  		$<)
  	$(call gb_Trace_EndRange,$(subst $(WORKDIR)/,,$@),IDL)
  
+--- a/sal/cppunittester/cppunittester.cxx
++++ b/sal/cppunittester/cppunittester.cxx
+@@ -221,7 +221,8 @@
+ //Allow the whole uniting testing framework to be run inside a "Protector"
+ //which knows about uno exceptions, so it can print the content of the
+ //exception before falling over and dying
+-class CPPUNIT_API ProtectedFixtureFunctor
++// no CPPUNIT_API: a class of this file alone, which clang-cl refuses to dllimport (CPPUNIT_DLL)
++class ProtectedFixtureFunctor
+     : public CppUnit::Functor
+ {
+ private:
 --- a/scp2/macros/macro.pl
 +++ b/scp2/macros/macro.pl
 @@ -149,7 +149,8 @@

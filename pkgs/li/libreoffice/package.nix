@@ -188,11 +188,15 @@ let
     "zstd"
     "zxcvbn-c"
   ]
-  # Windows: no meson package here, so LibreOffice's own copy, run by cpython314; and libepoxy,
-  # for the OpenGL code a headless Linux build leaves out
+  # Windows: no meson package here, so LibreOffice's own copy, run by cpython314; libepoxy,
+  # Skia (which Windows draws with), IAccessible2's IDL and mDNSResponder, all of which a headless
+  # Linux build leaves out
   ++ on windows [
     "epoxy"
+    "IAccessible2"
+    "mDNSResponder"
     "meson"
+    "skia"
   ];
   # configure flags for every platform
   commonFlags = [
@@ -213,7 +217,6 @@ let
     "--disable-dbus"
     "--disable-cups"
     "--disable-gstreamer-1-0"
-    "--disable-skia"
     "--disable-online-update"
     "--disable-extension-update"
     "--disable-extension-integration"
@@ -270,6 +273,8 @@ let
     "--enable-python=system"
     # system NSS is the default on Linux only
     "--with-system-nss"
+    # embedded OpenType fonts: libeot's gbuild project fails to start under busybox-w32
+    "--disable-eot"
     # as on Linux: the AX_BOOST_* checks find no library unless named
     "--with-boost-date-time=boost_date_time"
     "--with-boost-filesystem=boost_filesystem"
@@ -384,6 +389,8 @@ package {
     ++ on (!windows) (
       [
         "--disable-gui"
+        # not on Windows, where LibreOffice draws with Skia
+        "--disable-skia"
         "--with-system-fontconfig"
         "--enable-python=system"
         # the AX_BOOST_* checks look for the libraries in a -L of BOOST_LDFLAGS, empty when boost is
