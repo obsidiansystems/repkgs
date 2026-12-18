@@ -291,6 +291,13 @@ let
         $env.PATH = ($env.PATH | prepend ([$tools $"($sdk)/sdk/bin/($v)/($arch)" $py] ++ $msvcTools))
         # cygpath for busybox-w32 paths, as a program: make's $(shell) runs it without a shell
         x clang-cl /nologo /O2 /MD '${./windows/cygpath.c}' $"/Fe:($tools)/cygpath.exe"
+        # -l<name> and -L<dir> in the cl driver's and lld-link's spelling, wherever configure and
+        # gbuild leave them: clang-cl and lld-link as wrappers, the tools dir being first on PATH
+        let clangCl = $"($msvcTools.0)/clang-cl.exe"
+        # the toolchain's own, not clang-cl's with library dirs first: `lld-link -lib` wants -lib first
+        let lldLink = (which llvm-readobj | get 0.path | path dirname | path join lld-link.exe | str replace -a '\' '/')
+        x $clangCl /nologo /O2 $"-DTOOL=\"($clangCl)\"" -DCL_DRIVER=1 '${./windows/msvc-args.c}' $"/Fe:($tools)/clang-cl.exe"
+        x $clangCl /nologo /O2 $"-DTOOL=\"($lldLink)\"" -DCL_DRIVER=0 '${./windows/msvc-args.c}' $"/Fe:($tools)/lld-link.exe"
         let busybox = (which busybox | get 0.path)
         for n in ('${builtins.toJSON windowsApplets}' | from json) { cp $busybox $"($tools)/($n).exe" }
         # the dependencies' headers and import libraries, as a Visual Studio environment would
@@ -311,7 +318,7 @@ let
         $env.CC = "clang-cl.exe"
         $env.CXX = "clang-cl.exe"
         $env.ML_EXE = (which llvm-ml64 | get 0.path | str replace -a '\' '/')
-        $env.LINK_EXE = (which lld-link | get 0.path | str replace -a '\' '/')
+        $env.LINK_EXE = $"($tools)/lld-link.exe"
         $env.DUMPBIN_EXPORTS = $"(which llvm-readobj | get 0.path | str replace -a '\' '/') --coff-exports"
         $env.MAKE = (which make | get 0.path | str replace -a '\' '/')
         $env.PYTHON = $"($py)/python.exe"
