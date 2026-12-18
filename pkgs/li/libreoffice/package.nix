@@ -268,6 +268,11 @@ let
     "--build=x86_64-pc-cygwin"
     "--disable-cli" # C# UNO bindings: csc.exe
     "--enable-python=system"
+    # as on Linux: the AX_BOOST_* checks find no library unless named
+    "--with-boost-date-time=boost_date_time"
+    "--with-boost-filesystem=boost_filesystem"
+    "--with-boost-iostreams=boost_iostreams"
+    "--with-boost-locale=boost_locale"
   ]
   ++ systemSwitches;
 
