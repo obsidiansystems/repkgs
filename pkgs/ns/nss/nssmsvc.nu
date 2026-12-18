@@ -1,0 +1,74 @@
+use core.nu *
+
+# NSS on MSVC: its own gyp/ninja build, as build.sh --clang-cl runs it, without build.sh (which
+# sets MSVC up through vswhere and the registry). gyp's ninja generator wants the build's
+# environment in a file (custom environment files) instead of running vcvarsall; llvm_bindir
+# is a directory with clang-cl, lld-link and llvm-lib (from $env, set by package.nix)
+export def --env gyp []: nothing -> nothing {
+  let c = (ctx)
+  let nspr = ($c.deps | where name == nspr | get 0.root)
+  let sqlite = ($c.deps | where name == sqlite | get 0.root)
+  let zlib = ($c.deps | where name == zlib | get 0.root)
+  let bin = $"($env.NIX_BUILD_TOP)/llvm-bin"
+  mkdir $bin
+  ^cp $env.CLANG_CL $"($bin)/clang-cl.exe"
+  ^cp $env.LLD_LINK $"($bin)/lld-link.exe"
+  ^cp $env.LLVM_LIB $"($bin)/llvm-lib.exe"
+  cd $"($c.src)/nss"
+  let params = ([
+    --depth=. --generator-output=. -G ninja_use_custom_environment_files
+    -Dclang_cl=1 -Dcc_is_clang=1 $"-Dllvm_bindir=($bin | str replace -a '\' '/')"
+    -Dtarget_arch=x64 -Ddisable_tests=1 -Dsign_libs=0
+    -Denable_sslkeylogfile=1
+    $"-Dnspr_include_dir=($nspr)/include/nspr" $"-Dnspr_lib_dir=($nspr)/lib"
+    '-Dnss_dist_dir=<(DEPTH)/../dist'
+    # softoken's database: the system sqlite, not NSS's bundled copy
+    -Duse_system_sqlite=1 $"-Dsqlite_libs=($sqlite)/lib/sqlite3.lib"
+    -Duse_system_zlib=1 $"-Dzlib_libs=($zlib)/lib/z.lib"
+  ])
+  x gyp -f ninja ...$params nss.gyp
+  # the environment the generated commands run in, as vcvarsall would have set it up, with the
+  # dependencies' headers on INCLUDE for clang-cl
+  $env.INCLUDE = ($c.deps | each { $"($in.root)/include" } | where { path exists } | str join ";")
+  let block = ($env | transpose k v | where {|e| ($e.v | describe) =~ '^(string|list)' }
+    | each {|e| $"($e.k)=(if ($e.v | describe) =~ '^list' { $e.v | str join ';' } else { $e.v })" }
+    | str join (char nul))
+  $"($block)(char nul)" | save -f out/Release/environment.x64
+}
+
+export def build []: nothing -> nothing {
+  let c = (ctx)
+  x ninja -C $"($c.src)/nss/out/Release" $"-j($c.njobs)"
+}
+
+# dist/Release/{lib,bin} and dist/public/nss; the .pc as on Unix
+export def install []: nothing -> nothing {
+  let c = (ctx)
+  let dist = $"($c.src)/dist"
+  mkdir $"($c.out)/lib/pkgconfig" $"($c.out)/include" $"($c.out)/bin"
+  ^cp -r $"($dist)/public/nss" $"($c.out)/include/nss"
+  for f in (ls $"($dist)/Release/lib" | where name =~ '\.(dll|lib)$' | get name) {
+    ^cp $f $"($c.out)/(if ($f | str ends-with '.dll') { 'bin' } else { 'lib' })/"
+  }
+  for b in [certutil pk12util modutil] {
+    if ($"($dist)/Release/bin/($b).exe" | path exists) { ^cp $"($dist)/Release/bin/($b).exe" $"($c.out)/bin/" }
+  }
+  pc
+}
+
+# the nss.pc distributions write, as nss.nu has it on Unix
+def pc []: nothing -> nothing {
+  let c = (ctx)
+  let v = $c.spec.version
+  $"prefix=${pcfiledir}/../..
+libdir=${prefix}/lib
+includedir=${prefix}/include/nss
+
+Name: NSS
+Description: Network Security Services
+Version: ($v)
+Requires: nspr >= 4.12
+Libs: -L${libdir} -lssl3 -lsmime3 -lnss3 -lnssutil3
+Cflags: -I${includedir}
+" | save -f $"($c.out)/lib/pkgconfig/nss.pc"
+}
