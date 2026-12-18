@@ -26,7 +26,11 @@ package {
     lzo = "disabled";
     tests = "disabled"; # wants poppler and librsvg to compare against
     gtk_doc = false;
-  };
+  }
+  // (
+    # Windows' DirectWrite font backend; without it cairo's meson.build targets Windows 2000
+    if platform.os == "windows" then { dwrite = "enabled"; } else { }
+  );
   dependencies = [
     pkgs.pixman
   ]

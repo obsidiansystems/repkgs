@@ -25,9 +25,13 @@ package {
       {
         # its check links a call to printf, which the UCRT has only inline in stdio.h
         _CL_HAVE_FUNCTION_PRINTF = true;
-        # a try_run, which a build for MSVC from the box's windows-gnu does not run: `static const`
-        # members with initialisers work
+        # try_runs, which a build for MSVC from the box's windows-gnu cannot run (exit code 0 for
+        # yes): `static const` members with initialisers, namespaces and try blocks work; no GCC
+        # atomic builtins, so it takes the Windows Interlocked functions
         LUCENE_STATIC_CONSTANT_SYNTAX_EXITCODE = "0";
+        _CL_HAVE_NAMESPACES_EXITCODE = "0";
+        _CL_HAVE_TRY_BLOCKS_EXITCODE = "0";
+        _CL_HAVE_GCC_ATOMIC_FUNCTIONS_EXITCODE = "1";
       }
     else
       { }
