@@ -322,6 +322,8 @@ let
         # give them: the cl driver reads options from CL, lld-link from LINK (INCLUDE and LIB are
         # names gbuild uses for its own make variables)
         let roots = ($c.deps | each {|d| [($d.dev? | default "") $d.root] } | flatten | where { $in != "" } | uniq | str replace -a '\' '/')
+        # and their programs (xsltproc, xmllint): they run here as they are
+        $env.PATH = ($env.PATH | append ($roots | each { $"($in)/bin" } | where { path exists }))
         $env.CL = ($roots | each { $"($in)/include" } | where { path exists } | each { $"/imsvc($in)" } | str join " ")
         # cpython314 keeps its import libraries in libs/; Python.h names them itself
         $env.LINK = ($roots | each { $"($in)/lib" } | append $"($py)/libs" | where { path exists } | each { $"/libpath:($in)" } | str join " ")
