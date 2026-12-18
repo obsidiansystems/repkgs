@@ -547,7 +547,7 @@ Changes that rebuild everything, held on branches until the next convenient worl
   spelling (`JCERIC~1`) and the long one meson writes were not both masked, so keys differed per
   build. Now `-gno-codeview-command-line`, a masked `-object-file-name`, and both spellings
   masked and prefix-mapped.
-- `clang-cl-jig` (on top of it, in progress): MSVC-style compiles through `clang-cl` (LibreOffice
+- `clang-cl-jig` (`7dca7d9`, on top of it): MSVC-style compiles through `clang-cl` (LibreOffice
   on Windows) through jig, so they're cached too.
 
 ## Long-term fixes, queued (2026-12-16)
