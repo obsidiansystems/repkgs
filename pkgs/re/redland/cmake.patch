@@ -3,7 +3,7 @@ know (MSVC), from the Windows configuration header upstream keeps
 
 --- a/repkgs/CMakeLists.txt
 +++ b/repkgs/CMakeLists.txt
-@@ -0,0 +1,81 @@
+@@ -0,0 +1,80 @@
 +# repkgs: librdf, not modular, with the memory, hashes, trees and file storages (no SQLite) and
 +# internal digests, from the Windows configuration header upstream keeps (win32_rdf_config.h.in);
 +# headers and redland.pc as `make install` has them
@@ -59,7 +59,6 @@ know (MSVC), from the Windows configuration header upstream keeps
 +  ${s}/rdf_storage_hashes.c
 +  ${s}/rdf_storage_trees.c
 +  ${s}/rdf_storage_file.c
-+  ${s}/rdf_hash_bdb.c
 +  ${s}/rdf_digest_md5.c
 +  ${s}/rdf_digest_sha1.c
 +)
