@@ -3,15 +3,20 @@ know (MSVC). On Windows users of the DLL need CPPUNIT_DLL, which the .pc file ca
 
 --- a/repkgs/CMakeLists.txt
 +++ b/repkgs/CMakeLists.txt
-@@ -0,0 +1,30 @@
+@@ -0,0 +1,35 @@
 +# repkgs: libcppunit, its headers and cppunit.pc as `make install` has them (not DSPlugIn or
 +# the other MSVC 6 add-ins)
 +cmake_minimum_required(VERSION 3.16)
 +project(cppunit CXX)
 +include(GNUInstallDirs)
 +set(top ${CMAKE_CURRENT_SOURCE_DIR}/..)
-+file(STRINGS ${top}/configure.ac ac REGEX "^AC_INIT")
-+string(REGEX MATCH "[0-9]+\\.[0-9]+\\.[0-9]+" VERSION "${ac}")
++file(READ ${top}/configure.ac ac)
++set(VERSION "")
++foreach(part major minor micro)
++  string(REGEX MATCH "cppunit_version_${part}\\],\\[([0-9]+)" _ "${ac}")
++  list(APPEND VERSION ${CMAKE_MATCH_1})
++endforeach()
++list(JOIN VERSION . VERSION)
 +file(GLOB sources ${top}/src/cppunit/*.cpp)
 +add_library(cppunit SHARED ${sources})
 +target_include_directories(cppunit PRIVATE ${top}/include)
