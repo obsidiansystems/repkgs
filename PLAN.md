@@ -666,8 +666,12 @@ world rebuild and Quake; each was worked around or patched narrowly, and wants a
     LF-only files in text mode), `clang-cl` (branch `msvc-clang-cl`: also `cl.exe` and an
     `lld-link.exe` with the library dirs). uptrack's unpack marks one-letter executables (`g`).
 - Hand-run tree on the box (`C:\Users\jcericson\lo-win-*`) for quick iteration of gbuild.
-- Open: xmlsec, which LibreOffice builds on Windows with cscript configure.js and nmake (no
-  nmake here; no system xmlsec switch); libeot's gbuild project (`--disable-eot` for now); the
-  rest of gbuild's failures as they come; `libreoffice.install` and the python-core-<version>
-  layout pyuno's python.exe expects. Some .pc files name Unix library names for MSVC builds
-  (libxml2 fixed here; RepositoryExternal.mk names expat and ICU itself).
+- xmlsec on Windows: a package (pkgs/xm/xmlsec, CMake over upstream's nmake build, the MSCNG
+  backend, LibreOffice's tdf#171018 patch), used with --with-system-xmlsec (configure checks
+  xmlsec1-mscng on Windows; Library_xsec_xmlsec links XMLSEC_LIBS). libeot is disabled
+  (`--disable-eot`): its gbuild project failed to start under busybox-w32.
+- gbuild with -k: ~9,500 compiles and ~320 links go through; the last failures were dbalo.dll
+  (comphelper's EventHolder instantiation, patched) and xmlsec. Then `libreoffice.install` and
+  the python-core-<version> layout pyuno's python.exe expects. .pc files with Unix library
+  names for MSVC builds were fixed in their packages (libxml2, libxslt, curl);
+  RepositoryExternal.mk names expat and ICU itself.
