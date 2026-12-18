@@ -326,9 +326,15 @@ let
         $env.PYTHON_LIBS = $"($py)/libs/python314.lib"
         # the Makefile refuses to build as root, and `id -u` is 0 under busybox-w32
         $env.container = "busybox-w32"
-        (x sh ./configure ...('${builtins.toJSON (commonFlags ++ windowsFlags)}' | from json)
+        # a failing check is in config.log, which the build directory does not outlive
+        try {
+          (x sh ./configure ...('${builtins.toJSON (commonFlags ++ windowsFlags)}' | from json)
           $"--with-external-tar=($top)/tarballs" $"--with-msvc-tools=($sdk)/crt"
           $"--with-windows-sdk-dir=($sdk)/sdk" $"--with-windows-sdk-version=($v)")
+        } catch {|e|
+          open --raw config.log | lines | last 80 | str join "\n" | print -e $in
+          error make {msg: $"configure: ($e.msg)"}
+        }
         x make $"-j($c.njobs)" build
       '';
     }
