@@ -13,7 +13,10 @@ package (
   {
     name = "liblangtag";
     uses = [ (if msvc then "cmake" else "autotools") ];
-    patches = [ ./relocatable.patch ] ++ on msvc [ ./cmake.patch ];
+    patches = [ ./relocatable.patch ] ++ on msvc [
+      ./cmake.patch
+      ./win32-atomic.patch
+    ];
     dependencies = [ pkgs.libxml2 ];
   }
   // (
