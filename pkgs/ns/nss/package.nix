@@ -35,6 +35,10 @@ package (
           CLANG_CL = "${pkgs.clang-cl}/bin/clang-cl.exe";
           LLD_LINK = "${pkgs.clang-cl}/bin/lld-link.exe";
           LLVM_LIB = "${toolchain.llvm}/bin/llvm-lib.exe";
+          # gyp, and gyp-win-tool in the generated rules: the build platform's Python, which is
+          # its MSVC build and so cannot be among the build dependencies
+          NSS_PYTHON = "${buildPkgs.cpython}/python.exe";
+          NSS_GYP = "${buildPkgs.python-gyp-next}";
         };
         dependencies = [
           pkgs.nspr
@@ -42,7 +46,6 @@ package (
           pkgs.zlib
         ];
         buildDependencies = [
-          buildPkgs.cpython # gyp, and gyp-win-tool in the generated rules
           buildPkgs.python-gyp-next
           buildPkgs.ninja
         ];

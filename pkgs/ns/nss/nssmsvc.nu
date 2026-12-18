@@ -27,7 +27,8 @@ export def --env gyp []: nothing -> nothing {
     -Duse_system_zlib=1 $"-Dzlib_libs=($zlib)/lib/z.lib"
   ])
   # the gyp program as a module: on Windows the Python packages install no .exe launchers
-  x python3 -c "import sys, gyp; sys.exit(gyp.script_main())" -f ninja ...$params nss.gyp
+  $env.PYTHONPATH = (glob $"($env.NSS_GYP | str replace -a '\' '/')/lib/python3*/site-packages" | str join ";")
+  x $env.NSS_PYTHON -c "import sys, gyp; sys.exit(gyp.script_main())" -f ninja ...$params nss.gyp
   # the environment the generated commands run in, as vcvarsall would have set it up, with the
   # dependencies' headers on INCLUDE for clang-cl
   $env.INCLUDE = ($c.deps | each { $"($in.root)/include" } | where { path exists } | str join ";")
