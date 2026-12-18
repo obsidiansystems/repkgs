@@ -16,7 +16,7 @@ export def --env gyp []: nothing -> nothing {
   ^cp $env.LLVM_LIB $"($bin)/llvm-lib.exe"
   cd $"($c.src)/nss"
   let params = ([
-    --depth=. --generator-output=. -G ninja_use_custom_environment_files
+    --depth=. --generator-output=. -G ninja_use_custom_environment_files -G config=Release
     -Dclang_cl=1 -Dcc_is_clang=1 $"-Dllvm_bindir=($bin | str replace -a '\' '/')"
     -Dtarget_arch=x64 -Ddisable_tests=1 -Dsign_libs=0
     # the Python its gyp files run scripts with (python3 by default, not on PATH here)
