@@ -16,7 +16,9 @@ package (
     patches = on msvc [ ./cmake.patch ];
     dependencies = [
       pkgs.raptor2
-    ];
+    ]
+    # upstream's Windows configuration header has the XML Schema datatypes from libxml2
+    ++ on msvc [ pkgs.libxml2 ];
     # the SPARQL suites cannot write their test plans (sparql-query-plan.ttl) and fail
     tests.run = false;
   }
