@@ -102,6 +102,11 @@ export def build []: nothing -> nothing {
 # cargo test --release, tests.parallel as --test-threads, cargo.skipTests as --skip filters
 export def test []: nothing -> nothing {
   let o = (options cargo)
+  # Windows finds a program's DLLs on PATH: the test binaries need the dependencies' (pcre2's)
+  let c = (ctx)
+  let dlls = (if $c.platform.os == "windows" { $c.deps | each {|d| [$"($d.root)/bin"] ++ (exports-of $d.root).dllDirs } | flatten | where { path exists } } else { [] })
+  let path = ($env | columns | where { ($in | str lowercase) == path } | get -o 0 | default PATH)
+  load-env {$path: ($dlls ++ ($env | get $path | if ($in | describe) =~ "^list" { $in } else { $in | split row (char esep) }))}
   x cargo test --release --offline ...(args $o) -- --test-threads (test-jobs) ...($o.skipTests | each { [--skip $in] } | flatten)
 }
 # the executables cargo built -> $out/bin (those in `bin` when the spec names some), as go does
