@@ -3,7 +3,7 @@ does not know (MSVC): no external modules (as --disable-modules), no locale alia
 
 --- a/repkgs/CMakeLists.txt
 +++ b/repkgs/CMakeLists.txt
-@@ -0,0 +1,49 @@
+@@ -0,0 +1,57 @@
 +# repkgs: liblangtag as `make install` has it with --disable-modules, with a config.h and the
 +# lt-config.h configure would write; the subtag registry it reads is installed by the package
 +cmake_minimum_required(VERSION 3.16)
@@ -33,7 +33,15 @@ does not know (MSVC): no external modules (as --disable-modules), no locale alia
 +file(WRITE ${CMAKE_CURRENT_BINARY_DIR}/config.h "${cfg}")
 +file(WRITE ${CMAKE_CURRENT_BINARY_DIR}/lt-config.h "#ifndef __LT_CONFIG_H__\n#define __LT_CONFIG_H__\n#define LT_HAVE_INLINE 1\n#define LT_CAN_INLINE 1\n#include <liblangtag/lt-macros.h>\n#endif\n")
 +file(GLOB sources ${s}/lt-*.c)
-+add_library(langtag SHARED ${sources})
++# the t and u extensions, built in as without --enable-modules, each with its prefix
++foreach(x t u)
++  add_library(ext-${x} OBJECT ${top}/extensions/lt-ext-ldml-${x}.c)
++  target_include_directories(ext-${x} PRIVATE ${CMAKE_CURRENT_BINARY_DIR} ${s} ${top})
++  target_compile_definitions(ext-${x} PRIVATE HAVE_CONFIG_H __LANGTAG_COMPILATION
++    LT_MODULE_PREFIX=lt_module_ext_${x})
++  target_link_libraries(ext-${x} PRIVATE LibXml2::LibXml2)
++endforeach()
++add_library(langtag SHARED ${sources} $<TARGET_OBJECTS:ext-t> $<TARGET_OBJECTS:ext-u>)
 +target_include_directories(langtag PRIVATE ${CMAKE_CURRENT_BINARY_DIR} ${s} ${top})
 +target_compile_definitions(langtag PRIVATE HAVE_CONFIG_H __LANGTAG_COMPILATION __LANGTAG_PRIVATE
 +  REGDATADIR="" LANGTAG_EXT_MODULE_PATH="" BUILDDIR="" SRCDIR="")
