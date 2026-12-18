@@ -1,0 +1,10 @@
+[upstream]
+purl = "pkg:github/fosnola/libstaroffice"
+
+[[source]]
+key = "default"
+url = "https://github.com/fosnola/libstaroffice/releases/download/{version}/libstaroffice-{version}.tar.xz"
+hash = "sha256-L8MHuGN3wvB6/FQjGuGtlPFnFnkvSh6D72QzB9bzoR0="
+
+[pin]
+version = "0.0.8"

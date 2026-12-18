@@ -1,0 +1,11 @@
+[upstream]
+purl = "pkg:github/jk-jeon/dragonbox"
+
+[[source]]
+key = "default"
+url = "https://github.com/jk-jeon/dragonbox/archive/refs/tags/{tag}.tar.gz"
+hash = "sha256-Sg9T8BJ/8KlL9O2ntPaNbWQ9Z1+Vv0C9pfa5KTRJvWM="
+
+[pin]
+version = "1.1.3"
+tag = "1.1.3"

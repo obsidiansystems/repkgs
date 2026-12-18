@@ -1,0 +1,10 @@
+[upstream]
+purl = "pkg:generic/libmwaw?url=https://sourceforge.net/projects/libmwaw/files/libmwaw/"
+
+[[source]]
+key = "default"
+url = "https://downloads.sourceforge.net/libmwaw/libmwaw-{version}.tar.xz"
+hash = "sha256-7C1uzma/gSdv/frl+541/AIOyllmIz4JPJUXnBoyDHM="
+
+[pin]
+version = "0.3.23"
