@@ -2,7 +2,8 @@
 # Submitted by fetch/winsdk.nu: the CRT .vsix are zips with Contents/VC/Tools/MSVC/<v>/{include,lib},
 # the SDK .msi install below "Windows Kits/10/{Include,Lib}/<v>/" out of cabinets whose members
 # are named by File-table id (msi.nu maps them). Result: crt/{include,lib,redist} and sdk/{include,lib}/<v>/,
-# plus sdk/bin/<v>/ when the SDK tools .msi is among them, a clang VFS overlay that makes the header dirs case-insensitive (SDK headers include each
+# plus sdk/bin/<v>/ when the SDK tools .msis are among them, a clang VFS overlay that makes the
+# header dirs case-insensitive (SDK headers include each
 # other in spellings that match no file) and lowercase symlinks for lld-link, which has no VFS.
 use msi.nu
 use ../glob.nu *
