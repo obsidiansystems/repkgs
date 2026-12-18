@@ -537,6 +537,19 @@ Found:
   building the windows seed on Linux. The `which chmod` check is back. The linux `cc`
   failure noticed then no longer reproduces, as `stage0.cc` builds and its hello worlds run.
 
+## Next world rebuild (queued 2026-12-18)
+
+Changes that rebuild everything, held on branches until the next convenient world rebuild:
+
+- `jig-codeview-build-top` (`7d93668`): jig stores Windows compiles. With CodeView debug info,
+  objects embedded the build directory (the object's own path, and the whole cc1 command line),
+  so jig refused to store them ("compiled-unstored", 540 of 622 in one build); and `$TMP`'s 8.3
+  spelling (`JCERIC~1`) and the long one meson writes were not both masked, so keys differed per
+  build. Now `-gno-codeview-command-line`, a masked `-object-file-name`, and both spellings
+  masked and prefix-mapped.
+- `clang-cl-jig` (on top of it, in progress): MSVC-style compiles through `clang-cl` (LibreOffice
+  on Windows) through jig, so they're cached too.
+
 ## Long-term fixes, queued (2026-12-16)
 
 Workarounds and gaps found while getting a fresh VM to bootstrap from the binary cache, the
