@@ -167,8 +167,8 @@ builtins.mapAttrs
         # cargo builds (git and rpds-py only set it up for another build system)
         ++ lib.on (spec.cargo.dyndrv && builtins.elem "cargo.build" spec.phases) [ buildPkgs.cargo-dyndrv ];
       deps = fetch.cargoVendor;
-      # the default for `cargo.dyndrv`: through cargo-dyndrv where builder-rpc-v0 is known to work
-      dyndrv = platform.os == "linux";
+      # the default for `cargo.dyndrv`: through cargo-dyndrv everywhere
+      dyndrv = true;
     };
     cabal = {
       unsupported = if platform.cross then "ghc-bootstrap only targets the build machine" else null;

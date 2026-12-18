@@ -117,7 +117,7 @@ is an error, not the old tarball. Archives are unpacked once into the store.
 - **Crates the lock pins to a git commit** have no hash there. The package names the repository
   in `fetch.cargoVendor { git }`, which leaves its crates out, and gives the tree from its own
   `sources.toml` as `cargo.git.<url>`; cargo.nu patches them in (`[patch.<url>]`).
-- **`cargo.dyndrv`** (the default on Linux, where cargo builds) goes through cargo-dyndrv: a
+- **`cargo.dyndrv`** (the default, where cargo builds) goes through cargo-dyndrv: a
   producer derivation runs the package's setup, then `cargo-dyndrv`, which reads cargo's unit
   graph and writes one content-addressed derivation per crate compile and build-script run,
   submitting one per binary as output `<bin>.drv`. The package's derivation takes those
