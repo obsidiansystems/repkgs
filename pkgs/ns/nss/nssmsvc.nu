@@ -24,6 +24,7 @@ export def --env gyp []: nothing -> nothing {
     -Denable_sslkeylogfile=1
     $"-Dnspr_include_dir=($nspr)/include/nspr" $"-Dnspr_lib_dir=($nspr)/lib"
     '-Dnss_dist_dir=<(DEPTH)/../dist'
+    '-Dnss_dist_obj_dir=<(DEPTH)/../dist/Release'
     # softoken's database: the system sqlite, not NSS's bundled copy
     -Duse_system_sqlite=1 $"-Dsqlite_libs=($sqlite)/lib/sqlite3.lib"
     -Duse_system_zlib=1 $"-Dzlib_libs=($zlib)/lib/z.lib"
