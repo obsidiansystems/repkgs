@@ -1,0 +1,11 @@
+[upstream]
+purl = "pkg:github/jonas/tig"
+
+[[source]]
+key = "default"
+url = "https://github.com/jonas/tig/releases/download/tig-{version}/tig-{version}.tar.gz"
+hash = "sha256-wR7/JMiaOlnpXAI/GcjOoHHlSS3iI1sOMhBMxP34rRc="
+
+[pin]
+version = "2.6.1"
+date = "2026-06-13"

@@ -1,0 +1,22 @@
+diff -ru a/src/options.c b/src/options.c
+--- a/src/options.c	2026-12-18 03:31:38.027543389 -0500
++++ b/src/options.c	2026-12-18 03:31:43.335527709 -0500
+@@ -23,6 +23,9 @@
+ #include "tig/keys.h"
+ #include "tig/view.h"
+ 
++/* the system tigrc is the one installed with this tig, wherever that is */
++#include <reloc.h>
++
+ /*
+  * Option variables.
+  */
+@@ -1156,7 +1159,7 @@
+ 		opt_diff_context = -3;
+ 
+ 	if (!custom_tigrc_system)
+-		tigrc_system = SYSCONFDIR "/tigrc";
++		tigrc_system = RELOC("../etc/tigrc");
+ 
+ 	if (!*tigrc_system ||
+ 	    (load_option_file(tigrc_system) == ERROR_FILE_DOES_NOT_EXIST && !custom_tigrc_system)) {
