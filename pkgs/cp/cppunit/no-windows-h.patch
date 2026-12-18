@@ -1,0 +1,30 @@
+No <windows.h> from a public header (LibreOffice's external/cppunit/windows.patch, which its
+Windows build applies to its own cppunit): its macros (DELETE, …) break the code that includes
+cppunit after it, and a plug-in does not need a DllMain.
+
+--- a/include/cppunit/plugin/TestPlugIn.h
++++ b/include/cppunit/plugin/TestPlugIn.h
+@@ -140,23 +140,7 @@
+ 
+ // Win32
+ #if defined(CPPUNIT_HAVE_WIN32_DLL_LOADER)
+-#if !defined(APIENTRY)
+-#define WIN32_LEAN_AND_MEAN 
+-#define NOGDI
+-#define NOUSER
+-#define NOKERNEL
+-#define NOSOUND
+-#ifndef NOMINMAX
+-#define NOMINMAX
+-#endif
+-#define BLENDFUNCTION void    // for mingw & gcc
+-#include <windows.h>
+-#endif
+ #define CPPUNIT_PLUGIN_IMPLEMENT_MAIN()               \
+-  BOOL APIENTRY DllMain( HANDLE, DWORD, LPVOID )      \
+-  {                                                   \
+-      return TRUE;                                    \
+-  }                                                   \
+   typedef char __CppUnitPlugInImplementMainDummyTypeDef
+ 
+ // Unix
