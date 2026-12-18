@@ -19,6 +19,7 @@ package (
     ++ on msvc [
       ./cmake-pc-relative.patch
       ./cmake-shipped-parsers.patch
+      ./cmake-libxslt-include.patch
     ];
     dependencies = [
       pkgs.libxml2
