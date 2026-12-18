@@ -158,7 +158,10 @@ export def units []: nothing -> nothing {
     # what jig's cc adds to target command lines (env.nu package-cc), and the archiver the cc
     # crate runs (it looks for `ar` on PATH otherwise), in every derivation
     AR: (tool $env.AR), RANLIB: (tool $env.RANLIB)
-    CARGO_DYNDRV_PASS_ENV: "PKGS_CC AR RANLIB"
+    # and offline for build scripts that run cargo themselves (shadow-rs runs `cargo tree`, which
+    # otherwise waits on the network the sandbox lacks)
+    CARGO_NET_OFFLINE: "true"
+    CARGO_DYNDRV_PASS_ENV: "PKGS_CC AR RANLIB CARGO_NET_OFFLINE"
     EXTERN_PATH: (extern-file $c)
   }
   # binaries only, unless `cargo.units` names the targets: a library of the same name as a

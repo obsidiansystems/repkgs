@@ -62,6 +62,8 @@ class Store {
   // the identity
   [[nodiscard]] auto MaskBuild(std::string text) const -> std::string { return SwapBuildTop(std::move(text), false); }
   [[nodiscard]] auto UnmaskBuild(std::string text) const -> std::string { return SwapBuildTop(std::move(text), true); }
+  // every spelling of $NIX_BUILD_TOP MaskBuild replaces, each with its placeholder
+  [[nodiscard]] auto BuildTops() const -> const std::vector<std::pair<std::string, std::string>>& { return build_tops_; }
 
   // a masked store path back to this build's file via $JIG_STORE_ROOTS and $out, nullopt for a
   // root the build lacks

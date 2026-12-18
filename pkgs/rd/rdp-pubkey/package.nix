@@ -2,7 +2,7 @@
 # (rdppk-ap.dll), the credential provider LogonUI loads (rdppk-cp.dll) and a test program. On
 # Linux the client: librdppk_sspi.so, the SSPI module FreeRDP loads for NLA, with
 # rdp-pubkey-token and rdp-pubkey-connect. (The repo's nix/package.nix and nix/client/package.nix,
-# in-tree.)
+# in-tree; keep those in sync with this.)
 {
   package,
   platform,
@@ -24,6 +24,23 @@ package {
     "-p"
     "rdppk-sspi"
   ];
+  # the targets taken from cargo-dyndrv's per-crate derivations (`cargo.dyndrv`): the cdylibs by
+  # their library names, and the programs
+  cargo.units =
+    if windows then
+      [
+        "rdppk_ap"
+        "rdppk_cp"
+        "rdppk_sspi"
+        "rdppk-lsatest"
+        "rdppk-verify"
+        "rdp-pubkey-token"
+      ]
+    else
+      [
+        "rdppk_sspi"
+        "rdp-pubkey-token"
+      ];
   phases.after."cargo.install" = [
     (
       if windows then

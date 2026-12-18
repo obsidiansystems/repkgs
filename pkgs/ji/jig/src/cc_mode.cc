@@ -4,6 +4,7 @@
 
 #include <algorithm>
 #include <array>
+#include <cctype>
 #include <cerrno>
 #include <cstddef>
 #include <cstdio>
@@ -184,6 +185,7 @@ struct CachedResult {
   int status = 0;
   std::optional<std::string> object;
   std::optional<std::string> depfile;
+  std::optional<std::string> stdout_text;  // /showIncludes
   std::string stderr_text;
 };
 
@@ -196,16 +198,15 @@ auto Lookup(CacheClient& cache, const RequestKey& request_key, const Invocation&
   }
   // everything a replay might need in one pipelined exchange. Unused answers are cheap MISSes
   const std::vector<std::string> keys{
-      slot::ExitStatus(*result_key),
-      slot::Object(*result_key),
-      slot::Depfile(*result_key),
-      slot::Stderr(*result_key),
+      slot::ExitStatus(*result_key), slot::Object(*result_key), slot::Depfile(*result_key),
+      slot::Stderr(*result_key),     slot::Stdout(*result_key),
   };
   std::vector<std::optional<std::string>> got = cache.GetMany(keys);
   std::optional<std::string>& status = got.at(0);
   std::optional<std::string>& object = got.at(1);
   std::optional<std::string>& depfile = got.at(2);
   std::optional<std::string>& stderr_text = got.at(3);
+  std::optional<std::string>& stdout_text = got.at(4);
   CachedResult result{};
   // an exit status slot exists only for cached failures. Link failures are never cached (see header)
   if (!inv.link_one && !inv.link && status.has_value()) {
@@ -218,7 +219,18 @@ auto Lookup(CacheClient& cache, const RequestKey& request_key, const Invocation&
     }
     const Store& store = Store::Get();
     result.object = store.UnmaskOut(std::move(*object));
-    result.depfile = inv.wants_depfile ? std::optional(store.UnmaskBuild(store.UnmaskOut(std::move(*depfile)))) : std::nullopt;
+    result.depfile =
+        inv.wants_depfile ? std::optional(store.UnmaskBuild(store.UnmaskOut(std::move(*depfile)))) : std::nullopt;
+  }
+  // /showIncludes went to stdout on success and failure alike
+  if (inv.show_includes) {
+    if (!stdout_text) {
+      return std::unexpected("object-gone");
+    }
+    const Store& store = Store::Get();
+    // stored as MaskForReplay left it: store hashes masked only in content mode
+    std::string text = store.UnmaskBuild(store.UnmaskOut(std::move(*stdout_text)));
+    result.stdout_text = store.identity_by_content() ? store.ResolveAll(std::move(text)) : std::move(text);
   }
   result.stderr_text = Store::Get().UnmaskBuild(Store::Get().UnmaskOut(std::move(stderr_text).value_or("")));
   return result;
@@ -268,6 +280,10 @@ auto Replay(const CachedResult& result, const Invocation& inv) -> int {
                  std::error_code(errno, std::generic_category()).message());
     return 1;
   }
+  if (result.stdout_text) {
+    std::print("{}", *result.stdout_text);
+    std::fflush(stdout);
+  }
   std::print(stderr, "{}", result.stderr_text);
   return result.status;
 }
@@ -279,7 +295,8 @@ struct Observed {
   std::optional<std::string> dep_text;
   std::optional<std::string> link_dep_text;
   std::vector<std::string> inputs;
-  std::vector<std::string> absent;  // looked up and not found (our clang's $JIG_ABSENT_LOG)
+  std::vector<std::string> absent;         // looked up and not found (our clang's $JIG_ABSENT_LOG)
+  std::optional<std::string> stdout_text;  // clang-cl /showIncludes, nullopt if not asked for or unreadable
 };
 
 auto RunObserved(CacheClient& cache, const std::string& compiler, const Invocation& inv) -> Observed {
@@ -291,9 +308,15 @@ auto RunObserved(CacheClient& cache, const std::string& compiler, const Invocati
   const fs::path depfile = own_depfile ? fs::path(tmp_base + ".d") : inv.depfile;
   const fs::path link_depfile = tmp_base + ".link.d";
   const fs::path absent_log = tmp_base + ".absent";
+  const fs::path stdout_file = tmp_base + ".out";
   const bool plain_asm = IsPlainAssembly(inv.source);  // nothing to preprocess, -MD would be unused
   if (own_depfile && !plain_asm) {
-    args.insert(args.end(), {"-MD", "-MF", depfile.string()});
+    if (inv.cl) {
+      // cl's /MD is the runtime library: the GNU spelling has to go through /clang:
+      args.insert(args.end(), {"/clang:-MD", "/clang:-MF" + depfile.string()});
+    } else {
+      args.insert(args.end(), {"-MD", "-MF", depfile.string()});
+    }
   } else if (!own_depfile && !inv.link && !IsAssembly(inv.source)) {
     // -MMD omits -isystem headers, which is every dependency the manifest must see. Assembler
     // input has no cc1 to take the flag
@@ -305,13 +328,33 @@ auto RunObserved(CacheClient& cache, const std::string& compiler, const Invocati
   if (links) {
     args.push_back("-Wl,--dependency-file=" + link_depfile.string());
   }
+#ifdef _WIN32
+  if (!links) {
+    // CodeView names the build directory twice where -ffile-prefix-map does not reach: S_OBJNAME,
+    // the object's absolute path, and LF_BUILDINFO, the cc1 command line, prefix maps and all.
+    // Either way CompileAndStore would find $NIX_BUILD_TOP in the object and not store it. The
+    // object's name masked like a key is the same in every build; the command line is dropped.
+    // Unused without -g
+    std::error_code ignored;
+    const std::string object_name = Store::Get().MaskBuild(fs::absolute(inv.output, ignored).generic_string());
+    args.insert(args.end(), {"--start-no-unused-arguments", "-gno-codeview-command-line",
+                             "-object-file-name=" + object_name, "--end-no-unused-arguments"});
+  }
+#endif
 
   Observed obs;
   {
     const Slot slot(cache, "");
     SetEnv("JIG_ABSENT_LOG", absent_log.string());
-    obs.run = Run(compiler, args, StderrMode::kCapture);
+    obs.run = Run(compiler, args, StderrMode::kCapture, inv.show_includes ? &stdout_file : nullptr);
     SetEnv("JIG_ABSENT_LOG", std::nullopt);
+  }
+  if (inv.show_includes) {
+    obs.stdout_text = ReadFile(stdout_file);
+    std::print("{}", obs.stdout_text.value_or(""));
+    std::fflush(stdout);
+    std::error_code ignored;
+    fs::remove(stdout_file, ignored);
   }
   std::print(stderr, "{}", obs.run.stderr_text);
   if (inv.link) {
@@ -353,19 +396,26 @@ auto CompileAndStore(CacheClient& cache, const std::string& compiler, const Requ
   const Store& store = Store::Get();
   const std::string subject = inv.source + " " + why;
   const bool links = inv.link_one || inv.link;
-  const auto [run, dep_text, link_dep_text, inputs, absent] = RunObserved(cache, compiler, inv);
+  const auto [run, dep_text, link_dep_text, inputs, absent, stdout_text] = RunObserved(cache, compiler, inv);
+  const auto put_stdout = [&](const ResultKey& result_key) -> void {
+    if (stdout_text) {
+      cache.Put(slot::Stdout(result_key), store.MaskBuild(store.MaskOut(store.MaskForReplay(*stdout_text))));
+    }
+  };
 
   if (run.status != 0) {
     ForwardStdout(inv, std::nullopt);
     // replayable only if every input is known. A missing header or any link error depends on
     // a killed or crashed compiler says nothing about the inputs
-    if (!dep_text || links || run.stderr_text.contains("file not found") || !Deterministic(run)) {
+    if (!dep_text || links || run.stderr_text.contains("file not found") || !Deterministic(run) ||
+        (inv.show_includes && !stdout_text)) {
       LogOutcome("cc", Outcome::kMissFail, subject, clock);
       return run.status;
     }
     const Manifest manifest = BuildManifest(cache, request_key, inputs, inv.source, absent);
     cache.Put(slot::Manifest(request_key), manifest.text);
     cache.Put(slot::ExitStatus(manifest.result_key), std::to_string(run.status));
+    put_stdout(manifest.result_key);
     cache.Put(slot::Stderr(manifest.result_key), store.MaskBuild(store.MaskOut(run.stderr_text)));
     LogOutcome("cc", Outcome::kMissStoredFail, subject, clock);
     return run.status;
@@ -375,13 +425,15 @@ auto CompileAndStore(CacheClient& cache, const std::string& compiler, const Requ
   ForwardStdout(inv, object);
   // the key masks $NIX_BUILD_TOP, but an object naming it (cmake's bootstrap -D's its source
   // dir) would hand another build this one's directory
-  if (!dep_text || !object || (links && !link_dep_text) || store.MaskBuild(*object) != *object) {
+  if (!dep_text || !object || (links && !link_dep_text) || (inv.show_includes && !stdout_text) ||
+      store.MaskBuild(*object) != *object) {
     LogOutcome("cc", Outcome::kMissUnstored, subject, clock);
     return 0;
   }
   const Manifest manifest = BuildManifest(cache, request_key, inputs, inv.source, absent);
   cache.Put(slot::Manifest(request_key), manifest.text);
   cache.Put(slot::Object(manifest.result_key), store.MaskOut(*object));
+  put_stdout(manifest.result_key);
   cache.Put(slot::Stderr(manifest.result_key), store.MaskBuild(store.MaskOut(run.stderr_text)));
   // content mode: the depfile names this build's store paths. The next build must see its own
   if (inv.wants_depfile) {
@@ -562,6 +614,162 @@ auto ParseInvocation(std::span<const std::string> args) -> Invocation {
   return inv;
 }
 
+namespace {
+
+// cl's own source extensions, any case (Windows file names)
+auto IsClSourceFile(std::string_view arg) -> bool {
+  std::string lower(arg);
+  std::ranges::transform(lower, lower.begin(),
+                         [](unsigned char chr) -> char { return static_cast<char>(std::tolower(chr)); });
+  static constexpr std::array kExts{".c"sv, ".cc"sv, ".cpp"sv, ".cxx"sv, ".c++"sv};
+  return HasSuffix(lower, kExts);
+}
+
+// cl options whose value is the next word when not joined (JoinedOrSeparate in clang's
+// CLOptions), and the GNU-style ones clang-cl takes whose value always is
+constexpr std::array kClSeparable{"I"sv,          "D"sv,   "U"sv,   "FI"sv,  "imsvc"sv,
+                                  "external:I"sv, "Fo:"sv, "Fe:"sv, "Fa:"sv, "Fi:"sv};
+constexpr std::array kClSeparate{"Xclang"sv,    "mllvm"sv,      "vfsoverlay"sv,    "ivfsoverlay"sv, "target"sv,
+                                 "winsdkdir"sv, "vctoolsdir"sv, "winsdkversion"sv, "Xlinker"sv};
+
+// what clang-cl does instead of compiling one source to one object, or besides it: preprocess
+// (/E /EP /P), check syntax (/Zs), assembly listings (/FA… /Fa), PCH (/Yc /Yu), analysis
+auto IsClUncacheable(std::string_view name) -> bool {
+  static constexpr std::array kExact{"E"sv, "EP"sv, "P"sv, "Zs"sv, "link"sv, "LD"sv, "LDd"sv};
+  static constexpr std::array kPrefixes{"FA"sv, "Fa"sv, "Fi"sv, "Yc"sv, "Yu"sv, "analyze"sv, "sourceDependencies"sv};
+  return std::ranges::contains(kExact, name) ||
+         std::ranges::any_of(kPrefixes, [&](std::string_view prefix) -> bool { return name.starts_with(prefix); });
+}
+
+auto IsClQuery(std::string_view arg) -> bool {
+  static constexpr std::array kExact{"/?"sv, "-?"sv, "/help"sv, "-help"sv, "--help"sv, "--version"sv, "-v"sv, "-###"sv};
+  return std::ranges::contains(kExact, arg);
+}
+
+// the GNU options /clang: hands to the driver that make anything but one object: depfiles (ours
+// would collide), -E/-S, a second -o, PCH
+auto IsUncacheableGnu(std::string_view arg) -> bool {
+  return arg.starts_with("-M") || arg.starts_with("-o") || arg == "-E" || arg == "-S" || arg == "-fsyntax-only" ||
+         arg.starts_with("--analyze") || arg.starts_with("-emit") || arg.starts_with("-include-pch") ||
+         arg.starts_with("-dependency-file");
+}
+
+}  // namespace
+
+auto IsClName(std::string_view name) -> bool { return name == "clang-cl" || name == "cl"; }
+
+auto ParseClInvocation(std::span<const std::string> args) -> Invocation {
+  Invocation inv;
+  inv.cl = true;
+  inv.args.assign(args.begin(), args.end());
+  bool objects = false;
+  int sources = 0;
+  const auto add_source = [&](const std::string& path) -> void {
+    inv.source = path;
+    ++sources;
+  };
+  for (size_t i = 0; i < args.size(); ++i) {
+    const std::string& arg = args.at(i);
+    const bool has_next = i + 1 < args.size();
+    if (arg == "--") {
+      // the rest are inputs, whatever they look like
+      for (++i; i < args.size(); ++i) {
+        if (IsClSourceFile(args.at(i))) {
+          add_source(args.at(i));
+        } else {
+          inv.cacheable = false;
+        }
+      }
+      break;
+    }
+    const bool option = arg.size() > 1 && (arg.front() == '-' || arg.front() == '/');
+    // a path from the root reads as an option: a source if it has more than one component
+    if (!option || (arg.front() == '/' && IsClSourceFile(arg) && arg.find_first_of("/\\", 1) != std::string::npos &&
+                    !arg.starts_with("/Fo") && !arg.starts_with("/Tc") && !arg.starts_with("/Tp"))) {
+      if (IsClSourceFile(arg)) {
+        add_source(arg);
+      } else {
+        // objects, libraries and resources: a link
+        objects = true;
+        inv.key_args.push_back(arg);
+      }
+      continue;
+    }
+    if (IsClQuery(arg)) {
+      inv.cacheable = false;
+      inv.query = true;
+      inv.key_args.push_back(arg);
+      continue;
+    }
+    const std::string_view name = std::string_view(arg).substr(1);
+    if (name == "c") {
+      inv.compile_only = true;
+      inv.key_args.push_back(arg);
+    } else if (name == "Tc" || name == "Tp" ||
+               ((name.starts_with("Tc") || name.starts_with("Tp")) && name.size() > 2)) {
+      // the one source, as C or as C++ whatever its name: the language is in the key, the path is the source
+      inv.key_args.push_back(arg.substr(0, 3));
+      if (name.size() > 2) {
+        add_source(arg.substr(3));
+      } else if (has_next) {
+        add_source(args.at(++i));
+      }
+    } else if (name.starts_with("Fo")) {
+      std::string_view value = name.substr(2);
+      if (value.starts_with(':')) {
+        value.remove_prefix(1);
+        if (value.empty() && has_next) {
+          value = args.at(++i);
+        }
+      }
+      inv.output = std::string(value);
+    } else if (arg.front() == '-' && name.starts_with('o') && !name.starts_with("openmp")) {
+      // the GNU driver's -o, which clang-cl takes too
+      if (name.size() > 1) {
+        inv.output = std::string(name.substr(1));
+      } else if (has_next) {
+        inv.output = args.at(++i);
+      }
+    } else if (name.starts_with("showIncludes")) {
+      inv.show_includes = true;
+      inv.key_args.push_back(arg);
+    } else if (name.starts_with("clang:")) {
+      inv.cacheable = inv.cacheable && !IsUncacheableGnu(name.substr(std::string_view("clang:").size()));
+      inv.key_args.push_back(arg);
+    } else if (arg.front() == '-' && std::ranges::contains(kClSeparate, name)) {
+      inv.key_args.push_back(arg);
+      if (has_next) {
+        inv.key_args.push_back(args.at(++i));
+        inv.cacheable = inv.cacheable && !(name == "Xclang" && IsUncacheableGnu(args.at(i)));
+      }
+    } else if (std::ranges::contains(kClSeparable, name)) {
+      inv.cacheable = inv.cacheable && !IsClUncacheable(name);
+      inv.key_args.push_back(arg);
+      if (has_next) {
+        inv.key_args.push_back(args.at(++i));
+      }
+    } else {
+      // /Fe… names an executable: with /c it does nothing, else this is a link
+      inv.cacheable = inv.cacheable && !IsClUncacheable(name);
+      inv.key_args.push_back(arg);
+      if (name == "link") {
+        // the rest is the linker's
+        for (++i; i < args.size(); ++i) {
+          inv.key_args.push_back(args.at(i));
+        }
+        break;
+      }
+    }
+  }
+  inv.cacheable = inv.cacheable && inv.compile_only && sources == 1 && !objects;
+  if (inv.output.empty() || inv.output.string().ends_with('/') || inv.output.string().ends_with('\\')) {
+    // cl's default: the source's stem in the cwd, or in the directory /Fo names
+    inv.output = fs::path(inv.output.string() + fs::path(inv.source).stem().string() + ".obj");
+  }
+  inv.cacheable = inv.cacheable && inv.output.extension() != ".pch";
+  return inv;
+}
+
 auto RunCcMode(std::string_view argv0, std::span<const std::string> raw_args, const std::string& socket_path) -> int {
   const Stopwatch clock;
   // ghc puts the whole link behind one @rsp, -shared and -o included: classify, key and link
@@ -587,13 +795,15 @@ auto RunCcMode(std::string_view argv0, std::span<const std::string> raw_args, co
 
   // classify on what the build system said. The conf's injected flags (crt_interp.o, rpaths) are
   // part of the key but must not make a configure probe look like a real link
-  Invocation inv = ParseInvocation(user_args);
+  // clang-cl / cl: the MSVC command line, which only clang-cl's conf (pkgs/cl/clang-cl) is spelt for
+  const bool cl = IsClName(name);
+  Invocation inv = cl ? ParseClInvocation(user_args) : ParseInvocation(user_args);
   // a cached link learns its inputs from ld.lld's --dependency-file; ld64.lld and lld-link have none
   if (((inv.link || inv.link_one) && conf->binfmt != BinFmt::kElf) || lang == Language::kFortran) {
     inv.cacheable = false;
   }
   if (conf->present) {
-    inv.args = BuildDriverArgs(*conf, lang, user_args);
+    inv.args = cl ? BuildClDriverArgs(*conf, user_args) : BuildDriverArgs(*conf, lang, user_args);
     for (const std::string& arg : inv.args) {
       if (!std::ranges::contains(user_args, arg)) {
         inv.key_args.push_back(arg);

@@ -14,13 +14,16 @@ lock, read-only `deletePath` and the fetchurl CA bundle on 2026-12-02.
 | obsidiansystems/repkgs | `windows-slop-fixes` | repkgs changes for a Windows build machine, and this file |
 | obsidiansystems/wfvm | `repkgs` | WFVM built from repkgs only (nixpkgs dropped), and configuring a Windows machine in situ |
 | obsidiansystems/Delft3D | `build-with-repkgs` | Delft3D FM patches for building with repkgs (flang, no MPI/PETSc/preCICE/FBC), on the `DIMRset_2027.01` tag. repkgs fetches Deltares' tarball and carries these as patch files, not the fork |
-| nix-windows/example-wfvm-config | `main` | The box's own in-situ WFVM configuration, public as an example. Its working copy is `C:\ProgramData\wfvm-config` on the box (pulls from GitHub); push via a clone with the box as a remote, as the box has no GitHub credentials |
+| nix-windows/example-wfvm-config | `main` | The box's own in-situ WFVM configuration, public as an example. The box runs `main`, always |
+| nix-windows/rdp-pubkey | `main` | RDP logon with SSH keys (LSA package, credential provider, FreeRDP SSPI module); packaged in repkgs, enabled by WFVM's `rdp-pubkey.enable` |
+| obsidiansystems/spreadsheet-python-gpu-plugin | `main` | A demonstration application (Python/PyTorch spreadsheet functions); a flake input of example-wfvm-config, not a repkgs package |
 
-The box's own configuration (WFVM in situ) is a git repo at `C:\ProgramData\wfvm-config` (published as nix-windows/example-wfvm-config), shared:
-both of us, and our agents, are welcome to change it when we change the machine (a nix.conf
-setting, a PATH entry, a service such as jigd), so it stays the record of how the box is set
-up. No remote; commit there directly. Administrators have full control, and system git trusts it
-(`safe.directory`).
+The box's own configuration is example-wfvm-config: every setting on the box goes through it
+(WFVM), none by hand, so the box stays reproducible. Change it on a short-lived branch, dry-run
+on the box (`wfvm-activate.cmd -DryRun`), activate, merge into `main`. Update the box with
+`& "$(nix build github:nix-windows/example-wfvm-config --refresh --print-out-paths)\bin\wfvm-activate.cmd"`
+(not an old branch: a deleted ref falls back to a cached, stale configuration). The box's clone
+is `C:\Users\jcericson\example-wfvm-config`, fetching from GitHub.
 
 ## John from Linux
 
@@ -534,6 +537,19 @@ Found:
   building the windows seed on Linux. The `which chmod` check is back. The linux `cc`
   failure noticed then no longer reproduces, as `stage0.cc` builds and its hello worlds run.
 
+## World rebuild of 2026-12-18 evening (merged)
+
+Merged when LibreOffice on Windows failed uncached (22717c6):
+
+- `jig-codeview-build-top` (`7d93668`): jig stores Windows compiles. With CodeView debug info,
+  objects embedded the build directory (the object's own path, and the whole cc1 command line),
+  so jig refused to store them ("compiled-unstored", 540 of 622 in one build); and `$TMP`'s 8.3
+  spelling (`JCERIC~1`) and the long one meson writes were not both masked, so keys differed per
+  build. Now `-gno-codeview-command-line`, a masked `-object-file-name`, and both spellings
+  masked and prefix-mapped.
+- `clang-cl-jig` (`7dca7d9`, on top of it): MSVC-style compiles through `clang-cl` (LibreOffice
+  on Windows) through jig, so they're cached too.
+
 ## Long-term fixes, queued (2026-12-16)
 
 Workarounds and gaps found while getting a fresh VM to bootstrap from the binary cache, the
@@ -548,6 +564,53 @@ world rebuild and Quake; each was worked around or patched narrowly, and wants a
 - Nix: store paths with non-ASCII names still fail on the box with the UTF-8 code page
   (libFLAC's `Prøve.flac`, worked around in chocolate-quake by dropping FLAC/MP3); find
   where a narrow or ANSI API remains.
+- Nix on Windows: the garbage collector aborts while any build runs: it reads every
+  `state\temproots\<pid>` file, and a running build holds a byte-range lock on its own, so
+  the read fails ("another process has locked a portion of the file"; on Linux the read is
+  allowed). It should skip or retry a locked temp-roots file the way it handles one being
+  written, or take the same lock to read it.
+- Nix GC: it deleted CA outputs while `.drv`s referring to them (resolved and dynamic-derivation
+  drvs, e.g. `windows-sdk-x86_64.drv.drv`) were still valid, instead of deleting those referrers
+  first ("BUG: cannot delete path … because it is in use by …-windows-sdk-x86_64.drv.drv", 11
+  times on the box, 2026-12-18).
+- Nix on Windows: deleting a store path renames it to `.trash-<name>` before checking its
+  referrers, and doesn't undo the rename when that check fails; the DB then calls the path valid
+  while its files are gone (`nix-store --verify`: "disappeared, but it still has valid
+  referrers"; builds then fail on missing inputs or assert in derivation-goal.cc:319). Check
+  first or roll back. And a failed rename into `.trash-*` is reported as "in use" whatever the
+  error (also "file not found", "trash name taken"), so `nix-store --delete` can't repair it.
+  Repaired on the box by renaming the `.trash-*` copies back (their contents verified).
+- Nix on Windows: meson writes `NIX_MAN_DIR` into `cli-config-private.hh` with backslashes
+  (`"..\share\man"`), which C reads as unknown escapes (`-Wunknown-escape-sequence`), so the
+  man pages' path becomes `..shareman`. Quote the path (or use `/`) where meson generates it.
+- Nix on Windows: build directories (`%TEMP%\nix-build-*`) of failed or killed builds are
+  never removed; on the box 23 GB of them piled up over two weeks (2026-12-18).
+- Nix on Windows: `nix-env --delete-generations` fails with "Permission denied" on profile
+  generation links: they are directory symlinks, which need `RemoveDirectory`, not
+  `DeleteFile` (removed by hand with `rmdir` on 2026-12-18).
+- Nix on Windows: `nix build -o <link>` / `nix-build -o` don't register their links in
+  `gcroots\auto` (it is empty on the box), so result links don't protect their outputs from
+  the GC; and `state\temproots` keeps a file per finished process (1285 on the box).
+- Nix: with floating CA, two concurrent builds of a derivation whose output isn't
+  reproducible both try to register a realisation, and the second fails the whole build
+  ("Trying to register a realisation of '…-zip.drv^debug', but we already have another one
+  locally", on the box, 2026-12-18). Nix should keep the existing realisation and use it;
+  and zip's (and other packages') `debug` outputs want to be reproducible.
+- WFVM: registry values a configuration stops declaring are left on the machine ("no longer
+  declared, left as it is"), so dropping a setting (TightVNC's, `DisableCAD`, 2026-12-18)
+  doesn't undo it; wants a way to declare values to remove, or to remove values a previous
+  generation set and the new one doesn't (services already are).
+- repkgs' Windows sshd: `ssh -N` (no command, port forwarding only) still starts the default
+  shell (a PowerShell banner appears).
+- repkgs' LibreOffice: document signing and signature verification (xmlsec + NSS on Linux,
+  xmlsec CNG on Windows) build and link but are untested end to end; wants a check that signs
+  a document with a throwaway certificate and verifies it.
+- tig: packaged for POSIX only; native Windows needs its process, pipe and terminal code
+  ported (details in its commit, `3ffea5e`).
+- Unmerged, to decide: repkgs `aws-crt-s3` (aws-c-* for Windows, S3 auth in Windows Nix; also
+  bumps the Nix pin) with nix `windows-utf8-acp` (non-ASCII file names, `44f5443c1a`); repkgs
+  `ssh-uac`; the old `msvc-libs` WIP branch (superseded, deletable); repkgs `rdp-pubkey`
+  (`5a270ef`) stays while example-wfvm-config's lock pins it.
 - Nix: `nix-env`/buildenv calls two links to the same file a collision (DLL links in
   profiles); entries resolving to the same file should be one.
 - Nix: with floating CA, `nix copy` of a closure gives a cache only of the runtime closure's
