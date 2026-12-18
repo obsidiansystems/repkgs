@@ -1,12 +1,15 @@
-spellout looks for the data next to its own installation, not at the compiled-in prefix
+spellout looks for the data next to its own installation, not at the compiled-in prefix. The
+command line's `-DDATADIR` goes first: on Windows `<reloc.h>` brings `windows.h`, whose
+`objidl.h` declares a `DATADIR` type
 
 --- a/src/spellout.cxx
 +++ b/src/spellout.cxx
-@@ -10,7 +10,8 @@
+@@ -10,7 +10,9 @@
  
  #define LANG "LANG"
  #define PATH "NUMBERTEXTPATH"
 -#define DEFPATH DATADIR "/libnumbertext/"
++#undef DATADIR
 +#include <reloc.h>
 +#define DEFPATH RELOC("../share/libnumbertext/")
  #define DEFPATH2 "data/"
