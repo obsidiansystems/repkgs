@@ -1,0 +1,93 @@
+Build with mingw-w64: no SIGHUP, SIGCHLD or getrlimit there; owners, groups, symlinks and
+fd-relative chmod are absent on Windows, so those calls succeed doing nothing. And read and
+write in binary mode by default (as --binary): in text mode the C runtime's ftell() is off for
+LF-only files, so patch sought hunks in the wrong place and reported success without
+changing the file, and its output would gain CRs.
+
+diff --git a/src/common.h b/src/common.h
+index f33346c..21d8819 100644
+--- a/src/common.h
++++ b/src/common.h
+@@ -43,6 +43,18 @@
+ #include <time.h>
+ #include <unistd.h>
+ 
++/* mingw-w64: what patch uses of POSIX that neither it nor gnulib has. No owners, groups,
++   symlinks or fd-relative chmod on Windows: those calls succeed doing nothing, as on a file
++   system without them.  */
++#if defined _WIN32 && ! defined __CYGWIN__
++# ifndef S_IFLNK
++#  define S_IFLNK 0120000
++# endif
++static inline gid_t getegid (void) { return 0; }
++static inline int fchown (int fd, uid_t uid, gid_t gid) { (void) fd; (void) uid; (void) gid; return 0; }
++static inline int fchmod (int fd, mode_t mode) { (void) fd; (void) mode; return 0; }
++#endif
++
+ /* handy definitions */
+ 
+ #define strEQ(s1,s2) (!strcmp(s1, s2))
+diff --git a/src/safe.c b/src/safe.c
+index eda9922..da606ea 100644
+--- a/src/safe.c
++++ b/src/safe.c
+@@ -21,7 +21,16 @@
+ #include <config.h>
+ #include <sys/types.h>
+ #include <sys/stat.h>
+-#include <sys/resource.h>
++#if defined _WIN32 && ! defined __CYGWIN__
++/* mingw-w64 has no getrlimit: an unknown limit, so the default number of cached fds */
++typedef unsigned long rlim_t;
++struct rlimit { rlim_t rlim_cur, rlim_max; };
++# define RLIMIT_NOFILE 0
++# define RLIM_INFINITY ((rlim_t) -1)
++static int getrlimit (int resource, struct rlimit *rl) { (void) resource; (void) rl; return -1; }
++#else
++# include <sys/resource.h>
++#endif
+ #include <sys/time.h>
+ #include <fcntl.h>
+ #include <stdio.h>
+diff --git a/src/util.c b/src/util.c
+index d0facb4..542a8d4 100644
+--- a/src/util.c
++++ b/src/util.c
+@@ -1228,7 +1228,9 @@ init_signals (void)
+ {
+   static int const sigs[] =
+     {
++#ifdef SIGHUP
+       SIGHUP,
++#endif
+       SIGINT,
+ #ifdef SIGPIPE
+       SIGPIPE,
+@@ -1246,7 +1248,9 @@ init_signals (void)
+   enum { NUM_SIGS = sizeof sigs / sizeof *sigs };
+ 
+   /* System V fork+wait does not work if SIGCHLD is ignored.  */
++#ifdef SIGCHLD
+   signal (SIGCHLD, SIG_DFL);
++#endif
+ 
+ #if HAVE_SIGACTION && HAVE_SIGFILLSET
+   struct sigaction fatal_act = { .sa_handler = handle_signal };
+diff --git a/src/patch.c b/src/patch.c
+index e4d0524..c30f844 100644
+--- a/src/patch.c
++++ b/src/patch.c
+@@ -65,7 +65,13 @@ enum diff diff_type;
+ enum verbosity verbosity;
+ idx_t last_frozen_line;
+ #ifndef binary_transput
++# if defined _WIN32 && ! defined __CYGWIN__
++/* binary by default: in text mode the C runtime's ftell() is off for LF-only files, so the
++   hunks were sought in the wrong place, and output would gain CRs.  As patch does elsewhere.  */
++int binary_transput = O_BINARY;
++# else
+ int binary_transput;
++# endif
+ #endif
+ int inerrno;
+ intmax_t patch_get;
