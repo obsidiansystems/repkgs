@@ -11,12 +11,27 @@
   lib,
   on,
   fetch,
+  toolchain,
 }:
 let
   without = drop: builtins.filter (x: !builtins.elem x drop);
   windows = platform.os == "windows";
   # externals this set has as packages, used as such where LibreOffice links them from the system
-  system = lib.on (!windows) [
+  system = if windows then windowsSystem else linuxSystem;
+  # Windows: those that build for the MSVC ABI and whose checks in configure take a
+  # pkg-config module or a header alone (others check with -l<name>, which the cl driver ignores)
+  windowsSystem = [
+    "argon2"
+    "dragonbox"
+    "expat"
+    "fast-float"
+    "frozen"
+    "glm"
+    "graphite"
+    "libpng"
+    "mdds"
+  ];
+  linuxSystem = [
     "abw"
     "argon2"
     "boost"
@@ -116,6 +131,9 @@ let
     wps = "libwps";
     zmf = "libzmf";
   };
+  systemSwitches = map (s: "--with-system-${s}") (
+    builtins.filter (s: s != null) (map (e: switches.${e} or e) system)
+  );
   externals = [
     "abw"
     "argon2"
@@ -261,7 +279,8 @@ let
     # NSS and its database: no Windows build of them here yet
     "--disable-nss"
     "--disable-database-connectivity"
-  ];
+  ]
+  ++ systemSwitches;
 
   # on Windows: configure and gbuild under the seed's busybox-w32 sh, clang-cl the compiler
   # (lld-link, llvm-ml64, llvm-readobj for what Visual Studio's link, ml64 and dumpbin do), the
@@ -272,8 +291,7 @@ let
     {
       name = "build";
       run = ''
-        let top = ($env.NIX_BUILD_TOP | str replace -a '\' '/')
-        let sdk = ('${windowsSdk}' | str replace -a '\' '/')
+        let top = ($env.NIX_BUILD_TOP |        let sdk = ('${windowsSdk}' | str replace -a '\' '/')
         let py = ('${pkgs.cpython314}' | str replace -a '\' '/')
         let v = (ls $"($sdk)/sdk/include" | get name | path basename | first)
         let arch = ({x86_64: x64, aarch64: arm64} | get $c.platform.cpu)
@@ -285,15 +303,23 @@ let
         x clang-cl /nologo /O2 /MD '${./windows/cygpath.c}' $"/Fe:($tools)/cygpath.exe"
         let busybox = (which busybox | get 0.path)
         for n in ('${builtins.toJSON windowsApplets}' | from json) { cp $busybox $"($tools)/($n).exe" }
-        # Python.h names its import library itself (#pragma comment(lib))
-        $env.LIB = $"($py)/libs"
+        # the dependencies' headers and import libraries, as a Visual Studio environment would
+        # give them: the cl driver reads options from CL, lld-link from LINK (INCLUDE and LIB are
+        # names gbuild uses for its own make variables)
+        let roots = ($c.deps | each {|d| [($d.dev? | default "") $d.root] } | flatten | where { $in != "" } | uniq | str replace -a '\' '/')
+        $env.CL = ($roots | each { $"($in)/include" } | where { path exists } | each { $"/imsvc($in)" } | str join " ")
+        # cpython314 keeps its import libraries in libs/; Python.h names them itself
+        $env.LINK = ($roots | each { $"($in)/lib" } | append $"($py)/libs" | where { path exists } | each { $"/libpath:($in)" } | str join " ")
+        # pkg-config in the cl driver's and lld-link's spelling (/I, /libpath:, <name>.lib)
+        let pkgconf = (which pkgconf | get 0.path | str replace -a '\' '/')
+        x clang-cl /nologo /O2 $"-DTOOL=\"($pkgconf)\"" '-DARGS="--msvc-syntax"' '${toolchain.shim}' $"/Fe:($tools)/pkg-config.exe"
+        $env.PKG_CONFIG = $"($tools)/pkg-config.exe"
         $env.CC = "clang-cl.exe"
         $env.CXX = "clang-cl.exe"
         $env.ML_EXE = (which llvm-ml64 | get 0.path | str replace -a '\' '/')
         $env.LINK_EXE = (which lld-link | get 0.path | str replace -a '\' '/')
         $env.DUMPBIN_EXPORTS = $"(which llvm-readobj | get 0.path | str replace -a '\' '/') --coff-exports"
         $env.MAKE = (which make | get 0.path | str replace -a '\' '/')
-        $env.PKG_CONFIG = (which pkgconf | get 0.path | str replace -a '\' '/')
         $env.PYTHON = $"($py)/python.exe"
         $env.PYTHON_CFLAGS = $"-I($py)/include"
         $env.PYTHON_LIBS = $"($py)/libs/python314.lib"
@@ -342,9 +368,7 @@ package {
         "--with-boost-iostreams=boost_iostreams"
         "--with-boost-locale=boost_locale"
       ]
-      ++ map (s: "--with-system-${s}") (
-        builtins.filter (s: s != null) (map (e: switches.${e} or e) system)
-      )
+      ++ systemSwitches
     );
     buildTarget = [ "build" ]; # gbuild; `make check` is separate
   };
@@ -380,68 +404,83 @@ package {
   tests.run = false; # make check is hours of unit tests
   # gbuild's C objects (oosplash, pyuno's wrapper, clew) come out without DWARF
   debug = false;
-  dependencies = lib.on (!windows) [
-    pkgs.argon2
-    pkgs.boost
-    pkgs.bzip2
-    pkgs.clucene
-    pkgs.cairo
-    pkgs.cppunit
-    pkgs.cpython314
-    pkgs.curl
-    pkgs.dragonbox
-    pkgs.expat
-    pkgs.fast-float
-    pkgs.fontconfig
-    pkgs.freetype
-    pkgs.frozen
-    pkgs.glm
-    pkgs.graphite2
-    pkgs.harfbuzz
-    pkgs.hunspell
-    pkgs.hyphen
-    pkgs.icu
-    pkgs.lcms2
-    pkgs.libabw
-    pkgs.libcdr
-    pkgs.libe-book
-    pkgs.libepubgen
-    pkgs.libetonyek
-    pkgs.libexttextcat
-    pkgs.libfreehand
-    pkgs.libjpeg-turbo
-    pkgs.liblangtag
-    pkgs.libmspub
-    pkgs.libmwaw
-    pkgs.libnumbertext
-    pkgs.libodfgen
-    pkgs.liborcus
-    pkgs.libpagemaker
-    pkgs.libpng
-    pkgs.libqxp
-    pkgs.librevenge
-    pkgs.libstaroffice
-    pkgs.libtiff
-    pkgs.libvisio
-    pkgs.libwebp
-    pkgs.libwpd
-    pkgs.libwpg
-    pkgs.libwps
-    pkgs.libxml2
-    pkgs.libxslt
-    pkgs.libzmf
-    pkgs.md4c
-    pkgs.mdds
-    pkgs.mythes
-    pkgs.nss
-    pkgs.openssl
-    pkgs.redland
-    pkgs.sqlite
-    pkgs.xz
-    pkgs.zlib
-    pkgs.zstd
-    pkgs.zxcvbn-c
-  ];
+  dependencies =
+    if windows then
+      [
+        pkgs.argon2
+        pkgs.cpython314
+        pkgs.dragonbox
+        pkgs.expat
+        pkgs.fast-float
+        pkgs.frozen
+        pkgs.glm
+        pkgs.graphite2
+        pkgs.libpng
+        pkgs.mdds
+      ]
+    else
+      [
+        pkgs.argon2
+        pkgs.boost
+        pkgs.bzip2
+        pkgs.clucene
+        pkgs.cairo
+        pkgs.cppunit
+        pkgs.cpython314
+        pkgs.curl
+        pkgs.dragonbox
+        pkgs.expat
+        pkgs.fast-float
+        pkgs.fontconfig
+        pkgs.freetype
+        pkgs.frozen
+        pkgs.glm
+        pkgs.graphite2
+        pkgs.harfbuzz
+        pkgs.hunspell
+        pkgs.hyphen
+        pkgs.icu
+        pkgs.lcms2
+        pkgs.libabw
+        pkgs.libcdr
+        pkgs.libe-book
+        pkgs.libepubgen
+        pkgs.libetonyek
+        pkgs.libexttextcat
+        pkgs.libfreehand
+        pkgs.libjpeg-turbo
+        pkgs.liblangtag
+        pkgs.libmspub
+        pkgs.libmwaw
+        pkgs.libnumbertext
+        pkgs.libodfgen
+        pkgs.liborcus
+        pkgs.libpagemaker
+        pkgs.libpng
+        pkgs.libqxp
+        pkgs.librevenge
+        pkgs.libstaroffice
+        pkgs.libtiff
+        pkgs.libvisio
+        pkgs.libwebp
+        pkgs.libwpd
+        pkgs.libwpg
+        pkgs.libwps
+        pkgs.libxml2
+        pkgs.libxslt
+        pkgs.libzmf
+        pkgs.md4c
+        pkgs.mdds
+        pkgs.mythes
+        pkgs.nss
+        pkgs.openssl
+        pkgs.redland
+        pkgs.sqlite
+        pkgs.xz
+        pkgs.zlib
+        pkgs.zstd
+        pkgs.zxcvbn-c
+      ];
   buildDependencies = [
     buildPkgs.perl
     buildPkgs.gperf
