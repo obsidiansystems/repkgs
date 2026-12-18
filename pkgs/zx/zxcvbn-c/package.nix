@@ -1,13 +1,10 @@
-# password strength estimation, a C port of Dropbox's zxcvbn. Plain Makefile
+# password strength estimation, a C port of Dropbox's zxcvbn
 { package }:
 package {
   name = "zxcvbn-c";
-  uses = [ "make" ];
-  make.flags = [
-    "CC=cc"
-    "CXX=c++"
-    "AR=llvm-ar"
-    "LIBDIR=$(PREFIX)/lib" # not lib64
-  ];
-  make.testTarget = [ "test" ];
+  # upstream has a makefile for gcc-like toolchains; one CMake build serves MSVC too
+  patches = [ ./cmake.patch ];
+  uses = [ "cmake" ];
+  cmake.root = "repkgs";
+  tests.run = false; # the test programs are the makefile's
 }
