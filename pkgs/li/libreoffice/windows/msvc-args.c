@@ -1,6 +1,7 @@
 // TOOL (clang-cl or lld-link) with the Unix spellings of libraries that build files and pkg-config
 // leave on its command line turned into the MSVC ones: -l<name> becomes <name>.lib, -L<dir>
-// becomes /libpath:<dir>, which clang-cl only takes after /link, so there it moves to the end.
+// becomes /libpath:<dir>, which clang-cl only takes after /link, so there it moves to the end, as
+// does a /libpath: already in that spelling (pkg-config --msvc-syntax).
 // LibreOffice's configure and the *_LIBS it records use them throughout (AC_CHECK_LIB).
 #include <stdlib.h>
 #include <string.h>
@@ -18,6 +19,11 @@ static int is_l(const wchar_t *a) {
 // -L<dir>, a path rather than an option such as clang-cl's -LD
 static int is_L(const wchar_t *a) {
   return a[0] == L'-' && a[1] == L'L' && (wcschr(a, L'/') || wcschr(a, L'\\'));
+}
+
+// /libpath:<dir> (or -libpath:), which the cl driver would take for an input file
+static int is_libpath(const wchar_t *a) {
+  return (a[0] == L'/' || a[0] == L'-') && !_wcsnicmp(a + 1, L"libpath:", 8);
 }
 
 static wchar_t cmd[32768];
@@ -81,6 +87,9 @@ int main(void) {
     } else if (is_L(a)) {
       if (linking) { if (!libpath(a + 2)) return 1; }
       else dirs[ndirs++] = a + 2;
+    } else if (CL_DRIVER && !linking && is_libpath(a)) {
+      // pkg-config --msvc-syntax's spelling, for the linker only
+      dirs[ndirs++] = a + 9;
     } else if (!arg(a)) {
       return 1;
     }
