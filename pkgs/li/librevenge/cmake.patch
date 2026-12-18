@@ -3,9 +3,9 @@ does not know (MSVC)
 
 --- a/repkgs/CMakeLists.txt
 +++ b/repkgs/CMakeLists.txt
-@@ -0,0 +1,57 @@
+@@ -0,0 +1,60 @@
 +# repkgs: librevenge, -stream and -generators with their headers and .pc files as `make install`
-+# has them. Boost (headers only) and zlib come from the compiler's search path and find_package
++# has them
 +cmake_minimum_required(VERSION 3.16)
 +project(librevenge CXX)
 +include(GNUInstallDirs)
@@ -20,6 +20,8 @@ does not know (MSVC)
 +set(VERSION ${major}.${minor}.${micro})
 +set(api ${major}.${minor})
 +find_package(ZLIB REQUIRED)
++# for its include directory, which b2's Windows layout versions (include/boost-1_93)
++find_package(Boost REQUIRED CONFIG)
 +set(s ${top}/src/lib)
 +file(WRITE ${CMAKE_CURRENT_BINARY_DIR}/config.h "#define HAVE_CXX11 1\n")
 +# NAME: library and include directory; DEF: its *_BUILD macro; then the sources
@@ -31,6 +33,7 @@ does not know (MSVC)
 +  target_include_directories(${t} PRIVATE ${CMAKE_CURRENT_BINARY_DIR} ${top}/inc ${s})
 +  target_compile_definitions(${t} PRIVATE HAVE_CONFIG_H ${def}
 +    BOOST_ERROR_CODE_HEADER_ONLY $<$<BOOL:${WIN32}>:DLL_EXPORT>)
++  target_link_libraries(${t} PRIVATE Boost::headers)
 +  set_target_properties(${t} PROPERTIES CXX_STANDARD 11)
 +  install(TARGETS ${t})
 +  file(GLOB headers ${top}/inc/${name}/*.h)

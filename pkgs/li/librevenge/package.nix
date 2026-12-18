@@ -13,7 +13,10 @@ package (
   {
     name = "librevenge";
     uses = [ (if msvc then "cmake" else "autotools") ];
-    patches = on msvc [ ./cmake.patch ];
+    patches = on msvc [
+      ./cmake.patch
+      ./win32-stat.patch
+    ];
     dependencies = [
       pkgs.boost
       pkgs.zlib

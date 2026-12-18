@@ -70,11 +70,13 @@ package {
       run = "rm ($c.out)/bin/c_rehash";
     }
   ]
-  # the .pc files say -lcrypto, which clang over the MSVC ABI looks up as crypto.lib
+  # the .pc files say -lcrypto, which clang over the MSVC ABI looks up as crypto.lib. No static
+  # libcrypto.a beside libcrypto.lib: CMake's FindOpenSSL would take it first for clang
   ++ on msvc [
     {
-      name = "msvc-pc-libs";
+      name = "msvc-libs";
       run = ''
+        rm $"($c.out)/lib/libcrypto.a" $"($c.out)/lib/libssl.a"
         for f in (glob $"($c.out)/lib/pkgconfig/*.pc") {
           open --raw $f | str replace -a -r '-l(crypto|ssl)\b' '-llib$1' | save -f $f
         }
