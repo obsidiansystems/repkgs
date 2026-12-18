@@ -15,6 +15,8 @@ Studio installation and Cygwin. configure is regenerated here too (autoconf 2.72
   libraries' headers.
 - System expat and ICU under their MSVC library names (libexpat; icuin, icudt).
 - System lcms2 is linked as pkg-config says, not as the bundled one's MSVC build is.
+- comphelper's EventHolder<DocumentEvent> instantiated where used on Windows, as its DLL does not
+  export the explicit instantiation's inline constructor that clang-cl leaves to it.
 - System xmlsec on Windows: its MSCNG backend's pkg-config module (xmlsec1-mscng), linked as
   pkg-config says.
 - cppunittester's ProtectedFixtureFunctor, local to that file, without CPPUNIT_API, which
@@ -384,6 +386,20 @@ Studio installation and Cygwin. configure is regenerated here too (autoconf 2.72
  		$<)
  	$(call gb_Trace_EndRange,$(subst $(WORKDIR)/,,$@),IDL)
  
+--- a/include/comphelper/asyncnotification.hxx
++++ b/include/comphelper/asyncnotification.hxx
+@@ -216,7 +216,11 @@
+         const EventObjectType& getEventObject() const { return m_aEvent; }
+     };
+ 
++#ifndef _WIN32
++    // clang-cl leaves the inline constructor to this instantiation in comphelper, whose DLL does
++    // not export it (SAL_DLLPUBLIC_TEMPLATE is empty there): instantiate it where it is used
+     extern template class EventHolder<css::document::DocumentEvent>;
++#endif
+     using DocumentEventHolder = EventHolder<css::document::DocumentEvent>;
+ 
+     COMPHELPER_DLLPUBLIC void JoinAsyncEventNotifiers();
 --- a/sal/cppunittester/cppunittester.cxx
 +++ b/sal/cppunittester/cppunittester.cxx
 @@ -221,7 +221,8 @@
