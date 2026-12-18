@@ -1,0 +1,18 @@
+The Windows CRT has no S_ISREG, S_ISDIR, S_ISLNK or lstat
+
+--- a/src/lib/RVNGDirectoryStream.cpp
++++ b/src/lib/RVNGDirectoryStream.cpp
+@@ -22,6 +22,13 @@
+ #include <librevenge-stream/librevenge-stream.h>
+ 
+ #include <sys/stat.h>
++#ifdef _WIN32
++// the Windows CRT has the S_IF* bits, not these macros, and no symbolic links
++#define S_ISREG(m) (((m) & _S_IFMT) == _S_IFREG)
++#define S_ISDIR(m) (((m) & _S_IFMT) == _S_IFDIR)
++#define S_ISLNK(m) 0
++#define lstat stat
++#endif
+ #include <memory>
+ #include <string>
+ #include <vector>

@@ -1,0 +1,22 @@
+The header declares function pointers for LoadLibrary unless BZ_EXPORT is set, so a
+program that links bz2.lib gets null pointers. Declare the functions, imported from the DLL.
+
+--- a/bzlib.h
++++ b/bzlib.h
+@@ -81,13 +81,11 @@
+       /* windows.h define small to char */
+ #      undef small
+ #   endif
+-#   ifdef BZ_EXPORT
+ #   define BZ_API(func) WINAPI func
+-#   define BZ_EXTERN extern
++#   ifdef BZ_EXPORT
++#   define BZ_EXTERN extern __declspec(dllexport)
+ #   else
+-   /* import windows dll dynamically */
+-#   define BZ_API(func) (WINAPI * func)
+-#   define BZ_EXTERN
++#   define BZ_EXTERN extern __declspec(dllimport)
+ #   endif
+ #else
+ #   define BZ_API(func) func

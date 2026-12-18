@@ -1,0 +1,11 @@
+[upstream]
+purl = "pkg:github/g-truc/glm"
+
+[[source]]
+key = "default"
+url = "https://github.com/g-truc/glm/archive/refs/tags/{tag}.tar.gz"
+hash = "sha256-6WnVvFiTe1/OYj/oTGpCjZKNFurR9MxJ4zf0nDg0Alk="
+
+[pin]
+version = "1.0.3"
+tag = "1.0.3"

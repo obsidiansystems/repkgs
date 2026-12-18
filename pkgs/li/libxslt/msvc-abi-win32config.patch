@@ -1,0 +1,14 @@
+libxslt.h includes win32config.h on Windows other than mingw, and only MSVC got it: clang with
+the GNU driver for *-windows-msvc too (CMake sets MSVC only for cl-style drivers).
+
+--- a/CMakeLists.txt
++++ b/CMakeLists.txt
+@@ -97,7 +97,7 @@
+ 	list(APPEND CMAKE_REQUIRED_LIBRARIES Threads::Threads)
+ endif()
+ 
+-if(MSVC)
++if(MSVC OR CMAKE_C_SIMULATE_ID STREQUAL "MSVC")
+ 	configure_file(libxslt/win32config.h config.h COPYONLY)
+ 	configure_file(libxslt/win32config.h win32config.h COPYONLY)
+ else()

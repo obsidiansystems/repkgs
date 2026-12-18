@@ -1,0 +1,14 @@
+spellout looks for the data next to its own installation, not at the compiled-in prefix
+
+--- a/src/spellout.cxx
++++ b/src/spellout.cxx
+@@ -10,7 +10,8 @@
+ 
+ #define LANG "LANG"
+ #define PATH "NUMBERTEXTPATH"
+-#define DEFPATH DATADIR "/libnumbertext/"
++#include <reloc.h>
++#define DEFPATH RELOC("../share/libnumbertext/")
+ #define DEFPATH2 "data/"
+ 
+ enum State { base, loaded, flag_lang, flag_prefix};

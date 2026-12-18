@@ -1,0 +1,10 @@
+[upstream]
+purl = "pkg:generic/libwps?url=https://sourceforge.net/projects/libwps/files/libwps/"
+
+[[source]]
+key = "default"
+url = "https://downloads.sourceforge.net/libwps/libwps-{version}.tar.xz"
+hash = "sha256-Okxzre2U9dU1CIrVLG/R78yiYWm4fZ1UTPs/bFLnRI0="
+
+[pin]
+version = "0.4.14"

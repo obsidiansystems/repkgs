@@ -1,0 +1,14 @@
+The Windows lt_atomic_int_dec_and_test is defined in the header without LT_INLINE_FUNC, as its
+two neighbours have it, so every file that includes it defines the symbol again
+
+--- a/liblangtag/lt-atomic.h
++++ b/liblangtag/lt-atomic.h
+@@ -54,7 +54,7 @@
+ 	return (int)InterlockedIncrement((LONG*)v);
+ }
+ 
+-lt_bool_t
++LT_INLINE_FUNC lt_bool_t
+ lt_atomic_int_dec_and_test(volatile int *v)
+ {
+ 	lt_return_val_if_fail (v != NULL, FALSE);

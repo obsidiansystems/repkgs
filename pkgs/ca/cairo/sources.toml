@@ -1,0 +1,10 @@
+[upstream]
+purl = "pkg:generic/cairo?url=https://cairographics.org/releases/"
+
+[[source]]
+key = "default"
+url = "https://cairographics.org/releases/cairo-{version}.tar.xz"
+hash = "sha256-vEUiSK5BzOWllPywsRWVMmXpLnHGlKfhbvPiGoL2ruQ="
+
+[pin]
+version = "1.18.4"

@@ -1,0 +1,10 @@
+[upstream]
+purl = "pkg:generic/libabw?url=https://dev-www.libreoffice.org/src/libabw/"
+
+[[source]]
+key = "default"
+url = "https://dev-www.libreoffice.org/src/libabw/libabw-{version}.tar.xz"
+hash = "sha256-5eip3mP+5MaJCcf98Bvi2JilhWXIZN0zd87oJ+SKSDk="
+
+[pin]
+version = "0.1.4"

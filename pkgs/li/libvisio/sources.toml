@@ -1,0 +1,10 @@
+[upstream]
+purl = "pkg:generic/libvisio?url=https://dev-www.libreoffice.org/src/libvisio/"
+
+[[source]]
+key = "default"
+url = "https://dev-www.libreoffice.org/src/libvisio/libvisio-{version}.tar.xz"
+hash = "sha256-NZgzOcqreqDHjsFoeMWbqJLnF0hSqz+IEA+HqbdUFfg="
+
+[pin]
+version = "0.1.11"
