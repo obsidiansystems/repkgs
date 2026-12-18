@@ -350,7 +350,8 @@ let
           $log | first $end | skip $start | where { $in !~ '^\| ' } | str join "\n" | print -e $in
           error make {msg: $"configure: ($e.msg)"}
         }
-        x make $"-j($c.njobs)" build
+        # -k: every failure of a run in the log, while the Windows build is being brought up
+        x make -k $"-j($c.njobs)" build
       '';
     }
     "libreoffice.install"

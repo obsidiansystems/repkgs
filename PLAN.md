@@ -614,43 +614,41 @@ world rebuild and Quake; each was worked around or patched narrowly, and wants a
   Linux: libxslt and fontconfig build; LibreOffice configures and gets well into gbuild
   (externals, UI files, core C++). First compile error was a missing `<iterator>` under
   libc++ (`missing-includes.patch`, likely more to come); not yet built end to end.
-- Windows (branch `libreoffice-win`, based on `libreoffice`, with `libreoffice-unbundle` and
-  `msvc-libs-clean` merged).
+- Windows (branch `libreoffice-win`, based on `libreoffice`, with `libreoffice-unbundle`,
+  `msvc-libs-clean` and `msvc-clang-cl` merged).
   - The recipe (`windowsPhases` in pkgs/li/libreoffice/package.nix): no autotools build system;
-    configure and gbuild under the seed's busybox-w32 sh, with
-    `windows-given-toolchain.patch` (configure.ac and the regenerated configure, so no autoconf
-    is needed on Windows; config_host.mk.in; gbuild's Windows rules; the midl IDL targets;
-    scp2's macro.pl). It builds `windows/cygpath.c` and a pkg-config shim (`--msvc-syntax`) into
-    a tools dir, copies busybox under the applet names configure wants, and hands the
-    dependencies' headers and import libraries over as clang-cl's `CL` (/imsvc) and lld-link's
-    `LINK` (/libpath:) and `PKG_CONFIG_PATH`; INCLUDE and LIB would be overridden by gbuild's
-    make variables of those names. In the Nix build configure runs through and gbuild starts
-    (RC, YACC, LEX, the first compiles and links).
+    configure and gbuild under the seed's busybox-w32 sh, with `windows-given-toolchain.patch`
+    (configure.ac and the regenerated configure, so no autoconf on Windows; config_host.mk.in;
+    gbuild's Windows rules; the midl IDL targets; scp2's macro.pl). A tools dir first on PATH:
+    `windows/cygpath.c`; `windows/msvc-args.c` as `clang-cl.exe` and `lld-link.exe` (-l<name>
+    to <name>.lib, -L<dir> and pkg-config's /libpath: to /libpath: after /link); pkg-config
+    with `--msvc-syntax`; busybox under the applet names configure wants. The dependencies'
+    headers and import libraries as `CL` (/imsvc), `LINK` (/libpath:) and `PKG_CONFIG_PATH`
+    (INCLUDE and LIB would be overridden by gbuild's make variables of those names), their bin/
+    on PATH (xsltproc). On a configure failure the build log gets the failed check.
+  - System libraries on Windows as on Linux (all of LibreOffice's that `libreoffice-unbundle`
+    unbundles; not fontconfig and FreeType, which Windows LibreOffice does not use), with
+    `--with-system-nss` (system by default on Linux only) and the boost library names given.
+    configure runs through with all of them; gbuild then builds (XSL, RC, YACC, LEX…).
+    Windows-only bundled sources: libepoxy (OpenGL) and meson. CLucene ships no .pc on Windows,
+    so CLUCENE_CFLAGS/LIBS are set; the msvc icu has no tools, so buildPkgs.icu (windows-gnu,
+    no tests there: they want Python) gives genbrk and friends.
   - The patch: `--with-msvc-tools`, `--with-windows-sdk-dir`, `--with-windows-sdk-version` take
     the runtime and SDK as directories (fetch.windowsSdk with ATL and the SDK tools), CC/CXX
     given (clang-cl); no vswhere, registry, VsDevCmd.bat, MSBuild, devenv, 8.3 names or 32-bit
     compiler (unless CXX_X86_BINARY). `ML_EXE`, `LINK_EXE`, `DUMPBIN_EXPORTS` given (llvm-ml64,
     lld-link, `llvm-readobj --coff-exports`). SOLARINC as `-imsvc` (an `-I` to the runtime's
-    headers shadows clang's intrinsics headers), `-I` again for rc and midl. System Python on
-    Windows (`cpython314`, msvc): PYTHON_VERSION from it for pyuno's python.exe wrapper. BusyBox
-    cp, FIND/SORT from PATH, the Cygwin-zip check only under Cygwin, awk filters as `awk -f`
-    with pipefail instead of PIPESTATUS, localestr through sh.
+    headers shadows clang's intrinsics headers), `-I` again for rc and midl. Link tests name
+    conftest.exe (busybox-w32's `test -s` does not add .exe as Cygwin's does); CPP/CXXCPP as
+    `$CC -E`; jpeglib.h checked after stdio.h. System Python on Windows (`cpython314`, msvc):
+    PYTHON_VERSION from it for pyuno's python.exe wrapper. BusyBox cp, FIND/SORT from PATH,
+    the Cygwin-zip check only under Cygwin, awk filters as `awk -f` with pipefail, localestr
+    through sh.
   - Tools for Windows: `winflexbison` (flex), `zip` (win32 makefile; NUL is no tty), GNU
-    `patch` (mingw: gnulib's DIR wrapper and rewinddir, SIZE_MAX in an idx_t sending backup
-    names down the 8.3 path and corrupting the heap, binary I/O by default as ftell() is off on
-    LF-only files in text mode), `clang-cl` (also `cl.exe` for midl's preprocessor and an
+    `patch` (mingw: gnulib's DIR wrapper and rewinddir; SIZE_MAX in an idx_t sent backup names
+    down the 8.3 path and corrupted the heap; binary I/O by default, as ftell() is off on
+    LF-only files in text mode), `clang-cl` (branch `msvc-clang-cl`: also `cl.exe` and an
     `lld-link.exe` with the library dirs). uptrack's unpack marks one-letter executables (`g`).
-  - System libraries on Windows: argon2, cppunit, curl, dragonbox, expat, fast-float, frozen,
-    glm, hunspell, lcms2, libexttextcat, libpng, libtiff, libwebp, libxml2/libxslt, xz, mdds,
-    mythes, openssl (those whose configure checks are pkg-config or header-only). Not graphite:
-    LibreOffice takes it from the system only with harfbuzz. zlib, zxcvbn, md4c, jpeg check with
-    `-l<name>` (AC_CHECK_LIB), which the cl driver ignores: a patch or *_CFLAGS/*_LIBS.
-  - Still LibreOffice's own builds and failing on Windows: those through nmake/MSBuild (python3
-    is replaced; openssl, curl etc. are system now), autotools externals (an archiver interface
-    configure cannot determine: AR=llvm-lib for them), xmlsec (runs autoconf), libjpeg-turbo
-    (nasm; and `HIDDEN` under clang-cl), boost, icu, harfbuzz, orcus, librevenge family, redland.
-- Hand-run tree on the box (`C:\Users\jcericson\lo-win-*`) for quick iteration: the same patch
-  and environment, `make -k build`.
-- Next: the externals above (system packages as `libreoffice-unbundle`/`msvc-libs-clean` land, or
-  AR/nasm for LibreOffice's own), then LibreOffice's code through gbuild; `libreoffice.install`
-  and the python-core-<version> layout pyuno's python.exe expects.
+- Hand-run tree on the box (`C:\Users\jcericson\lo-win-*`) for quick iteration of gbuild.
+- Next: on through gbuild in the Nix build; `libreoffice.install` and the
+  python-core-<version> layout pyuno's python.exe expects.
