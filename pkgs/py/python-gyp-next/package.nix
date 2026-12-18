@@ -1,4 +1,5 @@
-# GYP, the meta-build system NSS (and Node.js) generate their ninja builds with
+# GYP, the meta-build system NSS (and Node.js) generate their ninja builds with: the module
+# (`gyp.script_main` is the program), and on Unix bin/gyp
 {
   package,
   buildPkgs,
@@ -8,6 +9,4 @@ package {
   uses = [ "python" ];
   python.module = "gyp";
   buildDependencies = [ buildPkgs.python-setuptools ];
-  bin = [ "gyp" ];
-  tests.version = false; # gyp --version prints the package's own idea of it
 }
