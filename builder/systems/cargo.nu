@@ -182,9 +182,10 @@ def collect-units [units: record]: nothing -> nothing {
   mkdir $release
   let exe = (ctx).platform.ext.exe
   for u in ($units | transpose name dir) {
-    # what rustc left besides metadata: the executable or shared library, an import library,
-    # a .pdb. rustc names an executable after --crate-name, which has `_` for `-`
-    for f in (ls -s $u.dir | where type == file and name !~ '\.(d|rlib|rmeta)$' | get name) {
+    # what rustc left besides metadata: the executable, shared or static library (an rlib when
+    # `cargo.units` names a library), an import library, a .pdb. rustc names an executable after
+    # --crate-name, which has `_` for `-`
+    for f in (ls -s $u.dir | where type == file and name !~ '\.(d|rmeta)$' | get name) {
       let to = (if $f == $"($u.name | str replace -a '-' '_')($exe)" { $"($u.name)($exe)" } else { $f })
       note unit $"($u.name): ($f) -> ($to)"
       ^cp $"($u.dir)/($f)" $"($release)/($to)"
