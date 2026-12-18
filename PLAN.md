@@ -537,9 +537,9 @@ Found:
   building the windows seed on Linux. The `which chmod` check is back. The linux `cc`
   failure noticed then no longer reproduces, as `stage0.cc` builds and its hello worlds run.
 
-## Next world rebuild (queued 2026-12-18)
+## World rebuild of 2026-12-18 evening (merged)
 
-Changes that rebuild everything, held on branches until the next convenient world rebuild:
+Merged when LibreOffice on Windows failed uncached (22717c6):
 
 - `jig-codeview-build-top` (`7d93668`): jig stores Windows compiles. With CodeView debug info,
   objects embedded the build directory (the object's own path, and the whole cc1 command line),
