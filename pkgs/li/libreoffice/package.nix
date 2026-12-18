@@ -417,6 +417,7 @@ package {
     if windows then
       [
         pkgs.argon2
+        pkgs.cppunit
         pkgs.cpython314
         pkgs.dragonbox
         pkgs.expat
@@ -424,8 +425,11 @@ package {
         pkgs.frozen
         pkgs.glm
         pkgs.graphite2
+        pkgs.hunspell
+        pkgs.libexttextcat
         pkgs.libpng
         pkgs.mdds
+        pkgs.mythes
       ]
     else
       [
