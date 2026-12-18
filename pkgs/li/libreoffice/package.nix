@@ -268,6 +268,8 @@ let
     "--build=x86_64-pc-cygwin"
     "--disable-cli" # C# UNO bindings: csc.exe
     "--enable-python=system"
+    # system NSS is the default on Linux only
+    "--with-system-nss"
     # as on Linux: the AX_BOOST_* checks find no library unless named
     "--with-boost-date-time=boost_date_time"
     "--with-boost-filesystem=boost_filesystem"
