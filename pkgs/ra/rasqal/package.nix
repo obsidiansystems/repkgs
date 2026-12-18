@@ -13,7 +13,10 @@ package (
   {
     name = "rasqal";
     uses = [ (if msvc then "cmake" else "autotools") ];
-    patches = on msvc [ ./cmake.patch ];
+    patches = on msvc [
+      ./cmake.patch
+      ./win32-config-ucrt.patch
+    ];
     dependencies = [
       pkgs.raptor2
     ]
