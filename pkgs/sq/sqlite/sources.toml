@@ -6,6 +6,15 @@ key = "default"
 url = "https://github.com/sqlite/sqlite/archive/refs/tags/version-{version}.tar.gz"
 hash = "sha256-tjmZGDf3uMchitP3qdINME1q2FJDfNPQoKg9LeLSxg8="
 
+# msvc: the amalgamation (sqlite3.c, shell.c), which the tree makes only with tclsh or a
+# build-machine jimsh. sqlite.org names it by release year and the version as one number
+[[source]]
+key = "amalgamation"
+url = "https://sqlite.org/{year}/sqlite-autoconf-{number}.tar.gz"
+hash = "sha256-/ocfSUNqxa3mcje5E45ZBT8ysg+1MdmExvjGXbfScdQ="
+
 [pin]
 version = "3.53.4"
 tag = "version-3.53.4"
+year = "2026"
+number = "3530400"
