@@ -17,6 +17,7 @@ package (
       ./cmake.patch
       ./win32-config-ucrt.patch
       ./win32-ntriples-config.patch
+      ./regex-none.patch
     ];
     dependencies = [
       pkgs.raptor2
