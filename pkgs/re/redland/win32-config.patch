@@ -1,0 +1,130 @@
+The Windows configuration header describes a build with Berkeley DB, MySQL, SQLite, getopt and
+strings.h, none of which the MSVC build here has; _snprintf stands in for snprintf, which breaks
+the UCRT's stdio.h, so only for compilers before Visual C++ 2015; and getpid is _getpid from
+process.h
+
+--- a/src/win32_rdf_config.h.in
++++ b/src/win32_rdf_config.h.in
+@@ -45,7 +45,9 @@
+ /* MS names for these functions */
+ // next line breaks build on wntmsci12
+ //#define vsnprintf _vsnprintf
++#if defined(_MSC_VER) && _MSC_VER < 1900
+ #define snprintf _snprintf
++#endif
+ #define access _access
+ #define stricmp _stricmp
+ #define strnicmp _strnicmp
+@@ -76,40 +78,40 @@
+  */
+ 
+ /* BDB has close method with 2 args */
+-#define HAVE_BDB_CLOSE_2_ARGS 1
++/* #undef HAVE_BDB_CLOSE_2_ARGS */
+ 
+ /* BDB defines DBC */
+-#define HAVE_BDB_CURSOR 1
++/* #undef HAVE_BDB_CURSOR */
+ 
+ /* BDB cursor method has 4 arguments */
+-#define HAVE_BDB_CURSOR_4_ARGS 1
++/* #undef HAVE_BDB_CURSOR_4_ARGS */
+ 
+ /* BDB defines DB_TXN */
+-#define HAVE_BDB_DB_TXN 1
++/* #undef HAVE_BDB_DB_TXN */
+ 
+ /* BDB has fd method with 2 args */
+-#define HAVE_BDB_FD_2_ARGS 1
++/* #undef HAVE_BDB_FD_2_ARGS */
+ 
+ /* Have BDB hash support */
+-#define HAVE_BDB_HASH 1
++/* #undef HAVE_BDB_HASH */
+ 
+ /* BDB has open method with 6 args */
+ /* #undef HAVE_BDB_OPEN_6_ARGS */
+ 
+ /* BDB has open method with 7 args */
+-#define HAVE_BDB_OPEN_7_ARGS 1
++/* #undef HAVE_BDB_OPEN_7_ARGS */
+ 
+ /* BDB has set_flags method */
+-#define HAVE_BDB_SET_FLAGS 1
++/* #undef HAVE_BDB_SET_FLAGS */
+ 
+ /* BDB has dbopen method */
+ /* #undef HAVE_DBOPEN */
+ 
+ /* BDB has db_create method */
+-#define HAVE_DB_CREATE 1
++/* #undef HAVE_DB_CREATE */
+ 
+ /* Define to 1 if you have the <db.h> header file. */
+-#define HAVE_DB_H 1
++/* #undef HAVE_DB_H */
+ 
+ /* Define to 1 if you have the <dlfcn.h> header file. */
+ /* undef HAVE_DLFCN_H */
+@@ -124,13 +126,13 @@
+ #define HAVE_GETENV 1
+ 
+ /* Define to 1 if you have the `getopt' function. */
+-#define HAVE_GETOPT 1
++/* #undef HAVE_GETOPT */
+ 
+ /* Define to 1 if you have the <getopt.h> header file. */
+-#define HAVE_GETOPT_H 1
++/* #undef HAVE_GETOPT_H */
+ 
+ /* Define to 1 if you have the `getopt_long' function. */
+-#define HAVE_GETOPT_LONG 1
++/* #undef HAVE_GETOPT_LONG */
+ 
+ /* Define to 1 if you have the `gettimeofday' function. */
+ /* #undef HAVE_GETTIMEOFDAY */
+@@ -160,7 +162,7 @@
+ #define HAVE_MKTEMP 1
+ 
+ /* MySQL libraries are present */
+-#define HAVE_MYSQL 1
++/* #undef HAVE_MYSQL */
+ 
+ /* Define to 1 if you have the <openssl/crypto.h> header file. */
+ /* #undef HAVE_OPENSSL_CRYPTO_H */
+@@ -187,7 +189,7 @@
+ #define HAVE_STDLIB_H 1
+ 
+ /* Define to 1 if you have the <strings.h> header file. */
+-#define HAVE_STRINGS_H 1
++/* #undef HAVE_STRINGS_H */
+ 
+ /* Define to 1 if you have the <string.h> header file. */
+ #define HAVE_STRING_H 1
+@@ -205,7 +207,7 @@
+ #define HAVE_TIME_H 1
+ 
+ /* Define to 1 if you have the `tmpnam' function. */
+-#define HAVE_TMPNAM 1
++/* #undef HAVE_TMPNAM */
+ 
+ /* Have 3store available */
+ /* #undef HAVE_TSTORE */
+@@ -263,7 +265,7 @@
+ /*#undef STORAGE_POSTGRESQL*/
+ 
+ /* Building SQLite storage */
+-#define STORAGE_SQLITE 1
++/* #undef STORAGE_SQLITE */
+ 
+ /* Building 3store storage */
+ /*#undef STORAGE_TSTORE*/
+@@ -287,6 +289,8 @@
+ 
+ #include <windows.h>
+ #include <io.h>
++#include <process.h>
++#define getpid _getpid
+ #include <memory.h>
+ 
+ /* get _isnan() since it is not in math.h */

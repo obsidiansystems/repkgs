@@ -1,0 +1,14 @@
+Built without a regex library, the warning names a variable from elsewhere (match_string): the
+subject being matched
+
+--- a/src/rasqal_regex.c
++++ b/src/rasqal_regex.c
+@@ -161,7 +161,7 @@
+ #ifdef RASQAL_REGEX_NONE
+   rasqal_log_warning_simple(world, RASQAL_WARNING_LEVEL_MISSING_SUPPORT, locator,
+                             "Regex support missing, cannot compare '%s' to '%s'",
+-                            match_string, pattern);
++                            subject, pattern);
+   rc = -1;
+ #endif
+ 

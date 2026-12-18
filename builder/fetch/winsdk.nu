@@ -3,7 +3,9 @@
 # payload by sha256. Selected like xwin: the newest VC CRT (headers with the STL, <arch> Desktop and
 # Store libs, the redistributable DLLs) as .vsix, and from the newest Win11 SDK the header/lib/UCRT .msi plus all of its
 # cabinets (an .msi names the ones it needs only inside itself; unused ones cost a download, not
-# output). winsdk-assemble.nu unpacks.
+# output). winsdk-assemble.nu unpacks. $env.extras (space-separated, optional) adds more: `atl` the
+# ATL headers and libs (crt/atlmfc/), `tools` the SDK tools .msis (sdk/bin/<v>/<arch>/:
+# midl.exe, rc.exe, mt.exe and the rest).
 use dyn-drv.nu
 
 const MSIS = [
@@ -28,8 +30,16 @@ def main []: nothing -> nothing {
   let sdk_id = ($pkgs | get id | where $it =~ '^Win11SDK_[\d.]+$' | str replace "Win11SDK_" "" | newest | $"Win11SDK_($in)")
   let sdk = (do $package $sdk_id | get payloads | update fileName { str replace -a '\' "/" | path basename })
   let msis = ($MSIS | each {|n| $sdk | where fileName == $"($n | str replace '{arch}' $arch)-x86_en-us.msi" | first | insert kind msi })
+  let extras = ($env.extras? | default "" | split row " " | where $it != "")
+  let atl = (if "atl" in $extras {
+    [Headers ($arch | str uppercase)] | each {|k| do $package $"Microsoft.VC.($crt).ATL.($k).base" | get payloads.0 | insert kind crt }
+  } else { [] })
+  let tools = (if "tools" in $extras {
+    [$"Windows SDK Desktop Tools ($arch)-x86_en-us.msi" "Windows SDK Desktop Tools x86-x86_en-us.msi" "Windows SDK for Windows Store Apps Tools-x86_en-us.msi"]
+      | each {|n| $sdk | where fileName == $n | first | insert kind msi }
+  } else { [] })
   let cabs = ($sdk | where fileName =~ '\.cab$' | insert kind cab)
-  let fetched = ($vsix ++ $msis ++ $cabs | rename -c {fileName: file} | select file url sha256 kind | dyn-drv fetchurls)
+  let fetched = ($vsix ++ $atl ++ $msis ++ $tools ++ $cabs | rename -c {fileName: file} | select file url sha256 kind | dyn-drv fetchurls)
   print -e $"windowsSdk: CRT ($crt), ($sdk_id) for ($arch)"
   dyn-drv collect $"windows-sdk-($env.arch)" [] (($fetched | get drv) ++ [$env.sevenzip_drv]) --script winsdk-assemble.nu --attrs {sevenzip: $env.sevenzip, payloads: ($fetched | select file kind out)}
 }

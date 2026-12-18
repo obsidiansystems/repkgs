@@ -1,0 +1,16 @@
+# PyTorch's CUDA 13.0 build for CPython 3.14 on Windows x64, as download.pytorch.org serves it
+# (the index at https://download.pytorch.org/whl/cu130/torch/ gives its sha256). It bundles
+# NVIDIA's CUDA libraries, which are proprietary: https://docs.nvidia.com/cuda/eula/
+[upstream]
+# no PyPI release carries the CUDA builds for Windows
+frozen = "the CUDA wheels are on PyTorch's own index only: bumped by hand"
+
+[[source]]
+key = "x86_64-windows"
+url = "https://download-r2.pytorch.org/whl/{cuda}/torch-{version}+{cuda}-cp314-cp314-win_amd64.whl"
+hash = "sha256-4ldX5CO+PBB6NtdJX6WusCG5q1BkV818fgaFBfAoOuA="
+unpack = false
+
+[pin]
+version = "2.14.1"
+cuda = "cu130"

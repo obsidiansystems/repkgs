@@ -1,0 +1,10 @@
+[upstream]
+purl = "pkg:generic/libpagemaker?url=https://dev-www.libreoffice.org/src/libpagemaker/"
+
+[[source]]
+key = "default"
+url = "https://dev-www.libreoffice.org/src/libpagemaker/libpagemaker-{version}.tar.xz"
+hash = "sha256-fAtCNbP0fI2LxTOPPh5zbdF50wWhsrfSoNFPVU9tBas="
+
+[pin]
+version = "0.0.4"

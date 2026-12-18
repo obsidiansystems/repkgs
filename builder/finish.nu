@@ -112,7 +112,12 @@ export def to-store [prefix: string, dest: string, inv: table]: nothing -> nothi
 def split-dev [prefix: string, dest: string, dev: string, deps: list<record>]: nothing -> nothing {
   let slashed = {|s| $s | str replace -a '\' '/' }
   let libs = (if ($"($prefix)/lib" | path exists) { ls $"($prefix)/lib" | where type in [file symlink] and name =~ '(?i)\.(a|lib)$' | get name | each { $"lib/($in | path basename)" } } else { [] })
+  # CMake packages outside lib/cmake and share/cmake (glm's share/glm/glmConfig.cmake): their
+  # directory goes along, or the config would look for include/ next to itself in `out`
+  let pkgdirs = (files $"($prefix)/{lib,share}/*/{*Config,*-config}.cmake" | each { path dirname | path relative-to $prefix | str replace -a '\' '/' }
+    | uniq | where { $in not-in [lib/cmake share/cmake] })
   let moved = ([include lib/pkgconfig share/pkgconfig lib/cmake share/cmake share/aclocal share/man/man3] | where { $"($prefix)/($in)" | path exists }) ++ $libs
+  let moved = ($moved ++ $pkgdirs)
   mkdir $dev
   # all copied before any is removed: a compat link (ncurses' libform.dll.a) names another
   for m in $moved {

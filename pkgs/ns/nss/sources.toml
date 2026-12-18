@@ -1,0 +1,11 @@
+[upstream]
+purl = "pkg:generic/nss?url=https://ftp.mozilla.org/pub/security/nss/releases/&regex=NSS_([0-9_]+)_RTM/"
+
+[[source]]
+key = "default"
+url = "https://ftp.mozilla.org/pub/security/nss/releases/{tag}/src/nss-{version}.tar.gz"
+hash = "sha256-zOnQxxCetrEYYlRsKii4akB/mfDIir6ADKOOwRibTLQ="
+
+[pin]
+version = "3.135"
+tag = "NSS_3_135_RTM"

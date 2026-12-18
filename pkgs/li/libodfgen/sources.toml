@@ -1,0 +1,10 @@
+[upstream]
+purl = "pkg:generic/libodfgen?url=https://sourceforge.net/projects/libwpd/files/libodfgen/"
+
+[[source]]
+key = "default"
+url = "https://downloads.sourceforge.net/libwpd/libodfgen-{version}.tar.xz"
+hash = "sha256-XIk+MIaG65iLvrB+iBMzjYfm78pwsIQYAKsoSEHQRDE="
+
+[pin]
+version = "0.1.8"

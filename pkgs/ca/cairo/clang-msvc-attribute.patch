@@ -1,0 +1,14 @@
+clang in MSVC mode does not define __GNUC__, so cairo defined __attribute__ away, and
+clang's own intrinsics headers (reached through wchar.h) lost their vector types
+
+--- a/src/cairo-compiler-private.h
++++ b/src/cairo-compiler-private.h
+@@ -144,7 +144,7 @@
+ #define unlikely(expr) (expr)
+ #endif
+ 
+-#ifndef __GNUC__
++#if !defined(__GNUC__) && !defined(__clang__)
+ #undef __attribute__
+ #define __attribute__(x)
+ #endif

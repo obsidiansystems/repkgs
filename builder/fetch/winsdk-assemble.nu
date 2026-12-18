@@ -2,7 +2,8 @@
 # Submitted by fetch/winsdk.nu: the CRT .vsix are zips with Contents/VC/Tools/MSVC/<v>/{include,lib},
 # the SDK .msi install below "Windows Kits/10/{Include,Lib}/<v>/" out of cabinets whose members
 # are named by File-table id (msi.nu maps them). Result: crt/{include,lib,redist} and sdk/{include,lib}/<v>/,
-# plus a clang VFS overlay that makes the header dirs case-insensitive (SDK headers include each
+# plus sdk/bin/<v>/ when the SDK tools .msis are among them, a clang VFS overlay that makes the
+# header dirs case-insensitive (SDK headers include each
 # other in spellings that match no file) and lowercase symlinks for lld-link, which has no VFS.
 use msi.nu
 use ../glob.nu *
@@ -17,6 +18,8 @@ def main []: nothing -> nothing {
   for p in ($a.payloads | where kind == crt) { ^bsdtar -xf $p.out -C $work Contents/VC }
   let vc = (ls $"($work)/Contents/VC/Tools/MSVC" | first | get name)
   ^cp -r $"($vc)/include" $"($vc)/lib" $"($out)/crt/"
+  # only with winsdk.nu's `atl` extra
+  if ($"($vc)/atlmfc" | path exists) { ^cp -r $"($vc)/atlmfc" $"($out)/crt/" }
   mkdir $"($out)/crt/redist"
   ^cp ...(files $"($work)/Contents/VC/Redist/MSVC/*/*/Microsoft.VC*.{CRT,OpenMP}/*.dll") $"($out)/crt/redist/"
 
@@ -27,8 +30,12 @@ def main []: nothing -> nothing {
     ^7zz x -y $"-o($t)" $"($work)/in/($m.file)" | ignore
     for cab in (msi cabinets $t) { ^7zz x -y $"-o($x)" $"($work)/in/($cab)" | ignore }
     for e in (msi install-paths $t | transpose id rel) {
-      let rel = ($e.rel | parse -r '^Windows Kits/10/(Include|Lib)/(.*)$')
+      let rel = ($e.rel | parse -r '^Windows Kits/10/(Include|Lib|bin)/(.*)$')
       if ($rel | is-empty) or not ($"($x)/($e.id)" | path exists) { continue }
+      # of the tools, what build files call. The rest include .NET programs, whose mscoree.dll
+      # import no SDK library names
+      let tool = '^(midl|midlc|midlrtmd|rc|rcdll|servicingcommon|mt|mc|uuidgen|msiinfo|msidb|msitran|msimsp|wilangid|wisubstg)\.(exe|dll|vbs)$'
+      if $rel.0.capture0 == bin and ($rel.0.capture1 | path basename | str lowercase) !~ $tool { continue }
       let dst = $"($out)/sdk/($rel.0.capture0 | str lowercase)/($rel.0.capture1)"
       mkdir ($dst | path dirname)
       ^mv $"($x)/($e.id)" $dst
@@ -45,7 +52,9 @@ def main []: nothing -> nothing {
   let v = (ls $"($out)/sdk/include" | get name | path basename | first)
   mkdir $"($out)/etc/cc"
   [crt/include ...([ucrt um shared] | each {|d| $"sdk/include/($v)/($d)" })] | str join "\n" | $in + "\n" | save $"($out)/etc/cc/include-dirs"
-  [-resource-dir=SYSROOT/lib/clang -rtlib=compiler-rt -fuse-ld=lld -Xmicrosoft-visualc-tools-root SYSROOT/crt
+  # -fms-runtime-lib=dll: the DLL CRT (/MD), as CMake and Visual Studio projects use, rather than
+  # clang's static default, so that FILE* and malloc'd memory cross DLL boundaries
+  [-resource-dir=SYSROOT/lib/clang -rtlib=compiler-rt -fuse-ld=lld -fms-runtime-lib=dll -Xmicrosoft-visualc-tools-root SYSROOT/crt
     -Xmicrosoft-windows-sdk-root SYSROOT/sdk -Xmicrosoft-windows-sdk-version $v -ivfsoverlay SYSROOT/etc/cc/vfs.yaml] | str join "\n" | $in + "\n" | save $"($out)/etc/cc/flags"
   vfs-overlay $out [crt/include $"sdk/include/($v)"] | save $"($out)/etc/cc/vfs.yaml"
   "\n" | save $"($out)/etc/cc/cxxflags"

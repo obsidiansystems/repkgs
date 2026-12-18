@@ -1,0 +1,10 @@
+[upstream]
+purl = "pkg:generic/libwpg?url=https://sourceforge.net/projects/libwpg/files/libwpg/"
+
+[[source]]
+key = "default"
+url = "https://downloads.sourceforge.net/libwpg/libwpg-{version}.tar.xz"
+hash = "sha256-R807WZLvk9tGA92cdn68/GusY5Pa55Bv2Pb4YZHIwaM="
+
+[pin]
+version = "0.3.4"

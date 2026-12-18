@@ -1,0 +1,351 @@
+diff -ru a/stoc/source/simpleregistry/simpleregistry.cxx b/stoc/source/simpleregistry/simpleregistry.cxx
+--- a/stoc/source/simpleregistry/simpleregistry.cxx	2026-12-17 15:44:27.972726155 -0500
++++ b/stoc/source/simpleregistry/simpleregistry.cxx	2026-12-17 15:44:27.977726148 -0500
+@@ -20,6 +20,7 @@
+ #include <sal/config.h>
+ 
+ #include <cstdlib>
++#include <iterator>
+ #include <mutex>
+ #include <optional>
+ #include <utility>
+--- a/package/inc/ZipFile.hxx
++++ b/package/inc/ZipFile.hxx
+@@ -25,6 +25,7 @@
+ #include <comphelper/refcountedmutex.hxx>
+ #include <package/Inflater.hxx>
+ #include <memory>
++#include <vector>
+ #include <rtl/ref.hxx>
+ #include "ByteGrabber.hxx"
+ #include "HashMaps.hxx"
+--- a/basic/source/comp/buffer.cxx
++++ b/basic/source/comp/buffer.cxx
+@@ -18,6 +18,7 @@
+  */
+ 
+ #include <buffer.hxx>
++#include <iterator>
+ #include <basic/sberrors.hxx>
+ 
+ namespace
+--- a/chart2/source/controller/sidebar/ChartTypePanel.hxx
++++ b/chart2/source/controller/sidebar/ChartTypePanel.hxx
+@@ -19,6 +19,7 @@
+ #pragma once
+ 
+ #include <sfx2/sidebar/IContextChangeReceiver.hxx>
++#include <vector>
+ #include <sfx2/sidebar/SidebarModelUpdate.hxx>
+ #include <sfx2/sidebar/PanelLayout.hxx>
+ #include <vcl/EnumContext.hxx>
+--- a/chart2/source/inc/DataSourceHelper.hxx
++++ b/chart2/source/inc/DataSourceHelper.hxx
+@@ -20,6 +20,7 @@
+ #pragma once
+ 
+ #include <com/sun/star/uno/Reference.h>
++#include <vector>
+ #include <com/sun/star/uno/Sequence.h>
+ #include <rtl/ref.hxx>
+ 
+--- a/cui/source/inc/AdditionsDialog.hxx
++++ b/cui/source/inc/AdditionsDialog.hxx
+@@ -11,6 +11,7 @@
+ #pragma once
+ 
+ #include <salhelper/thread.hxx>
++#include <vector>
+ #include <rtl/ref.hxx>
+ #include <vcl/weld/Box.hxx>
+ #include <vcl/weld/Button.hxx>
+--- a/cui/source/inc/treeopt.hxx
++++ b/cui/source/inc/treeopt.hxx
+@@ -20,6 +20,7 @@
+ #pragma once
+ 
+ #include <sal/config.h>
++#include <vector>
+ 
+ #include <memory>
+ #include <optional>
+--- a/fpicker/source/office/contentenumeration.hxx
++++ b/fpicker/source/office/contentenumeration.hxx
+@@ -20,6 +20,7 @@
+ #pragma once
+ 
+ #include <sal/config.h>
++#include <vector>
+ 
+ #include <memory>
+ #include <mutex>
+--- a/i18npool/source/localedata/localedata.cxx
++++ b/i18npool/source/localedata/localedata.cxx
+@@ -18,6 +18,7 @@
+  */
+ 
+ #include <memory>
++#include <iterator>
+ #include <mutex>
+ #include <string_view>
+ #include <com/sun/star/beans/PropertyValue.hpp>
+--- a/i18npool/source/numberformatcode/numberformatcode.cxx
++++ b/i18npool/source/numberformatcode/numberformatcode.cxx
+@@ -18,6 +18,7 @@
+  */
+ 
+ #include <numberformatcode.hxx>
++#include <iterator>
+ #include <com/sun/star/i18n/KNumberFormatUsage.hpp>
+ #include <com/sun/star/i18n/KNumberFormatType.hpp>
+ #include <com/sun/star/i18n/LocaleData2.hpp>
+--- a/i18npool/source/transliteration/ignoreDiacritics_CTL.cxx
++++ b/i18npool/source/transliteration/ignoreDiacritics_CTL.cxx
+@@ -8,6 +8,7 @@
+  */
+ 
+ #include <comphelper/sequence.hxx>
++#include <iterator>
+ #include <rtl/ustrbuf.hxx>
+ #include <transliteration_Ignore.hxx>
+ #include <unicode/translit.h>
+--- a/include/editeng/editview.hxx
++++ b/include/editeng/editview.hxx
+@@ -21,6 +21,7 @@
+ #define INCLUDED_EDITENG_EDITVIEW_HXX
+ 
+ #include <memory>
++#include <vector>
+ #include <com/sun/star/i18n/WordType.hpp>
+ 
+ #include <i18nlangtag/lang.h>
+--- a/include/sfx2/listview.hxx
++++ b/include/sfx2/listview.hxx
+@@ -10,6 +10,7 @@
+ #pragma once
+ 
+ #include <vcl/weld/TreeView.hxx>
++#include <vector>
+ 
+ namespace weld
+ {
+--- a/include/svl/itemset.hxx
++++ b/include/svl/itemset.hxx
+@@ -19,6 +19,7 @@
+ #pragma once
+ 
+ #include <sal/config.h>
++#include <vector>
+ 
+ #include <cassert>
+ #include <memory>
+--- a/include/svx/sidebar/InspectorTextPanel.hxx
++++ b/include/svx/sidebar/InspectorTextPanel.hxx
+@@ -19,6 +19,7 @@
+ #pragma once
+ 
+ #include <sfx2/sidebar/ControllerItem.hxx>
++#include <vector>
+ #include <sfx2/sidebar/PanelLayout.hxx>
+ #include <svx/svxdllapi.h>
+ #include <vcl/weld/Toolbar.hxx>
+--- a/include/vcl/weld/ComboBox.hxx
++++ b/include/vcl/weld/ComboBox.hxx
+@@ -10,6 +10,7 @@
+ #pragma once
+ 
+ #include <vcl/dllapi.h>
++#include <vector>
+ #include <vcl/weld/EntryMessageType.hxx>
+ #include <vcl/weld/Widget.hxx>
+ 
+--- a/include/vcl/weld/TreeView.hxx
++++ b/include/vcl/weld/TreeView.hxx
+@@ -10,6 +10,7 @@
+ #pragma once
+ 
+ #include <vcl/dllapi.h>
++#include <vector>
+ #include <vcl/weld/ItemView.hxx>
+ 
+ class OutputDevice;
+--- a/include/xmloff/GradientStyle.hxx
++++ b/include/xmloff/GradientStyle.hxx
+@@ -21,6 +21,7 @@
+ #define INCLUDED_XMLOFF_GRADIENTSTYLE_HXX
+ 
+ #include <sal/config.h>
++#include <vector>
+ #include <xmloff/dllapi.h>
+ #include <rtl/ustring.hxx>
+ #include <xmloff/xmlictxt.hxx>
+--- a/linguistic/source/misc2.cxx
++++ b/linguistic/source/misc2.cxx
+@@ -18,6 +18,7 @@
+  */
+ 
+ #include <sal/config.h>
++#include <iterator>
+ 
+ #include <string_view>
+ 
+--- a/linguistic/source/misc.cxx
++++ b/linguistic/source/misc.cxx
+@@ -18,6 +18,7 @@
+  */
+ 
+ #include <memory>
++#include <iterator>
+ #include <map>
+ #include <optional>
+ #include <sal/log.hxx>
+--- a/linguistic/source/spelldsp.cxx
++++ b/linguistic/source/spelldsp.cxx
+@@ -18,6 +18,7 @@
+  */
+ 
+ #include <sal/config.h>
++#include <iterator>
+ 
+ #include <com/sun/star/uno/Reference.h>
+ #include <com/sun/star/linguistic2/XLinguServiceEventBroadcaster.hpp>
+--- a/linguistic/source/thesdsp.cxx
++++ b/linguistic/source/thesdsp.cxx
+@@ -18,6 +18,7 @@
+  */
+ 
+ #include <i18nlangtag/lang.h>
++#include <iterator>
+ #include <i18nlangtag/languagetag.hxx>
+ #include <tools/debug.hxx>
+ #include <svl/lngmisc.hxx>
+--- a/package/source/xstor/ocompinstream.cxx
++++ b/package/source/xstor/ocompinstream.cxx
+@@ -18,6 +18,7 @@
+  */
+ 
+ #include "ocompinstream.hxx"
++#include <iterator>
+ #include <com/sun/star/embed/StorageFormats.hpp>
+ #include <com/sun/star/io/IOException.hpp>
+ #include <com/sun/star/lang/DisposedException.hpp>
+--- a/package/source/xstor/owriteablestream.cxx
++++ b/package/source/xstor/owriteablestream.cxx
+@@ -18,6 +18,7 @@
+  */
+ 
+ #include <sal/config.h>
++#include <iterator>
+ 
+ #include <cassert>
+ #include <memory>
+--- a/package/source/xstor/xstorage.cxx
++++ b/package/source/xstor/xstorage.cxx
+@@ -18,6 +18,7 @@
+  */
+ 
+ #include <memory>
++#include <iterator>
+ #include <sal/config.h>
+ #include <sal/log.hxx>
+ 
+--- a/sc/inc/broadcast.hxx
++++ b/sc/inc/broadcast.hxx
+@@ -10,6 +10,7 @@
+ #pragma once
+ 
+ #include "address.hxx"
++#include <vector>
+ 
+ #include <map>
+ #include <variant>
+--- a/sfx2/source/doc/docinsert.cxx
++++ b/sfx2/source/doc/docinsert.cxx
+@@ -18,6 +18,7 @@
+  */
+ 
+ #include <sfx2/app.hxx>
++#include <iterator>
+ #include <sfx2/docinsert.hxx>
+ #include <sfx2/docfile.hxx>
+ #include <sfx2/fcontnr.hxx>
+--- a/sfx2/source/sidebar/ResourceManager.cxx
++++ b/sfx2/source/sidebar/ResourceManager.cxx
+@@ -18,6 +18,7 @@
+  */
+ 
+ #include <sidebar/DeckDescriptor.hxx>
++#include <iterator>
+ #include <sidebar/PanelDescriptor.hxx>
+ #include <sfx2/sidebar/ResourceManager.hxx>
+ #include <sidebar/Tools.hxx>
+--- a/svx/source/dialog/SvxNumOptionsTabPageHelper.cxx
++++ b/svx/source/dialog/SvxNumOptionsTabPageHelper.cxx
+@@ -18,6 +18,7 @@
+  */
+ 
+ #include <svx/SvxNumOptionsTabPageHelper.hxx>
++#include <vector>
+ #include <com/sun/star/style/NumberingType.hpp>
+ #include <com/sun/star/text/DefaultNumberingProvider.hpp>
+ #include <com/sun/star/text/XNumberingTypeInfo.hpp>
+--- a/svx/source/inc/docrecovery.hxx
++++ b/svx/source/inc/docrecovery.hxx
+@@ -21,6 +21,7 @@
+ #define INCLUDED_SVX_SOURCE_INC_DOCRECOVERY_HXX
+ 
+ #include <vcl/weld/Builder.hxx>
++#include <vector>
+ #include <vcl/weld/Button.hxx>
+ #include <vcl/weld/DialogController.hxx>
+ #include <vcl/weld/Entry.hxx>
+--- a/sw/source/ui/vba/vbavariables.cxx
++++ b/sw/source/ui/vba/vbavariables.cxx
+@@ -17,6 +17,7 @@
+  *   the License at http://www.apache.org/licenses/LICENSE-2.0 .
+  */
+ #include "vbavariables.hxx"
++#include <iterator>
+ #include "vbavariable.hxx"
+ #include <com/sun/star/beans/XPropertyContainer.hpp>
+ #include <com/sun/star/beans/PropertyAttribute.hpp>
+--- a/vcl/source/accessibility/vclxaccessibleradiobutton.cxx
++++ b/vcl/source/accessibility/vclxaccessibleradiobutton.cxx
+@@ -18,6 +18,7 @@
+  */
+ 
+ #include <accessibility/vclxaccessibleradiobutton.hxx>
++#include <iterator>
+ 
+ #include <unotools/accessiblerelationsethelper.hxx>
+ #include <comphelper/accessiblecontexthelper.hxx>
+--- a/xmloff/source/chart/SchXMLParagraphContext.hxx
++++ b/xmloff/source/chart/SchXMLParagraphContext.hxx
+@@ -19,6 +19,7 @@
+ #pragma once
+ 
+ #include <xmloff/xmlictxt.hxx>
++#include <vector>
+ #include <rtl/ustring.hxx>
+ #include <rtl/ustrbuf.hxx>
+ 
+--- a/sd/source/ui/slidesorter/inc/view/SlsLayouter.hxx
++++ b/sd/source/ui/slidesorter/inc/view/SlsLayouter.hxx
+@@ -20,6 +20,7 @@
+ #pragma once
+ 
+ #include <vcl/vclptr.hxx>
++#include <vector>
+ #include <tools/gen.hxx>
+ #include <sal/types.h>
+ #include <memory>
+--- a/sd/source/ui/dlg/RemoteDialogClientBox.hxx
++++ b/sd/source/ui/dlg/RemoteDialogClientBox.hxx
+@@ -20,6 +20,7 @@
+ #pragma once
+ 
+ #include <vcl/weld/Builder.hxx>
++#include <vector>
+ #include <vcl/weld/Button.hxx>
+ #include <vcl/weld/Container.hxx>
+ #include <vcl/weld/Entry.hxx>

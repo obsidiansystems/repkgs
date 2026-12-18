@@ -89,7 +89,8 @@ export def --env main [
   # the build installs outside the store, finish moves it (docs/design.md, Relocatable). In the
   # tests derivation $out is the built package and our own output just the log
   let out = (if $from_tree == "" { $"($env.NIX_BUILD_TOP)/prefix" } else { $a.package })
-  $env.PKGS_RESULT = $a.outputs.out
+  # none in a producer of derivations (cargo.dyndrv `units`), whose outputs are `<bin>.drv`
+  $env.PKGS_RESULT = ($a.outputs.out? | default "")
   # 0 is nix for "all of them"
   let njobs = ($env.NIX_BUILD_CORES? | default "0" | into int | if $in > 0 { $in } else { sys cpu | length })
   # a dependency's `dev` output where it has one (Windows): exports-of finds its `out` from there
@@ -111,6 +112,6 @@ export def --env main [
   let wanted = ($spec.tests?.run? | default true)
   if $from_tree == "" and $wanted and $plat.cross and not $plat.transparent { note untested $"($plat.name): no binfmt on this builder" }
   let tests_run = ($from_tree != "" or ($wanted and ((not $plat.cross) or $plat.transparent)))
-  $env.PKGS_CTX = {spec: $spec, out: $out, dest: $a.outputs.out, deps: $deps, roots: ($env.JIG_STORE_ROOTS | split row " "), njobs: $njobs, src: $env.PWD
+  $env.PKGS_CTX = {spec: $spec, out: $out, dest: $env.PKGS_RESULT, deps: $deps, roots: ($env.JIG_STORE_ROOTS | split row " "), njobs: $njobs, src: $env.PWD
     build: $build, platform: $plat, testsRun: $tests_run, cache: $cache}
 }

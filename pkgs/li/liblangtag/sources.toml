@@ -1,0 +1,10 @@
+[upstream]
+purl = "pkg:gitlab/tagoh/liblangtag"
+
+[[source]]
+key = "default"
+url = "https://gitlab.com/tagoh/liblangtag/-/releases/{version}/downloads/liblangtag-{version}.tar.bz2"
+hash = "sha256-POTeLmDAO2qyEBxGgPdXxwfSojma01mjzbKVkLkIXBs="
+
+[pin]
+version = "0.6.8"

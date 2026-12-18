@@ -1,0 +1,81 @@
+Without bison, flex or perl (none of which a Windows build platform has here), take the
+Turtle and date parsers the release ships, as the autotools build does unless their grammar
+changes, rather than failing
+
+--- a/CMakeLists.txt
++++ b/CMakeLists.txt
+@@ -31,9 +31,9 @@
+ FIND_PACKAGE(LibXml2)
+ FIND_PACKAGE(LibXslt)
+ #FIND_PACKAGE(YAJL)
+-FIND_PACKAGE(Perl REQUIRED)
+-FIND_PACKAGE(BISON 3.4 REQUIRED)
+-FIND_PACKAGE(FLEX 2.5.19 REQUIRED)
++FIND_PACKAGE(Perl)
++FIND_PACKAGE(BISON 3.4)
++FIND_PACKAGE(FLEX 2.5.19)
+ 
+ if(EXISTS ${CURL_INCLUDE_DIRS})
+   INCLUDE_DIRECTORIES(${CURL_INCLUDE_DIRS})
+--- a/src/CMakeLists.txt
++++ b/src/CMakeLists.txt
+@@ -1,3 +1,9 @@
++# repkgs: without bison and flex (or perl), the parsers the release ships, as autotools uses
++# them unless their sources change
++IF(BISON_FOUND AND FLEX_FOUND AND PERL_FOUND)
++  SET(RAPTOR_REGENERATE TRUE)
++ENDIF()
++
+ # raptor/src/CMakeLists.txt
+ #
+ # Original listfile by Daniel Richard G. <skunk@iSKUNK.ORG>
+@@ -33,6 +39,10 @@
+ #     turtle_parser.h
+   )
+ 
++  IF(NOT RAPTOR_REGENERATE)
++    SET(raptor_parser_turtle_trig_sources
++      ${CMAKE_CURRENT_SOURCE_DIR}/turtle_lexer.c ${CMAKE_CURRENT_SOURCE_DIR}/turtle_parser.c)
++  ELSE()
+   # Generate the turtle parser
+   ADD_CUSTOM_TARGET(turtle_tables_tgt DEPENDS ${CMAKE_CURRENT_BINARY_DIR}/turtle_parser.tab.c)
+   ADD_CUSTOM_COMMAND(OUTPUT ${CMAKE_CURRENT_BINARY_DIR}/turtle_parser.tab.c
+@@ -56,6 +66,7 @@
+     COMMAND ${PERL_EXECUTABLE} ${CMAKE_CURRENT_SOURCE_DIR}/../scripts/fix-flex.pl ${CMAKE_CURRENT_BINARY_DIR}/turtle_lexer.h > ${CMAKE_CURRENT_BINARY_DIR}/t
+     COMMAND ${CMAKE_COMMAND} -E rename ${CMAKE_CURRENT_BINARY_DIR}/t ${CMAKE_CURRENT_BINARY_DIR}/turtle_lexer.h
+     DEPENDS turtle_flex_tgt)
++  ENDIF(RAPTOR_REGENERATE)
+ ENDIF(RAPTOR_PARSER_TURTLE OR RAPTOR_PARSER_TRIG)
+ 
+ # RSS feed parser enabled
+@@ -161,6 +172,9 @@
+ IF(RAPTOR_PARSEDATE)
+   SET(raptor_parsedate_sources ${CMAKE_CURRENT_BINARY_DIR}/parsedate.c)
+ 
++  IF(NOT RAPTOR_REGENERATE)
++    SET(raptor_parsedate_sources ${CMAKE_CURRENT_SOURCE_DIR}/parsedate.c)
++  ELSE()
+   # Generate the date/time parser
+   ADD_CUSTOM_TARGET(parsedate_tables_tgt DEPENDS ${CMAKE_CURRENT_BINARY_DIR}/parsedate.tab.c)
+   ADD_CUSTOM_COMMAND(OUTPUT ${CMAKE_CURRENT_BINARY_DIR}/parsedate.tab.c
+@@ -171,6 +185,7 @@
+   ADD_CUSTOM_COMMAND(OUTPUT ${CMAKE_CURRENT_BINARY_DIR}/parsedate.c
+     COMMAND ${PERL_EXECUTABLE} ${CMAKE_CURRENT_SOURCE_DIR}/../scripts/fix-bison.pl ${CMAKE_CURRENT_BINARY_DIR}/parsedate.c
+     DEPENDS parsedate_tables_tgt)
++  ENDIF(RAPTOR_REGENERATE)
+ ENDIF(RAPTOR_PARSEDATE)
+ 
+ IF(BUILD_SHARED_LIBS)
+@@ -235,10 +250,10 @@
+ 	${raptor_strcasecmp_sources}
+ 	${raptor_parsedate_sources}
+ )
+-IF(RAPTOR_PARSER_TURTLE OR RAPTOR_PARSER_TRIG)
++IF((RAPTOR_PARSER_TURTLE OR RAPTOR_PARSER_TRIG) AND RAPTOR_REGENERATE)
+   add_dependencies(raptor2 turtle_parser_tgt turtle_lexer_tgt)
+ ENDIF()
+-IF(RAPTOR_PARSEDATE)
++IF(RAPTOR_PARSEDATE AND RAPTOR_REGENERATE)
+   add_dependencies(raptor2 parsedate_tgt)
+ ENDIF()
+ 

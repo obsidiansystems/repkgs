@@ -1,0 +1,11 @@
+[upstream]
+purl = "pkg:github/hunspell/mythes"
+
+[[source]]
+key = "default"
+url = "https://github.com/hunspell/mythes/releases/download/{tag}/mythes-{version}.tar.xz"
+hash = "sha256-qmzEdfJLUMRq8RgXHb0mu6uUGy5X7jkJTIBvAHvqcyI="
+
+[pin]
+version = "1.2.6"
+tag = "v1.2.6"

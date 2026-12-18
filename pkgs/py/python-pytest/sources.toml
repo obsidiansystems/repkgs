@@ -1,0 +1,11 @@
+[upstream]
+purl = "pkg:pypi/pytest"
+
+[[source]]
+key = "default"
+url = "https://files.pythonhosted.org/packages/source/p/pytest/pytest-{version}.tar.gz"
+hash = "sha256-gbQo6WUQANe5sulUXftp4MA2sJLfwqogMR+24CFxSB0="
+
+[pin]
+version = "9.2.0"
+date = "2026-10-27"

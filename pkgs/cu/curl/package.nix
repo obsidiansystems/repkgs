@@ -5,6 +5,10 @@
   platform,
   on,
 }:
+let
+  # Windows' own TLS, as Git for Windows uses, on a Windows build machine and for the msvc ABI
+  schannel = platform.os == "windows" && (!platform.cross || platform.abi == "msvc");
+in
 package {
   name = "curl";
   uses = [ "cmake" ];
@@ -26,9 +30,7 @@ package {
     CURL_CA_BUNDLE = "none";
     CURL_CA_PATH = "none";
   }
-  # Windows' own TLS, as Git for Windows uses: no OpenSSL, whose build needs perl, which a
-  # Windows build machine does not have yet
-  // on (platform.os == "windows" && !platform.cross) {
+  // on schannel {
     CURL_USE_OPENSSL = false;
     CURL_USE_SCHANNEL = true;
   };
@@ -48,7 +50,7 @@ package {
     pkgs.zlib
     pkgs.zstd
   ]
-  ++ on (!(platform.os == "windows" && !platform.cross)) [ pkgs.openssl ];
+  ++ on (!schannel) [ pkgs.openssl ];
   # for curl's generated docs, which are off on a Windows build machine, without perl
-  buildDependencies = on (!(platform.os == "windows" && !platform.cross)) [ buildPkgs.perl ];
+  buildDependencies = on (!schannel) [ buildPkgs.perl ];
 }

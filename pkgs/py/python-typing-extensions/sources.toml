@@ -1,0 +1,10 @@
+[upstream]
+purl = "pkg:pypi/typing-extensions"
+
+[[source]]
+key = "default"
+url = "https://files.pythonhosted.org/packages/source/t/typing_extensions/typing_extensions-{version}.tar.gz"
+hash = "sha256-FIoB2Lv+IErO6VNVOcvz63lJctXiBSfSXLmYhW6MXi4="
+
+[pin]
+version = "4.16.0"

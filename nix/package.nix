@@ -600,10 +600,41 @@ let
     (args.dependencies or [ ])
     ++ map (n: pkgs.${n}) (filter (n: pkgs.${n}.supported or false) (if sys == null then [ ] else sys))
     ++ concatMap (u: buildSystems.${u}.dependencies) uses;
+  # `cargo.dyndrv`: cargo-dyndrv writes one derivation per crate compile at build time. This
+  # producer runs the package's setup as the build would, then `cargo units` submits, as output
+  # `<bin>.drv`, a derivation per binary; `cargo.build` takes their outputs (`cargoUnits`)
+  # instead of running cargo (builder/systems/cargo.nu)
+  drvName = if platform.cross then "${name}-${platform.name}" else name;
+  dyndrv = elem "cargo" uses && spec.cargo.dyndrv && elem "cargo.build" phases;
+  unitNames = if spec.cargo.units or [ ] != [ ] then spec.cargo.units else args.bin or [ name ];
+  units = derivation (
+    common
+    // {
+      name = "${drvName}-units";
+      outputs = map (b: "${b}.drv") unitNames;
+      outputHashMode = "text";
+      requiredSystemFeatures = [ "builder-rpc-v0" ];
+      args = nuArgs ++ [
+        (lines (prelude ++ [ "prepare ${systemsArg}" ] ++ setups ++ [ (phase "cargo.units").body ]))
+      ];
+    }
+  );
+  cargoUnits =
+    if dyndrv then
+      {
+        cargoUnits = listToAttrs (
+          map (b: {
+            name = b;
+            value = builtins.outputOf units."${b}.drv".outPath "out";
+          }) unitNames
+        );
+      }
+    else
+      { };
   drv = derivation (
     common
     // {
-      name = if platform.cross then "${name}-${platform.name}" else name;
+      name = drvName;
       outputs = [
         "out"
         "debug"
@@ -612,6 +643,7 @@ let
       ++ (if separate then [ "tree" ] else [ ]);
       args = nuArgs ++ [ script ];
     }
+    // cargoUnits
   );
   testsDrv = derivation (
     common

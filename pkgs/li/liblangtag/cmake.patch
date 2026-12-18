@@ -1,0 +1,65 @@
+A CMake build of the library, its headers, data and liblangtag.pc, for toolchains autotools
+does not know (MSVC): no external modules (as --disable-modules), no locale aliases
+
+--- a/repkgs/CMakeLists.txt
++++ b/repkgs/CMakeLists.txt
+@@ -0,0 +1,59 @@
++# repkgs: liblangtag as `make install` has it with --disable-modules, with a config.h and the
++# lt-config.h configure would write; the subtag registry it reads is installed by the package
++cmake_minimum_required(VERSION 3.16)
++project(liblangtag C)
++include(GNUInstallDirs)
++include(CheckIncludeFile)
++include(CheckSymbolExists)
++set(top ${CMAKE_CURRENT_SOURCE_DIR}/..)
++set(s ${top}/liblangtag)
++file(STRINGS ${top}/configure.ac ac REGEX "^AC_INIT")
++string(REGEX MATCH "[0-9]+\\.[0-9]+\\.[0-9]+" VERSION "${ac}")
++find_package(LibXml2 REQUIRED)
++find_package(Threads)
++check_include_file(unistd.h HAVE_UNISTD_H)
++check_include_file(sys/param.h HAVE_SYS_PARAM_H)
++check_symbol_exists(strndup string.h HAVE_STRNDUP)
++check_symbol_exists(vasprintf stdio.h HAVE_VASPRINTF)
++set(cfg "#define LT_CAN_INLINE 1\n#define ALIGNOF_VOID_P (sizeof (void *))\n#define HAVE_STRING_H 1\n#define HAVE_STDINT_H 1\n#define HAVE_VSNPRINTF 1\n#define HAVE_C99_VSNPRINTF 1\n#define HAVE_INLINE 1\n#define HAVE_ISO_VARARGS 1\n#define ENABLE_MODULE 0\n#define ENABLE_LOCALE_ALIAS 0\n#define ENABLE_DEBUG 0\n")
++foreach(v HAVE_UNISTD_H HAVE_SYS_PARAM_H HAVE_STRNDUP HAVE_VASPRINTF)
++  if(${v})
++    string(APPEND cfg "#define ${v} 1\n")
++  endif()
++endforeach()
++if(CMAKE_USE_PTHREADS_INIT)
++  string(APPEND cfg "#define HAVE_PTHREAD 1\n")
++endif()
++file(WRITE ${CMAKE_CURRENT_BINARY_DIR}/config.h "${cfg}")
++file(WRITE ${CMAKE_CURRENT_BINARY_DIR}/lt-config.h "#ifndef __LT_CONFIG_H__\n#define __LT_CONFIG_H__\n#define LT_HAVE_INLINE 1\n#define LT_CAN_INLINE 1\n#include <liblangtag/lt-macros.h>\n#endif\n")
++file(GLOB sources ${s}/lt-*.c)
++# the t and u extensions, built in as without --enable-modules, each with its prefix
++foreach(x t u)
++  add_library(ext-${x} OBJECT ${top}/extensions/lt-ext-ldml-${x}.c)
++  target_include_directories(ext-${x} PRIVATE ${CMAKE_CURRENT_BINARY_DIR} ${s} ${top})
++  target_compile_definitions(ext-${x} PRIVATE HAVE_CONFIG_H __LANGTAG_COMPILATION
++    LT_MODULE_PREFIX=lt_module_ext_${x})
++  target_link_libraries(ext-${x} PRIVATE LibXml2::LibXml2)
++endforeach()
++add_library(langtag SHARED ${sources} $<TARGET_OBJECTS:ext-t> $<TARGET_OBJECTS:ext-u>)
++target_include_directories(langtag PRIVATE ${CMAKE_CURRENT_BINARY_DIR} ${s} ${top})
++target_compile_definitions(langtag PRIVATE HAVE_CONFIG_H __LANGTAG_COMPILATION __LANGTAG_PRIVATE
++  REGDATADIR="" LANGTAG_EXT_MODULE_PATH="" BUILDDIR="" SRCDIR="")
++target_link_libraries(langtag PRIVATE LibXml2::LibXml2 Threads::Threads)
++set_target_properties(langtag PROPERTIES WINDOWS_EXPORT_ALL_SYMBOLS ON)
++install(TARGETS langtag)
++list(TRANSFORM HDRS PREPEND ${s}/)
++set(HDRS langtag.h lt-database.h lt-error.h lt-extension.h lt-extlang-db.h lt-extlang.h lt-ext-module-data.h lt-ext-module.h lt-grandfathered-db.h lt-grandfathered.h lt-iter.h lt-lang-db.h lt-lang.h lt-list.h lt-macros.h lt-messages.h lt-redundant-db.h lt-redundant.h lt-region-db.h lt-region.h lt-relation-db.h lt-script-db.h lt-script.h lt-string.h lt-tag.h lt-utils.h lt-variant-db.h lt-variant.h lt-xml.h )
++list(TRANSFORM HDRS PREPEND ${s}/)
++install(FILES ${HDRS} ${CMAKE_CURRENT_BINARY_DIR}/lt-config.h
++  DESTINATION ${CMAKE_INSTALL_INCLUDEDIR}/liblangtag)
++install(DIRECTORY ${top}/data/ DESTINATION ${CMAKE_INSTALL_DATADIR}/liblangtag
++  FILES_MATCHING PATTERN "*.xml")
++set(prefix "\${pcfiledir}/../..")
++set(exec_prefix "\${prefix}")
++set(libdir "\${prefix}/${CMAKE_INSTALL_LIBDIR}")
++set(includedir "\${prefix}/${CMAKE_INSTALL_INCLUDEDIR}")
++configure_file(${top}/liblangtag.pc.in liblangtag.pc @ONLY)
++# upstream's .pc has no Cflags, relying on /usr/include
++file(APPEND ${CMAKE_CURRENT_BINARY_DIR}/liblangtag.pc "Cflags: -I\${includedir}\n")
++install(FILES ${CMAKE_CURRENT_BINARY_DIR}/liblangtag.pc DESTINATION ${CMAKE_INSTALL_LIBDIR}/pkgconfig)

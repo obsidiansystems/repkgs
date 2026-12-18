@@ -1,0 +1,11 @@
+[upstream]
+purl = "pkg:pypi/fsspec"
+
+[[source]]
+key = "default"
+url = "https://files.pythonhosted.org/packages/py3/f/fsspec/fsspec-{version}-py3-none-any.whl"
+hash = "sha256-jdbmRumeo4K9hfl6Rea1JqRC15Qjp9xnPx4nVtBfy18="
+unpack = false
+
+[pin]
+version = "2026.9.0"

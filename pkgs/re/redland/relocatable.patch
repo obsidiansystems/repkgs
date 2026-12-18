@@ -1,0 +1,21 @@
+The SQL storages' configuration is found next to the library, not at the compiled-in prefix
+
+--- a/src/rdf_storage_sql.c
++++ b/src/rdf_storage_sql.c
+@@ -45,6 +45,7 @@
+ 
+ 
+ #include <redland.h>
++#include <reloc.h>
+ 
+ 
+ static void librdf_sql_config_store_triple(void *user_data,
+@@ -198,7 +199,7 @@
+                                   const char *dir)
+ {
+   if(!dir)
+-    dir=PKGDATADIR;
++    dir=RELOC("../share/redland");
+   
+   return librdf_new_sql_config(storage->world, storage->factory->name,
+                                layout, dir,

@@ -1,0 +1,10 @@
+[upstream]
+purl = "pkg:pypi/gyp-next"
+
+[[source]]
+key = "default"
+url = "https://files.pythonhosted.org/packages/source/g/gyp_next/gyp_next-{version}.tar.gz"
+hash = "sha256-x4U0XmgHKHp9U2NXyLUl4xsNZ3ryBrp+S87jBAaQ97s="
+
+[pin]
+version = "0.23.0"

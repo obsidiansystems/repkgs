@@ -30,6 +30,14 @@ def store-roots [a: record, deps: list<record>]: nothing -> list<string> {
   ($deps | get root) ++ ($deps | get dev) ++ $a.buildDependencies ++ (which cc | each {|c| open --raw ($c.path | path dirname -n 2 | path join etc/roots) | split row " " } | flatten | compact -e) | uniq
 }
 
+# msvc: the SDK and CRT headers in %INCLUDE%, for what runs clang without cc's configuration,
+# such as llvm-rc preprocessing a .rc file for meson. cc's own -Xmicrosoft-* roots take precedence
+def msvc-include [a: record]: nothing -> record {
+  if $a.platform.libc != "msvc" { return {} }
+  let s = $a.platform.sysroot
+  {INCLUDE: (open --raw $"($s)/etc/cc/include-dirs" | lines | compact -e | each { $"($s)/($in)" } | str join ";")}
+}
+
 # how compilers and build systems find the dependencies, and what jig needs for its cache keys:
 # content identity (a rebuilt but identical dependency still hits), the store roots masked
 # header names map back to, and a prefix map so no build or store path lands in DWARF/__FILE__
@@ -45,7 +53,7 @@ def toolchain [a: record, deps: list<record>]: nothing -> record {
     JIG_STORE_IDENTITY: content
     JIG_STORE_ROOTS: (store-roots $a $deps | str join " ")
     PKGS_PREFIX_MAP: ([$"($env.NIX_BUILD_TOP)=/build"] ++ ($deps | each { [$in.root $in.dev] } | flatten | uniq | each { do $mask $in deps }) ++ ($a.buildDependencies | each { do $mask $in tools }) | str join ":")
-  }
+  } | merge (msvc-include $a)
 }
 
 # $PKGS_CC: what jig adds to every target cc command line (dependency dirs, defaults, hardening,

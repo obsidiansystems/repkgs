@@ -61,13 +61,21 @@ in
 {
   # Cargo.lock -> a directory cargo accepts as [source.vendored-sources] (crates unpacked, with
   # .cargo-checksum.json). builder/systems/cargo.nu points CARGO_HOME's config at it.
+  # `git`: repository URLs (as Cargo.toml spells them) whose crates the lock pins by commit. They
+  # are left out here, the package supplies each tree (`cargo.git`, builder/systems/cargo.nu)
   cargoVendor =
     {
       source,
+      git ? [ ],
     }:
-    dynamic "cargo-vendor" "fetch/cargo.nu" {
-      inherit source;
-    };
+    # the producer's environment only names `git` when there are any, so other packages' vendor
+    # derivations stay as they were
+    dynamic "cargo-vendor" "fetch/cargo.nu" (
+      {
+        inherit source;
+      }
+      // (if git == [ ] then { } else { git = builtins.toJSON git; })
+    );
 
   # package-lock.json (v2/v3) -> { package-lock.json } with every `resolved` rewritten to
   # file:<store path>; builder/systems/npm.nu swaps it in and `npm ci --offline` verifies integrity itself.
@@ -265,10 +273,19 @@ in
   # and import libraries for one cpu, the sysroot of the msvc platforms. Unfree (Visual Studio
   # license terms), so CI keeps it out of the public cache.
   windowsSdk =
-    { manifest, arch }:
-    dynamic "windows-sdk-${arch}" "fetch/winsdk.nu" {
-      inherit manifest arch;
-      sevenzip = "${sevenzip}";
-      sevenzip_drv = sevenzip.drvPath;
-    };
+    {
+      manifest,
+      arch,
+      # more of the manifest, see builder/fetch/winsdk.nu: "atl", "tools"
+      extras ? [ ],
+    }:
+    dynamic "windows-sdk-${arch}" "fetch/winsdk.nu" (
+      {
+        inherit manifest arch;
+        sevenzip = "${sevenzip}";
+        sevenzip_drv = sevenzip.drvPath;
+      }
+      # left out when empty, so the toolchain's sysroot stays the same derivation
+      // (if extras == [ ] then { } else { extras = builtins.concatStringsSep " " extras; })
+    );
 }

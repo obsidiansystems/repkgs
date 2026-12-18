@@ -1,0 +1,12 @@
+[upstream]
+purl = "pkg:pypi/iniconfig"
+
+[[source]]
+key = "default"
+url = "https://files.pythonhosted.org/packages/py3/i/iniconfig/iniconfig-{version}-py3-none-any.whl"
+hash = "sha256-kSHiwf2zVSMklb4xlMjf6HzMLV3uRZR7eOaPSZeQ16c="
+unpack = false
+
+[pin]
+version = "2.3.1"
+date = "2026-10-06"

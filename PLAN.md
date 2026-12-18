@@ -576,14 +576,61 @@ world rebuild and Quake; each was worked around or patched narrowly, and wants a
   subsystem?).
 - Quake: its game dir is the read-only store, so `config.cfg` and saves can't be written;
   point the engine's writable dir at the user's profile.
-- jig on Windows may drop package compiler flags: the TightVNC build found `cc.cflags` never
-  reached the compiler, and `cc -E -dM` showed neither `__OPTIMIZE__` (jig's own `-O2`) nor
-  `_FORTIFY_SOURCE`. `PKGS_CC` is keyed by the `cc-x86_64-windows-msvc` store path, which jig
-  may not match against its own path. If so, every msvc package builds without its flags,
-  `-O2` and hardening included. Worked around inside tightvnc only; the fix (jig or the
-  builder) rebuilds everything.
+- No jig on a Windows build machine: `cc` there is `cc-shim.c` running clang with
+  `etc/cc.cfg` (`pkgs/ll/llvm/cc.nu` `shim-cc`), so `PKGS_CC` is read by nothing. Native
+  Windows builds (msvc and windows-gnu) get no `cc.*flags`, no `-O2 -g`, no hardening and no
+  `-isystem` for dependencies (meson's `has_header` for bzip2 failed that way; CMake and
+  pkg-config pass their own paths). TightVNC worked around it in its package, openssl on
+  msvc passes `-DOSSL_RELOCATABLE` to Configure. Fix: jig on Windows, or the shim reading
+  `PKGS_CC`; either rebuilds every Windows package.
 - TightVNC: `mc.exe` is missing, so its event-log message resources are written by hand;
   package Microsoft's message compiler or an equivalent (`windmc`).
 - VNC shows the console, which starts at the logon screen: logging on needs a Windows password
   (set over SSH by hand for now). Auto-logon with a random password, as an LSA secret, would
   keep SSH keys the only credential, once WFVM has secrets.
+- repkgs builder: a stopped external is a finished one to nushell. Its job control turns a
+  SIGSTOPped foreground external into a frozen job and returns at once with exit 0, so a phase
+  carries on as if the step had succeeded while the process resumes later in the background
+  (LibreOffice's `make build` came back half done when a memory watchdog paused the build).
+  `job unfreeze` cannot take it back without a terminal. Repro (nu 0.115.1, no tty):
+  `nu -c '^sleep 12; print $env.LAST_EXIT_CODE; job list'` with `pkill -STOP -f "sleep 12"`
+  after 3 s prints `0` after 3 s and lists a `frozen` job. Fix in the builder: after each
+  external (`x` and the build systems' calls), fail when `job list | where type == frozen` is
+  not empty; or turn job control off for the builder's nu. A builder change, so a world
+  rebuild. Meanwhile, whatever pauses builds stops compilers, not make or anything nu runs.
+- raptor2 and rasqal on MSVC compile the Turtle/SPARQL (and date) parsers their releases ship
+  instead of regenerating them, as flex (and bison) have no windows-gnu build-platform package;
+  once they do, drop raptor2's `cmake-shipped-parsers.patch` fallback and generate them in
+  rasqal's CMake build too.
+- redland on MSVC has no SQLite storage: sqlite's autosetup configure wants a build-platform C
+  compiler when building for MSVC from windows-gnu.
+
+## cargo-dyndrv (branch `cargo-dyndrv`)
+
+`cargo.dyndrv = true` builds a cargo package as one derivation per crate compile
+(docs/design.md). Opt-in per package for now.
+
+- Make it the default for cargo packages once it covers what they need (tests, -sys crates,
+  cross), at a moment a mass rebuild is convenient; packages it cannot build opt out with a
+  comment saying why.
+- Build Rust itself with it, replacing x.py's stage orchestration with derivations per stage
+  and per crate, LLVM from `llvm22`. First std (core, alloc, std from `library/`, as
+  `-Zbuild-std` does, `RUSTC_BOOTSTRAP=1`) with the bootstrap rustc of the same version,
+  assembled into a sysroot that compiles a hello world; then rustc (`compiler/`) as stage 1
+  against it, then std again with stage 1.
+
+## LibreOffice (branch `libreoffice`)
+
+- Started 2026-12-17: `pkgs/li/libreoffice` (26.8.3.1, autotools, gbuild in tree, `make
+  build`, instdir copied to `lib/libreoffice`), with new `pkgs/fo/fontconfig` (meson,
+  `/etc/fonts`) and `pkgs/li/libxslt`. Linux: headless (`--disable-gui`), this set's libraries
+  as system ones, LibreOffice's own builds of the rest from download.lst's tarballs (sources.toml);
+  OpenSymbol left out (`no-opensymbol.patch`) rather than take the prebuilt `opens___.ttf`.
+  Linux: libxslt and fontconfig build; LibreOffice configures and gets well into gbuild
+  (externals, UI files, core C++). First compile error was a missing `<iterator>` under
+  libc++ (`missing-includes.patch`, likely more to come); not yet built end to end.
+- Windows: not started. Blockers: the build wants Cygwin or WSL+git-bash (`cygpath`, registry
+  via `/proc/registry`, Visual Studio found by vswhere), cl-style compiler (clang-cl), ATL (not in
+  `windows-sdk`), `midl.exe`, and nmake/MSBuild for 13 externals (argon2 bzip2 cppunit curl lcms2
+  libwebp libxml2 libxslt openssl python3 xmlsec ...); its python bootstrap is a prebuilt nupkg.
+  The autotools build system refuses the msvc ABI, so a Windows recipe needs its own phases.

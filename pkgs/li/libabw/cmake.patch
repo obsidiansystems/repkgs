@@ -1,0 +1,65 @@
+A CMake build of the library, its headers and .pc file, for toolchains autotools does not
+know (MSVC); not the conversion tools
+
+--- a/repkgs/CMakeLists.txt
++++ b/repkgs/CMakeLists.txt
+@@ -0,0 +1,59 @@
++# repkgs: libabw as `make install` has it (not its conversion tools), exporting through
++# DLL_EXPORT and LIBABW_BUILD as libtool's Windows build does
++cmake_minimum_required(VERSION 3.16)
++project(libabw CXX)
++include(GNUInstallDirs)
++set(top ${CMAKE_CURRENT_SOURCE_DIR}/..)
++file(READ ${top}/configure.ac ac)
++foreach(part major minor micro)
++  string(REGEX MATCH "libabw_version_${part}\\],\\[([0-9]+)" _ "${ac}")
++  set(${part} ${CMAKE_MATCH_1})
++endforeach()
++set(ABW_MAJOR_VERSION ${major})
++set(ABW_MINOR_VERSION ${minor})
++set(VERSION ${major}.${minor}.${micro})
++set(api ${major}.${minor})
++find_package(PkgConfig REQUIRED)
++pkg_check_modules(deps REQUIRED IMPORTED_TARGET librevenge-0.0 libxml-2.0 zlib)
++find_package(Boost CONFIG)
++file(WRITE ${CMAKE_CURRENT_BINARY_DIR}/config.h
++  "#define VERSION \"${VERSION}\"\n#define PACKAGE \"libabw\"\n#define HAVE_STDINT_H 1\n#define HAVE_INTTYPES_H 1\n#define HAVE_STRING_H 1\n#define HAVE_STDLIB_H 1\n#define HAVE_LIMITS_H 1\n#define HAVE_CXX11 1\n")
++string(REGEX REPLACE "^lib" "" t libabw-${api})
++file(GLOB sources ${top}/src/lib/*.cpp)
++# tokens.h and tokens.gperf from tokens.txt by gentoken.pl, then tokenhash.h by gperf, with the
++# Makefile's sed edits (a length beside each null entry, no `register`) done by a cmake script
++find_program(PERL perl REQUIRED)
++find_program(GPERF gperf REQUIRED)
++file(WRITE ${CMAKE_CURRENT_BINARY_DIR}/fix-gperf.cmake [=[
++file(READ ${IN} c)
++string(REPLACE "(char*)0" "(char*)0, 0" c "${c}")
++string(REPLACE "register " "" c "${c}")
++file(WRITE ${OUT} "${c}")
++]=])
++add_custom_command(OUTPUT tokens.h tokens.gperf
++  COMMAND ${PERL} ${top}/src/lib/gentoken.pl ${top}/src/lib/tokens.txt tokens.h tokens.gperf
++  DEPENDS ${top}/src/lib/gentoken.pl ${top}/src/lib/tokens.txt)
++add_custom_command(OUTPUT tokenhash.h
++  COMMAND ${GPERF} --compare-strncmp -C -m 20 --output-file=tokenhash.raw tokens.gperf
++  COMMAND ${CMAKE_COMMAND} -DIN=tokenhash.raw -DOUT=tokenhash.h -P fix-gperf.cmake
++  DEPENDS tokens.gperf)
++list(APPEND sources ${CMAKE_CURRENT_BINARY_DIR}/tokens.h ${CMAKE_CURRENT_BINARY_DIR}/tokenhash.h)
++add_library(${t} SHARED ${sources})
++target_include_directories(${t} PRIVATE ${CMAKE_CURRENT_BINARY_DIR} ${top}/inc ${top}/src/lib)
++target_compile_definitions(${t} PRIVATE HAVE_CONFIG_H LIBABW_BUILD=1 $<$<BOOL:${WIN32}>:DLL_EXPORT>
++  $<$<BOOL:${WIN32}>:_WINDLL>
++  $<$<BOOL:${WIN32}>:_USE_MATH_DEFINES> $<$<BOOL:${WIN32}>:NOMINMAX>)
++target_link_libraries(${t} PRIVATE PkgConfig::deps)
++if(TARGET Boost::headers)
++  target_link_libraries(${t} PRIVATE Boost::headers)
++endif()
++set_target_properties(${t} PROPERTIES CXX_STANDARD 17)
++install(TARGETS ${t})
++file(GLOB headers ${top}/inc/libabw/*.h ${top}/inc/libabw/*.hxx)
++install(FILES ${headers} DESTINATION ${CMAKE_INSTALL_INCLUDEDIR}/libabw-${api}/libabw)
++set(prefix "\${pcfiledir}/../..")
++set(exec_prefix "\${prefix}")
++set(libdir "\${prefix}/${CMAKE_INSTALL_LIBDIR}")
++set(includedir "\${prefix}/${CMAKE_INSTALL_INCLUDEDIR}")
++configure_file(${top}/libabw.pc.in libabw-${api}.pc @ONLY)
++install(FILES ${CMAKE_CURRENT_BINARY_DIR}/libabw-${api}.pc DESTINATION ${CMAKE_INSTALL_LIBDIR}/pkgconfig)

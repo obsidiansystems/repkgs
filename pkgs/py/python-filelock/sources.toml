@@ -1,0 +1,11 @@
+[upstream]
+purl = "pkg:pypi/filelock"
+
+[[source]]
+key = "default"
+url = "https://files.pythonhosted.org/packages/py3/f/filelock/filelock-{version}-py3-none-any.whl"
+hash = "sha256-Dx7pEQ8a8VFuMmG3R7aw43Mp9EETA5mDfDBeHRNEoJE="
+unpack = false
+
+[pin]
+version = "4.6.1"
