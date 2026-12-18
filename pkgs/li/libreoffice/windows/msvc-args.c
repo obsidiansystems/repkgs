@@ -16,14 +16,14 @@ static int is_l(const wchar_t *a) {
   return a[0] == L'-' && a[1] == L'l' && a[2] && wcscmp(a, L"-lib") && wcscmp(a, L"-link") && !wcschr(a, L':');
 }
 
-// -L<dir>, a path rather than an option such as clang-cl's -LD
-static int is_L(const wchar_t *a) {
-  return a[0] == L'-' && a[1] == L'L' && (wcschr(a, L'/') || wcschr(a, L'\\'));
-}
-
 // /libpath:<dir> (or -libpath:), which the cl driver would take for an input file
 static int is_libpath(const wchar_t *a) {
   return (a[0] == L'/' || a[0] == L'-') && !_wcsnicmp(a + 1, L"libpath:", 8);
+}
+
+// -L<dir>, a path rather than an option such as clang-cl's -LD or the linker's -LIBPATH:
+static int is_L(const wchar_t *a) {
+  return a[0] == L'-' && a[1] == L'L' && !is_libpath(a) && (wcschr(a, L'/') || wcschr(a, L'\\'));
 }
 
 static wchar_t cmd[32768];
