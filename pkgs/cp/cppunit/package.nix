@@ -1,7 +1,18 @@
 # C++ unit testing framework
-{ package }:
-package {
-  name = "cppunit";
-  uses = [ "autotools" ];
-  autotools.flags = [ "--disable-doxygen" ];
-}
+{
+  package,
+  platform,
+  on,
+}:
+let
+  # configure and libtool know no MSVC: there, the library through cmake.patch
+  msvc = platform.abi == "msvc";
+in
+package (
+  {
+    name = "cppunit";
+    uses = [ (if msvc then "cmake" else "autotools") ];
+    patches = on msvc [ ./cmake.patch ];
+  }
+  // (if msvc then { cmake.root = "repkgs"; } else { autotools.flags = [ "--disable-doxygen" ]; })
+)
