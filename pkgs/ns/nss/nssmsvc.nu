@@ -26,6 +26,10 @@ export def --env gyp []: nothing -> nothing {
     -Duse_system_sqlite=1 $"-Dsqlite_libs=($sqlite)/lib/sqlite3.lib"
     -Duse_system_zlib=1 $"-Dzlib_libs=($zlib)/lib/z.lib"
   ])
+  # gyp looks for a Visual Studio installation unless given one; with custom environment files
+  # it uses nothing from it
+  $env.GYP_MSVS_VERSION = "2022"
+  $env.GYP_MSVS_OVERRIDE_PATH = $env.NIX_BUILD_TOP
   # the gyp program as a module: on Windows the Python packages install no .exe launchers
   $env.PYTHONPATH = (glob $"($env.NSS_GYP | str replace -a '\' '/')/lib/python3*/site-packages" | str join ";")
   x $env.NSS_PYTHON -c "import sys, gyp; sys.exit(gyp.script_main())" -f ninja ...$params nss.gyp
