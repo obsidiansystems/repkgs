@@ -1,9 +1,9 @@
 [upstream]
-purl = "pkg:generic/xmlsec1?url=https://www.aleksey.com/xmlsec/download/"
+purl = "pkg:github/lsh123/xmlsec"
 
 [[source]]
 key = "default"
-url = "https://www.aleksey.com/xmlsec/download/xmlsec1-{version}.tar.gz"
+url = "https://github.com/lsh123/xmlsec/releases/download/{version}/xmlsec1-{version}.tar.gz"
 hash = "sha256-AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA="
 
 [pin]
