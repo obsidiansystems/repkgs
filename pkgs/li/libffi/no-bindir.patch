@@ -1,0 +1,17 @@
+libtool's func_relative_path never returns on `C:/` paths under the seed's bash, which hangs
+`libtool --mode=link` for `-bindir`; without it libtool puts the DLL in ../bin all the same
+
+--- a/configure.host
++++ b/configure.host
+@@ -100,9 +100,9 @@
+ 	# or cross-build and select where to install dlls appropriately.
+ 	if test -n "$with_cross_host" &&
+ 	   test x"$with_cross_host" != x"no"; then
+-	  AM_LTLDFLAGS='-no-undefined -bindir "$(toolexeclibdir)"';
++	  AM_LTLDFLAGS='-no-undefined';
+ 	else
+-	  AM_LTLDFLAGS='-no-undefined -bindir "$(bindir)"';
++	  AM_LTLDFLAGS='-no-undefined';
+ 	fi
+ 	;;
+ 

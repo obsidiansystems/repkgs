@@ -11,6 +11,7 @@ export const OPTIONS = {
   git: {default: {}, doc: "repository URL (as Cargo.toml spells it) -> its tree, for crates the lock pins by commit (with `fetch.cargoVendor { git }`)"}
   dyndrv: {default: false, doc: "build through cargo-dyndrv: a derivation per crate compile (nix/package.nix `units`)"}
   units: {default: [], doc: "with `dyndrv`: the cargo targets whose outputs the package takes (default: its `bin`, else its name); a cdylib by its library name"}
+  targetStd: {default: true, doc: "when cross, build against <tool>-std, the target's standard library (false: the package builds it, rust-bootstrap-sysroot)"}
 }
 
 # features and `cargo.flags`, for build and test alike
@@ -26,13 +27,13 @@ export def --env setup []: nothing -> nothing {
   let o = (options cargo)
   let vendor = (if ($o.cratePatches | is-empty) { $o.deps } else { patched-vendor $o.deps $o.cratePatches })
   sys-libs check (project-dir cargo) (ctx).spec.sys
-  configure $vendor $"((ctx).build)/cargo-home" --git $o.git
+  configure $vendor $"((ctx).build)/cargo-home" --git $o.git --no-target-std=(not $o.targetStd)
 }
 
 # Also used for a cargo run inside another build system (pyapp's Rust sdists). `vendor` is null
 # when the source vendors its own crates, `home` becomes CARGO_HOME
 # `git`: repository URL -> tree, whose crates replace the lock's git ones ([patch.<url>])
-export def --env configure [vendor: any, home: string, --git: record = {}]: nothing -> nothing {
+export def --env configure [vendor: any, home: string, --git: record = {}, --no-target-std]: nothing -> nothing {
   let c = (ctx)
   load-env {CARGO_HOME: $home, CARGO_TARGET_DIR: $"($c.build)/target", RUSTC: (tool rustc)}
   mkdir $env.CARGO_HOME
@@ -47,27 +48,33 @@ export def --env configure [vendor: any, home: string, --git: record = {}]: noth
   # bindgen asks a clang executable for its include dirs: ours, not a bare one found on PATH
   $env.CLANG_PATH = (which cc | get 0.path)
   # cross: the toolchain carries std for the build machine only, the target's is <toolchain>-std
-  # (cargo.tools): one sysroot of symlinks over both
-  let sysroot = (if $c.platform.cross {
-    let s = $"($c.build)/rust-sysroot"
-    let std = (tool-root $"((exports-of (tool rustc | path dirname -n 2)).name)-std")
-    mkdir $"($s)/lib/rustlib"
-    for d in (ls $"(tool rustc | path dirname -n 2)/lib/rustlib" | get name) { ^ln -s $d $"($s)/lib/rustlib/" }
-    ^ln -s $"($std)/lib/rustlib/($target)" $"($s)/lib/rustlib/"
-    [$"--sysroot=($s)"]
+  # (cargo.tools), its sysroot for the target's units (cargo gives build scripts and proc macros,
+  # built for the build machine, none of the target's rustflags). A store path, which the
+  # per-crate derivations of `cargo.dyndrv` can read
+  let sysroot = (if $c.platform.cross and not $no_target_std {
+    [$"--sysroot=(tool-root $"((exports-of (tool rustc | path dirname -n 2)).name)-std")"]
   } else { [] })
   # rustflags in config (RUSTFLAGS from the environment would replace them): panic strings embed
   # source paths, map build tree, cargo home, vendor dir and `git` trees away. Frame pointers like the C side
   # `deps` null: the source vendors (or has no) dependencies. An empty FROM would match every path
   let remap = ({"/src": $c.src, "/cargo": $env.CARGO_HOME, "/vendor": $vendor} | items {|to, from| if $from != null { $"--remap-path-prefix=($from)=($to)" } } | compact) ++ ($git | values | enumerate | each { $"--remap-path-prefix=($in.item)=/git/($in.index)" })
+  # msvc: rustc links with link.exe's flags, so lld-link, which finds the CRT and SDK libraries
+  # of our sysroot as cc's config tells clang (-Xmicrosoft-*-root)
+  let msvc = (if $c.platform.libc == "msvc" {
+    let s = $c.platform.sysroot
+    let sdk = (ls $"($s)/sdk/Lib" | get name | first)
+    let arch = (if $c.platform.cpu == "x86_64" { "x64" } else { "arm64" })
+    [$"-Clinker=(tool lld-link)"] ++ ([$"($s)/crt/lib/($arch)" $"($sdk)/ucrt/($arch)" $"($sdk)/um/($arch)"] | each { $"-Clink-arg=/LIBPATH:($in)" })
+  } else { [] })
   let rustflags = ($remap ++ ["-Cforce-frame-pointers=yes"] ++ $sysroot)
+  let target_flags = ($rustflags ++ $msvc)
   let source = (if $vendor == null { {} } else { {source: {crates-io: {replace-with: vendored}, vendored: {directory: $vendor}}} })
   let patch = (if ($git | is-empty) { {} } else { {patch: ($git | items {|url, tree| {$url: (git-crates $tree)} } | into record)} })
   $source | merge $patch | merge {
     net: {offline: true}
     build: {jobs: $c.njobs}
     # host first: natively it is the target and cc wins
-    target: ({} | upsert $host {linker: $env.CC_FOR_BUILD, rustflags: $rustflags} | upsert $target {linker: cc, rustflags: $rustflags})
+    target: ({} | upsert $host {linker: $env.CC_FOR_BUILD, rustflags: $rustflags} | upsert $target {linker: cc, rustflags: $target_flags})
   } | to toml | save -f $"($env.CARGO_HOME)/config.toml"
   hide-env -i RUSTFLAGS
 }
@@ -102,6 +109,11 @@ export def build []: nothing -> nothing {
 # cargo test --release, tests.parallel as --test-threads, cargo.skipTests as --skip filters
 export def test []: nothing -> nothing {
   let o = (options cargo)
+  # Windows finds a program's DLLs on PATH: the test binaries need the dependencies' (pcre2's)
+  let c = (ctx)
+  let dlls = (if $c.platform.os == "windows" { $c.deps | each {|d| [$"($d.root)/bin"] ++ (exports-of $d.root).dllDirs } | flatten | where { path exists } } else { [] })
+  let path = ($env | columns | where { ($in | str lowercase) == path } | get -o 0 | default PATH)
+  load-env {$path: ($dlls ++ ($env | get $path | if ($in | describe) =~ "^list" { $in } else { $in | split row (char esep) }))}
   x cargo test --release --offline ...(args $o) -- --test-threads (test-jobs) ...($o.skipTests | each { [--skip $in] } | flatten)
 }
 # the executables cargo built -> $out/bin (those in `bin` when the spec names some), as go does

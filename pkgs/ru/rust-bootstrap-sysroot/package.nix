@@ -7,9 +7,10 @@
   package,
   buildPkgs,
   platform,
+  on,
 }:
 let
-  # every library of std's closure on Linux, each a root so cargo-dyndrv submits it: `units`
+  # every library of std's closure, each a root so cargo-dyndrv submits it: `units`
   # names them as rustc does (`_` for `-`), `-p` as cargo does
   crates = [
     "sysroot"
@@ -23,7 +24,6 @@ let
     "test"
     "unwind"
     "std_detect"
-    "libc"
     "cfg-if"
     "hashbrown"
     "rustc-demangle"
@@ -32,7 +32,9 @@ let
     "rustc-std-workspace-core"
     "rustc-std-workspace-alloc"
     "rustc-std-workspace-std"
-  ];
+  ]
+  # what std talks to the OS through
+  ++ (if platform.os == "windows" then [ "windows-link" ] else [ "libc" ]);
   triple = platform.rustTriple;
   # as cargo spells it in variable names
   envTriple = builtins.replaceStrings ([ "-" ] ++ lower) ([ "_" ] ++ upper) triple;
@@ -42,11 +44,15 @@ let
 in
 package {
   name = "rust-bootstrap-sysroot";
-  platforms.os = [ "linux" ];
-  platforms.cross = false;
+  platforms.os = [
+    "linux"
+    "windows"
+  ];
   uses = [ "cargo" ];
   cargo = {
     tool = buildPkgs.rust-bootstrap;
+    # it is the target's std: where none is given (msvc), rust-bootstrap-std is this
+    targetStd = false;
     dyndrv = true;
     root = "rust-src/lib/rustlib/src/rust/library";
     # library/ vendors its crates itself (.cargo/config.toml)
@@ -65,7 +71,7 @@ package {
   };
   phases = {
     remove = [ "cargo.test" ];
-    # the libraries where rustc looks under --sysroot, then a program built against them
+    # the libraries where rustc looks under --sysroot
     replace."cargo.install" = [
       {
         name = "sysroot";
@@ -73,15 +79,19 @@ package {
           let lib = $"($c.out)/lib/rustlib/${triple}/lib"
           mkdir $lib
           let release = $"($env.CARGO_TARGET_DIR)/($env.CARGO_BUILD_TARGET)/release"
-          for f in (ls -s $release | where name =~ '\.(rlib|so)$' | get name) { cp $"($release)/($f)" $lib }
+          for f in (ls -s $release | where name =~ '\.(rlib|so|dll|lib)$' | get name) { cp $"($release)/($f)" $lib }
         '';
       }
+    ]
+    # a program built against it, where one runs here
+    ++ on (!platform.cross) [
       {
         name = "hello";
         run = ''
           "fn main() { println!(\"hello from our std\"); }" | save -f hello.rs
-          x rustc --sysroot $c.out -O hello.rs -o hello
-          let said = (^./hello | str trim)
+          let exe = $"hello($c.platform.ext.exe)"
+          x rustc --sysroot $c.out -O hello.rs -o $exe
+          let said = (^$"./($exe)" | str trim)
           if $said != "hello from our std" { error make {msg: $"hello printed ($said)"} }
         '';
       }

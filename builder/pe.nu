@@ -19,9 +19,11 @@ use core.nu *
 #   instead, but upstream binaries built with other toolchains (mingw) import it;
 # - bcryptprimitives.dll, the CNG primitives under bcrypt.dll, which Rust's std imports
 #   directly (raw-dylib) for ProcessPrng, its random numbers, since Rust 1.78.
+# - combase.dll, COM's base, which Rust crates built on `windows-sys` import by name
+#   (raw-dylib): fd does.
 # A curated list, not a look at the build machine's System32: a cross build has none, and the
 # answer should not depend on the machine.
-const SYSTEM_DLLS_WITHOUT_IMPORT_LIBRARY = [msvcrt.dll bcryptprimitives.dll]
+const SYSTEM_DLLS_WITHOUT_IMPORT_LIBRARY = [msvcrt.dll bcryptprimitives.dll combase.dll]
 def system-dll [sysroot: string, n: string]: nothing -> bool {
   let stem = ($n | str replace -r '\.(dll|drv)$' "")
   $n =~ '^(api-ms-win-|ext-ms-)' or $n in $SYSTEM_DLLS_WITHOUT_IMPORT_LIBRARY or ($"($sysroot)/lib/lib($stem).a" | path exists) or (files $"($sysroot)/sdk/lib/*/{um,ucrt}/*/($stem).lib" | is-not-empty)

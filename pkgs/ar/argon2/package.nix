@@ -17,6 +17,12 @@ package (
         "AR=llvm-ar"
         "LIBRARY_REL=lib"
         "OPTTARGET=none" # no -march=native
+      ]
+      # the Makefile picks the library's suffix from `uname -s`, which busybox-w32 answers
+      # with `Windows_NT`, a name it doesn't know; and its program needs its `.exe` named
+      ++ lib.on (platform.os == "windows") [
+        "KERNEL_NAME=MINGW"
+        "RUN=argon2.exe"
       ];
       testTarget = [ "test" ];
     };
