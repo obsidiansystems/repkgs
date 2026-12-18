@@ -1,0 +1,22 @@
+On top of relocatable.patch: Windows DLLs live in bin/, the modules stay in lib/.
+
+--- a/crypto/defaults.c
++++ b/crypto/defaults.c
+@@ -176,7 +176,7 @@
+         return NULL;
+     return (const char *)enginesdirptr;
+ #elif defined(OSSL_RELOCATABLE)
+-    return RELOC("engines-" MAKESTR(OPENSSL_VERSION_MAJOR));
++    return RELOC("../lib/engines-" MAKESTR(OPENSSL_VERSION_MAJOR));
+ #else
+     return ENGINESDIR;
+ #endif
+@@ -194,7 +194,7 @@
+         return NULL;
+     return (const char *)modulesdirptr;
+ #elif defined(OSSL_RELOCATABLE)
+-    return RELOC("ossl-modules");
++    return RELOC("../lib/ossl-modules");
+ #else
+     return MODULESDIR;
+ #endif
