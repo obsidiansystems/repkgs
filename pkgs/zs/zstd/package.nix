@@ -2,6 +2,8 @@
   package,
   pkgs,
   buildPkgs,
+  platform,
+  on,
 }:
 package {
   name = "zstd";
@@ -13,6 +15,7 @@ package {
     ZSTD_LEGACY_SUPPORT = false;
     ZSTD_BUILD_TESTS = false;
   };
+  patches = on (platform.abi == "msvc") [ ./msvc-abi-dll-export.patch ];
   tests.run = false; # 10 min of fuzz tests
   dependencies = [
     pkgs.zlib
