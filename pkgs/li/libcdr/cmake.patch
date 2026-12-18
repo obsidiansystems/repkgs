@@ -20,7 +20,7 @@ know (MSVC); not the conversion tools
 +set(VERSION ${major}.${minor}.${micro})
 +set(api ${major}.${minor})
 +find_package(PkgConfig REQUIRED)
-+pkg_check_modules(deps REQUIRED IMPORTED_TARGET librevenge-0.0 icu-uc lcms2 zlib)
++pkg_check_modules(deps REQUIRED IMPORTED_TARGET librevenge-0.0 icu-i18n icu-uc lcms2 zlib)
 +find_package(Boost CONFIG)
 +file(WRITE ${CMAKE_CURRENT_BINARY_DIR}/config.h
 +  "#define VERSION \"${VERSION}\"\n#define PACKAGE \"libcdr\"\n#define HAVE_STDINT_H 1\n#define HAVE_INTTYPES_H 1\n#define HAVE_STRING_H 1\n#define HAVE_STDLIB_H 1\n#define HAVE_LIMITS_H 1\n#define HAVE_CXX11 1\n")
