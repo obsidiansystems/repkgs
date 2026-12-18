@@ -19,6 +19,8 @@ package (
   # (cppunit_dll.dll, cppunit_dll.lib). The project installs no headers and there is no .pc, which
   # configure would write. Users of the DLL define CPPUNIT_DLL
   // lib.on msvc {
+    # what LibreOffice's Windows build does to its own cppunit
+    patches = [ ./no-windows-h.patch ];
     vcxproj.projects = [ "src/cppunit/cppunit_dll.vcxproj" ];
     vcxproj.properties = {
       Configuration = "Release";

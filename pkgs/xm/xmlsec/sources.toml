@@ -1,0 +1,10 @@
+[upstream]
+purl = "pkg:github/lsh123/xmlsec"
+
+[[source]]
+key = "default"
+url = "https://github.com/lsh123/xmlsec/releases/download/{version}/xmlsec1-{version}.tar.gz"
+hash = "sha256-uH+FBPplVfImo+KB648PQkec4rcr/VFOebm+yNEIE3c="
+
+[pin]
+version = "1.3.12"

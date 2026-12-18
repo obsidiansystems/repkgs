@@ -33,6 +33,18 @@ package (
       LIBXSLT_WITH_PYTHON = false;
       LIBXSLT_WITH_CRYPTO = false;
     };
-    phases.after."cmake.install" = [ dropXsltConf ];
+    phases.after."cmake.install" = [
+      dropXsltConf
+      # the CMake build names the import libraries libxslt.lib and libexslt.lib for MSVC, but its
+      # .pc files say -lxslt and -lexslt
+      {
+        name = "msvc-pc-libs";
+        run = ''
+          for f in (glob $"($c.out)/lib/pkgconfig/*.pc") {
+            open --raw $f | str replace -a -r '-l(e?xslt)\b' '-llib$1' | save -f $f
+          }
+        '';
+      }
+    ];
   }
 )
