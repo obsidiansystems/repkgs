@@ -511,7 +511,10 @@ package {
   ]
   # Windows: flex is winflexbison's and Python cpython314 for the MSVC ABI, both run from their
   # store paths (windowsPhases); GNU patch, as busybox's lacks options gbuild uses
-  ++ on windows [ buildPkgs.patch ]
+  ++ on windows [
+    buildPkgs.patch
+    buildPkgs.icu # genbrk, genccode, gencmn: the msvc icu has its libraries only
+  ]
   ++ on (!windows) [
     buildPkgs.flex
     buildPkgs.unzip
