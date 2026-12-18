@@ -4,7 +4,7 @@ parquet
 
 --- a/repkgs/CMakeLists.txt
 +++ b/repkgs/CMakeLists.txt
-@@ -0,0 +1,174 @@
+@@ -0,0 +1,178 @@
 +# repkgs: liborcus-parser, -mso and liborcus with the ODS, XLSX, XLS-XML and Gnumeric filters, as
 +# `make install` has them with --disable-spreadsheet-model (no ixion), no Python, no parquet
 +cmake_minimum_required(VERSION 3.16)
@@ -19,13 +19,17 @@ parquet
 +set(VERSION ${major}.${minor}.${micro})
 +set(ORCUS_API_VERSION ${major}.${minor})
 +set(api ${ORCUS_API_VERSION})
++set(ORCUS_MAJOR_VERSION ${major})
++set(ORCUS_MINOR_VERSION ${minor})
++set(ORCUS_MICRO_VERSION ${micro})
++configure_file(${top}/src/liborcus/constants.inl.in constants.inl @ONLY)
 +find_package(PkgConfig REQUIRED)
 +pkg_check_modules(mdds REQUIRED IMPORTED_TARGET mdds-3.0)
 +find_package(ZLIB REQUIRED)
 +find_package(Boost REQUIRED CONFIG COMPONENTS iostreams)
 +set(CMAKE_CXX_STANDARD 17)
 +add_compile_definitions(HAVE_FILESYSTEM=1 $<$<BOOL:${WIN32}>:NOMINMAX> $<$<BOOL:${WIN32}>:_USE_MATH_DEFINES>)
-+include_directories(${top}/include ${top}/src/include)
++include_directories(${CMAKE_CURRENT_BINARY_DIR} ${top}/include ${top}/src/include)
 +link_libraries(PkgConfig::mdds Boost::headers)
 +add_library(orcus-parser-${api} SHARED
 +  ${top}/src/parser/base64.cpp
