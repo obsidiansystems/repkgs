@@ -567,6 +567,9 @@ world rebuild and Quake; each was worked around or patched narrowly, and wants a
   first or roll back. And a failed rename into `.trash-*` is reported as "in use" whatever the
   error (also "file not found", "trash name taken"), so `nix-store --delete` can't repair it.
   Repaired on the box by renaming the `.trash-*` copies back (their contents verified).
+- Nix on Windows: meson writes `NIX_MAN_DIR` into `cli-config-private.hh` with backslashes
+  (`"..\share\man"`), which C reads as unknown escapes (`-Wunknown-escape-sequence`), so the
+  man pages' path becomes `..shareman`. Quote the path (or use `/`) where meson generates it.
 - Nix on Windows: build directories (`%TEMP%\nix-build-*`) of failed or killed builds are
   never removed; on the box 23 GB of them piled up over two weeks (2026-12-18).
 - Nix on Windows: `nix-env --delete-generations` fails with "Permission denied" on profile
