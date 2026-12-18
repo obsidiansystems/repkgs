@@ -1,6 +1,6 @@
-The Windows configuration header describes a build with Berkeley DB, MySQL, getopt and
-strings.h, none of which a build here has; and _snprintf stands in for snprintf, which breaks the
-UCRT's stdio.h: only for compilers before Visual C++ 2015
+The Windows configuration header describes a build with Berkeley DB, MySQL, SQLite, getopt and
+strings.h, none of which the MSVC build here has; and _snprintf stands in for snprintf, which
+breaks the UCRT's stdio.h: only for compilers before Visual C++ 2015
 
 --- a/src/win32_rdf_config.h.in
 +++ b/src/win32_rdf_config.h.in
@@ -109,3 +109,12 @@ UCRT's stdio.h: only for compilers before Visual C++ 2015
  
  /* Have 3store available */
  /* #undef HAVE_TSTORE */
+@@ -263,7 +265,7 @@
+ /*#undef STORAGE_POSTGRESQL*/
+ 
+ /* Building SQLite storage */
+-#define STORAGE_SQLITE 1
++/* #undef STORAGE_SQLITE */
+ 
+ /* Building 3store storage */
+ /*#undef STORAGE_TSTORE*/

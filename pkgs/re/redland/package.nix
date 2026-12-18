@@ -24,8 +24,9 @@ package (
     dependencies = [
       pkgs.raptor2
       pkgs.rasqal
-      pkgs.sqlite
-    ];
+    ]
+    # its SQLite storage; sqlite does not build for MSVC from the box's windows-gnu yet
+    ++ on (!msvc) [ pkgs.sqlite ];
     # rdf_parser_test fails to parse Turtle from an iostream (raptor reports a syntax error at a
     # stray byte)
     tests.run = false;

@@ -3,8 +3,8 @@ know (MSVC), from the Windows configuration header upstream keeps
 
 --- a/repkgs/CMakeLists.txt
 +++ b/repkgs/CMakeLists.txt
-@@ -0,0 +1,82 @@
-+# repkgs: librdf, not modular, with the memory, hashes, trees, file and SQLite storages and
+@@ -0,0 +1,81 @@
++# repkgs: librdf, not modular, with the memory, hashes, trees and file storages (no SQLite) and
 +# internal digests, from the Windows configuration header upstream keeps (win32_rdf_config.h.in);
 +# headers and redland.pc as `make install` has them
 +cmake_minimum_required(VERSION 3.16)
@@ -21,7 +21,7 @@ know (MSVC), from the Windows configuration header upstream keeps
 +math(EXPR LIBRDF_VERSION_DECIMAL
 +  "${LIBRDF_VERSION_MAJOR} * 10000 + ${LIBRDF_VERSION_MINOR} * 100 + ${LIBRDF_VERSION_RELEASE}")
 +find_package(PkgConfig REQUIRED)
-+pkg_check_modules(deps REQUIRED IMPORTED_TARGET raptor2 rasqal sqlite3)
++pkg_check_modules(deps REQUIRED IMPORTED_TARGET raptor2 rasqal)
 +configure_file(${s}/win32_rdf_config.h.in win32_rdf_config.h @ONLY)
 +configure_file(${s}/librdf.h.in librdf.h @ONLY)
 +set(sources
@@ -59,7 +59,6 @@ know (MSVC), from the Windows configuration header upstream keeps
 +  ${s}/rdf_storage_hashes.c
 +  ${s}/rdf_storage_trees.c
 +  ${s}/rdf_storage_file.c
-+  ${s}/rdf_storage_sqlite.c
 +  ${s}/rdf_hash_bdb.c
 +  ${s}/rdf_digest_md5.c
 +  ${s}/rdf_digest_sha1.c
