@@ -314,6 +314,10 @@ let
         x clang-cl /nologo /O2 $"-DTOOL=\"($pkgconf)\"" '-DARGS="--msvc-syntax"' '${toolchain.shim}' $"/Fe:($tools)/pkg-config.exe"
         $env.PKG_CONFIG = $"($tools)/pkg-config.exe"
         $env.PKG_CONFIG_PATH = ($roots | each {|r| [$"($r)/lib/pkgconfig" $"($r)/share/pkgconfig"] } | flatten | where { path exists } | str join ";")
+        # CLucene's CMake writes its .pc files on Unix only: what libclucene-core.pc would say
+        let clucene = ($c.deps | where name == clucene | get 0.dev | str replace -a '\' '/')
+        $env.CLUCENE_CFLAGS = $"-I($clucene)/include"
+        $env.CLUCENE_LIBS = $"-L($clucene)/lib -lclucene-core -lclucene-shared"
         note pkg-config-path $env.PKG_CONFIG_PATH
         $env.CC = "clang-cl.exe"
         $env.CXX = "clang-cl.exe"
