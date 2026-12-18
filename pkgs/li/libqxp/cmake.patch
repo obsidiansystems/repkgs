@@ -3,7 +3,7 @@ know (MSVC); not the conversion tools
 
 --- a/repkgs/CMakeLists.txt
 +++ b/repkgs/CMakeLists.txt
-@@ -0,0 +1,40 @@
+@@ -0,0 +1,41 @@
 +# repkgs: libqxp as `make install` has it (not its conversion tools), exporting through
 +# DLL_EXPORT and LIBQXP_BUILD as libtool's Windows build does
 +cmake_minimum_required(VERSION 3.16)
@@ -29,14 +29,15 @@ know (MSVC); not the conversion tools
 +add_library(${t} SHARED ${sources})
 +target_include_directories(${t} PRIVATE ${CMAKE_CURRENT_BINARY_DIR} ${top}/inc ${top}/src/lib)
 +target_compile_definitions(${t} PRIVATE HAVE_CONFIG_H LIBQXP_BUILD=1 $<$<BOOL:${WIN32}>:DLL_EXPORT>
-+  $<$<BOOL:${MSVC}>:_USE_MATH_DEFINES> $<$<BOOL:${WIN32}>:NOMINMAX>)
++  $<$<BOOL:${WIN32}>:_WINDLL>
++  $<$<BOOL:${WIN32}>:_USE_MATH_DEFINES> $<$<BOOL:${WIN32}>:NOMINMAX>)
 +target_link_libraries(${t} PRIVATE PkgConfig::deps)
 +if(TARGET Boost::headers)
 +  target_link_libraries(${t} PRIVATE Boost::headers)
 +endif()
 +set_target_properties(${t} PROPERTIES CXX_STANDARD 17)
 +install(TARGETS ${t})
-+file(GLOB headers ${top}/inc/libqxp/*.h)
++file(GLOB headers ${top}/inc/libqxp/*.h ${top}/inc/libqxp/*.hxx)
 +install(FILES ${headers} DESTINATION ${CMAKE_INSTALL_INCLUDEDIR}/libqxp-${api}/libqxp)
 +set(prefix "\${pcfiledir}/../..")
 +set(exec_prefix "\${prefix}")

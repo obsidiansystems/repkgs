@@ -3,9 +3,9 @@ know (MSVC); not the conversion tools
 
 --- a/repkgs/CMakeLists.txt
 +++ b/repkgs/CMakeLists.txt
-@@ -0,0 +1,40 @@
+@@ -0,0 +1,41 @@
 +# repkgs: libwps as `make install` has it (not its conversion tools), exporting through
-+# DLL_EXPORT and LIBWPS_BUILD as libtool's Windows build does
++# DLL_EXPORT and BUILD_WPS as libtool's Windows build does
 +cmake_minimum_required(VERSION 3.16)
 +project(libwps CXX)
 +include(GNUInstallDirs)
@@ -28,15 +28,16 @@ know (MSVC); not the conversion tools
 +file(GLOB sources ${top}/src/lib/*.cpp)
 +add_library(${t} SHARED ${sources})
 +target_include_directories(${t} PRIVATE ${CMAKE_CURRENT_BINARY_DIR} ${top}/inc ${top}/src/lib)
-+target_compile_definitions(${t} PRIVATE HAVE_CONFIG_H LIBWPS_BUILD=1 $<$<BOOL:${WIN32}>:DLL_EXPORT>
-+  $<$<BOOL:${MSVC}>:_USE_MATH_DEFINES> $<$<BOOL:${WIN32}>:NOMINMAX>)
++target_compile_definitions(${t} PRIVATE HAVE_CONFIG_H BUILD_WPS=1 $<$<BOOL:${WIN32}>:DLL_EXPORT>
++  $<$<BOOL:${WIN32}>:_WINDLL>
++  $<$<BOOL:${WIN32}>:_USE_MATH_DEFINES> $<$<BOOL:${WIN32}>:NOMINMAX>)
 +target_link_libraries(${t} PRIVATE PkgConfig::deps)
 +if(TARGET Boost::headers)
 +  target_link_libraries(${t} PRIVATE Boost::headers)
 +endif()
 +set_target_properties(${t} PROPERTIES CXX_STANDARD 17)
 +install(TARGETS ${t})
-+file(GLOB headers ${top}/inc/libwps/*.h)
++file(GLOB headers ${top}/inc/libwps/*.h ${top}/inc/libwps/*.hxx)
 +install(FILES ${headers} DESTINATION ${CMAKE_INSTALL_INCLUDEDIR}/libwps-${api}/libwps)
 +set(prefix "\${pcfiledir}/../..")
 +set(exec_prefix "\${prefix}")
