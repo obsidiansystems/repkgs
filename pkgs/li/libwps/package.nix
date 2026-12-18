@@ -1,13 +1,32 @@
 # imports Microsoft Works and Quattro Pro documents
-{ package, pkgs }:
-package {
-  name = "libwps";
-  uses = [ "autotools" ];
-  autotools.flags = [
-    "--disable-werror"
-    "--without-docs"
-  ];
-  dependencies = [
-    pkgs.librevenge
-  ];
-}
+{
+  package,
+  pkgs,
+  platform,
+  on,
+}:
+let
+  # configure and libtool know no MSVC: there, the library through cmake.patch
+  msvc = platform.abi == "msvc";
+in
+package (
+  {
+    name = "libwps";
+    uses = [ (if msvc then "cmake" else "autotools") ];
+    patches = on msvc [ ./cmake.patch ];
+    dependencies = [
+      pkgs.librevenge
+    ];
+  }
+  // (
+    if msvc then
+      { cmake.root = "repkgs"; }
+    else
+      {
+        autotools.flags = [
+          "--disable-werror"
+          "--without-docs"
+        ];
+      }
+  )
+)
