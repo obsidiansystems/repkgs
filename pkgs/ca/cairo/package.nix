@@ -28,8 +28,15 @@ package {
     gtk_doc = false;
   }
   // (
-    # Windows' DirectWrite font backend; without it cairo's meson.build targets Windows 2000
-    if platform.os == "windows" then { dwrite = "enabled"; } else { }
+    # Windows' DirectWrite font backend; without it cairo's meson.build targets Windows 2000.
+    # Its C++ is built as C++11 by default, older than the MSVC STL's headers allow
+    if platform.os == "windows" then
+      {
+        dwrite = "enabled";
+        cpp_std = "c++17";
+      }
+    else
+      { }
   );
   dependencies = [
     pkgs.pixman
