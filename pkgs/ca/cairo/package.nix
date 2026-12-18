@@ -33,7 +33,7 @@ package {
     if platform.os == "windows" then
       {
         dwrite = "enabled";
-        cpp_std = "c++17";
+        cpp_std = "c++14"; # cairoint.h still says `register`, which C++17 dropped
       }
     else
       { }
