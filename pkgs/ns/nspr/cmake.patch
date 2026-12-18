@@ -3,7 +3,7 @@ does not know (MSVC), as configure sets NSPR up for an MSVC target
 
 --- a/repkgs/CMakeLists.txt
 +++ b/repkgs/CMakeLists.txt
-@@ -0,0 +1,88 @@
+@@ -0,0 +1,98 @@
 +# repkgs: NSPR for Windows as configure sets it up for an MSVC target (the WIN95 flavour,
 +# global threads only), its makefiles' sources, the .def files for the DLLs' exports, the
 +# public headers and nspr.pc as `make install` has them
@@ -45,12 +45,22 @@ does not know (MSVC), as configure sets NSPR up for an MSVC target
 +# configure's definitions for this target
 +set(defs XP_PC WIN32 WIN95 _PR_GLOBAL_THREADS_ONLY _PR_USE_STATIC_TLS _AMD64_ _CRT_SECURE_NO_WARNINGS
 +  _CRT_NONSTDC_NO_WARNINGS _CRT_SECURE_NO_DEPRECATE _CRT_NONSTDC_NO_DEPRECATE)
++# _pr_bld.h and _pl_bld.h as the makefiles write them, without a build date (reproducible)
++foreach(l nspr4 plc4 plds4)
++  if(l STREQUAL "nspr4")
++    set(h _pr_bld.h)
++  else()
++    set(h _pl_bld.h)
++  endif()
++  file(WRITE ${CMAKE_CURRENT_BINARY_DIR}/bld-${l}/${h}
++    "#define _BUILD_STRING \"\"\n#define _PRODUCTION \"${l}.dll\"\n")
++endforeach()
 +# prcpucfg.h is the platform's .cfg, as the makefiles copy it
 +configure_file(${top}/pr/include/md/_win95.cfg include/prcpucfg.h COPYONLY)
 +set(inc ${CMAKE_CURRENT_BINARY_DIR}/include ${top}/pr/include ${top}/pr/include/private
 +  ${top}/lib/ds ${top}/lib/libc/include)
 +add_library(nspr4 SHARED ${sources} ${p}/nspr.def)
-+target_include_directories(nspr4 PRIVATE ${inc})
++target_include_directories(nspr4 PRIVATE ${inc} ${CMAKE_CURRENT_BINARY_DIR}/bld-nspr4)
 +target_compile_definitions(nspr4 PRIVATE ${defs} _NSPR_BUILD_)
 +target_link_libraries(nspr4 PRIVATE advapi32 ws2_32 mswsock winmm)
 +add_library(plc4 SHARED
@@ -59,12 +69,12 @@ does not know (MSVC), as configure sets NSPR up for an MSVC target
 +  ${top}/lib/libc/src/strcmp.c ${top}/lib/libc/src/strchr.c ${top}/lib/libc/src/strpbrk.c
 +  ${top}/lib/libc/src/strstr.c ${top}/lib/libc/src/strtok.c ${top}/lib/libc/src/base64.c
 +  ${top}/lib/libc/src/plerror.c ${top}/lib/libc/src/plgetopt.c ${top}/lib/libc/src/plc.def)
-+target_include_directories(plc4 PRIVATE ${inc})
++target_include_directories(plc4 PRIVATE ${inc} ${CMAKE_CURRENT_BINARY_DIR}/bld-plc4)
 +target_compile_definitions(plc4 PRIVATE ${defs})
 +target_link_libraries(plc4 PRIVATE nspr4)
 +add_library(plds4 SHARED
 +  ${top}/lib/ds/plarena.c ${top}/lib/ds/plhash.c ${top}/lib/ds/plvrsion.c ${top}/lib/ds/plds.def)
-+target_include_directories(plds4 PRIVATE ${inc})
++target_include_directories(plds4 PRIVATE ${inc} ${CMAKE_CURRENT_BINARY_DIR}/bld-plds4)
 +target_compile_definitions(plds4 PRIVATE ${defs})
 +target_link_libraries(plds4 PRIVATE nspr4)
 +install(TARGETS nspr4 plc4 plds4)
