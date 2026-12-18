@@ -176,7 +176,7 @@ know (MSVC); not the conversion tools
 +  ${top}/src/lib/libetonyek_utils.cpp
 +  ${top}/src/lib/libetonyek_xml.cpp)
 +add_library(${t} SHARED ${sources})
-+target_include_directories(${t} PRIVATE ${CMAKE_CURRENT_BINARY_DIR} ${top}/inc ${top}/src/lib \${top}/src/lib/contexts)
++target_include_directories(${t} PRIVATE ${CMAKE_CURRENT_BINARY_DIR} ${top}/inc ${top}/src/lib ${top}/src/lib/contexts)
 +target_compile_definitions(${t} PRIVATE HAVE_CONFIG_H LIBETONYEK_BUILD=1 $<$<BOOL:${WIN32}>:DLL_EXPORT>
 +  $<$<BOOL:${WIN32}>:_WINDLL>
 +  $<$<BOOL:${WIN32}>:_USE_MATH_DEFINES> $<$<BOOL:${WIN32}>:NOMINMAX> WITH_LIBLANGTAG=1)
