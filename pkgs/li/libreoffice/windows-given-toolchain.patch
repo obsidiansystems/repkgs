@@ -11,6 +11,8 @@ Studio installation and Cygwin. configure is regenerated here too (autoconf 2.72
 - Link tests name their program conftest.exe: busybox-w32's test -s, unlike Cygwin's, does not
   find conftestexe.exe under conftestexe.
 - jpeglib.h is checked with stdio.h before it, as it requires.
+- CPP and CXXCPP for a given toolchain (`$CC -E`), for the preprocessor checks of system
+  libraries' headers.
 - ML_EXE, LINK_EXE and DUMPBIN_EXPORTS may be given (llvm-ml64, lld-link, llvm-readobj
   --coff-exports) rather than found beside cl.exe or on PATH as Visual Studio's.
 - --enable-python=system on Windows: PYTHON_VERSION from that Python, for pyuno's python.exe
@@ -196,7 +198,18 @@ Studio installation and Cygwin. configure is regenerated here too (autoconf 2.72
      fi
      if test -n "$with_lang" -a "$with_lang" != "en-US"; then
          if test -n "$with_package_format" -a "$with_package_format" != no; then
-@@ -10145,8 +10241,9 @@
+@@ -7692,6 +7788,10 @@
+ 
+     dnl Check whether there's a C pre-processor.
+     AC_PROG_CPP
++elif test -n "$with_msvc_tools"; then
++    dnl for the preprocessor checks of system libraries' headers (icu)
++    CPP=${CPP:-"$CC -E"}
++    CXXCPP=${CXXCPP:-"$CXX -E"}
+ fi
+ 
+ 
+@@ -10145,8 +10245,9 @@
  if test "$with_system_jpeg" = "yes"; then
      AC_MSG_RESULT([external])
      SYSTEM_LIBJPEG=TRUE
@@ -207,7 +220,7 @@ Studio installation and Cygwin. configure is regenerated here too (autoconf 2.72
      AC_CHECK_LIB(jpeg, jpeg_resync_to_restart, [ LIBJPEG_LIBS="-ljpeg" ],
          [AC_MSG_ERROR(jpeg library not found or functional)], [])
  else
-@@ -10821,6 +10918,14 @@
+@@ -10821,6 +10922,14 @@
  case $enable_python in
  system)
      SYSTEM_PYTHON=TRUE
@@ -222,7 +235,7 @@ Studio installation and Cygwin. configure is regenerated here too (autoconf 2.72
  
      if test "x$ac_cv_header_Python_h" != "xyes"; then
         AC_MSG_ERROR([Python headers not found. You probably want to set both the PYTHON_CFLAGS and PYTHON_LIBS environment variables.])
-@@ -12626,6 +12731,11 @@
+@@ -12626,6 +12735,11 @@
      AC_MSG_RESULT([yes])
  elif $GNUCP --version 2>/dev/null | grep "GNU fileutils" >/dev/null 2>/dev/null; then
      AC_MSG_RESULT([yes])
@@ -234,7 +247,7 @@ Studio installation and Cygwin. configure is regenerated here too (autoconf 2.72
  else
      case "$build_os" in
      darwin*|netbsd*|openbsd*|freebsd*|dragonfly*)
-@@ -12646,7 +12756,7 @@
+@@ -12646,7 +12760,7 @@
  dnl ***************************************
  dnl testing assembler path
  dnl ***************************************
@@ -243,7 +256,7 @@ Studio installation and Cygwin. configure is regenerated here too (autoconf 2.72
  if test "$_os" = "WINNT"; then
      case "$WIN_HOST_ARCH" in
      x86) assembler=ml.exe ;;
-@@ -12655,7 +12765,9 @@
+@@ -12655,7 +12769,9 @@
      esac
  
      AC_MSG_CHECKING([for the MSVC assembler ($assembler)])
@@ -254,7 +267,7 @@ Studio installation and Cygwin. configure is regenerated here too (autoconf 2.72
          ML_EXE=`win_short_path_for_make "$MSVC_HOST_PATH/$assembler"`
          AC_MSG_RESULT([$ML_EXE])
      else
-@@ -12664,6 +12776,10 @@
+@@ -12664,6 +12780,10 @@
  fi
  
  AC_SUBST(ML_EXE)
@@ -265,7 +278,7 @@ Studio installation and Cygwin. configure is regenerated here too (autoconf 2.72
  
  dnl ===================================================================
  dnl We need zip and unzip
-@@ -12680,7 +12796,8 @@
+@@ -12680,7 +12800,8 @@
  dnl ===================================================================
  dnl Zip must be a specific type for different build types.
  dnl ===================================================================
@@ -275,7 +288,7 @@ Studio installation and Cygwin. configure is regenerated here too (autoconf 2.72
      if test -n "`$ZIP -h | $GREP -i WinNT`"; then
          AC_MSG_ERROR([$ZIP is not the required Cygwin version of Info-ZIP's zip.exe.])
      fi
-@@ -16319,7 +16436,14 @@
+@@ -16319,7 +16440,14 @@
      ATL_INCLUDE=`win_short_path_for_make "$ATL_INCLUDE"`
  fi
  
@@ -680,7 +693,17 @@ Studio installation and Cygwin. configure is regenerated here too (autoconf 2.72
      fi
      if test -n "$with_lang" -a "$with_lang" != "en-US"; then
          if test -n "$with_package_format" -a "$with_package_format" != no; then
-@@ -25951,7 +26077,8 @@
+@@ -20579,6 +20705,9 @@
+ ac_link='$CC -o conftest$ac_exeext $CFLAGS $CPPFLAGS $LDFLAGS conftest.$ac_ext $LIBS >&5'
+ ac_compiler_gnu=$ac_cv_c_compiler_gnu
+ 
++elif test -n "$with_msvc_tools"; then
++        CPP=${CPP:-"$CC -E"}
++    CXXCPP=${CXXCPP:-"$CXX -E"}
+ fi
+ 
+ 
+@@ -25951,7 +26080,8 @@
      { printf "%s\n" "$as_me:${as_lineno-$LINENO}: result: external" >&5
  printf "%s\n" "external" >&6; }
      SYSTEM_LIBJPEG=TRUE
@@ -690,16 +713,16 @@ Studio installation and Cygwin. configure is regenerated here too (autoconf 2.72
  if test "x$ac_cv_header_jpeglib_h" = xyes
  then :
     LIBJPEG_CFLAGS=
-@@ -26179,7 +26306,7 @@
+@@ -26179,7 +26309,7 @@
              { printf "%s\n" "$as_me:${as_lineno-$LINENO}: checking whether the assembler ($NASM $NAFLAGS) works" >&5
  printf %s "checking whether the assembler ($NASM $NAFLAGS) works... " >&6; }
              cat > conftest.asm << EOF
 -            %line 26182 "configure"
-+            %line 26309 "configure"
++            %line 26312 "configure"
                      section .text
                      global  _main,main
              _main:
-@@ -34246,6 +34373,13 @@
+@@ -34246,6 +34376,13 @@
  case $enable_python in
  system)
      SYSTEM_PYTHON=TRUE
@@ -713,7 +736,7 @@ Studio installation and Cygwin. configure is regenerated here too (autoconf 2.72
  
      if test "x$ac_cv_header_Python_h" != "xyes"; then
         as_fn_error $? "Python headers not found. You probably want to set both the PYTHON_CFLAGS and PYTHON_LIBS environment variables." "$LINENO" 5
-@@ -45000,6 +45134,11 @@
+@@ -45000,6 +45137,11 @@
  elif $GNUCP --version 2>/dev/null | grep "GNU fileutils" >/dev/null 2>/dev/null; then
      { printf "%s\n" "$as_me:${as_lineno-$LINENO}: result: yes" >&5
  printf "%s\n" "yes" >&6; }
@@ -725,7 +748,7 @@ Studio installation and Cygwin. configure is regenerated here too (autoconf 2.72
  else
      case "$build_os" in
      darwin*|netbsd*|openbsd*|freebsd*|dragonfly*)
-@@ -45018,7 +45157,7 @@
+@@ -45018,7 +45160,7 @@
  
  
  
@@ -734,7 +757,7 @@ Studio installation and Cygwin. configure is regenerated here too (autoconf 2.72
  if test "$_os" = "WINNT"; then
      case "$WIN_HOST_ARCH" in
      x86) assembler=ml.exe ;;
-@@ -45028,7 +45167,10 @@
+@@ -45028,7 +45170,10 @@
  
      { printf "%s\n" "$as_me:${as_lineno-$LINENO}: checking for the MSVC assembler ($assembler)" >&5
  printf %s "checking for the MSVC assembler ($assembler)... " >&6; }
@@ -746,7 +769,7 @@ Studio installation and Cygwin. configure is regenerated here too (autoconf 2.72
          ML_EXE=`win_short_path_for_make "$MSVC_HOST_PATH/$assembler"`
          { printf "%s\n" "$as_me:${as_lineno-$LINENO}: result: $ML_EXE" >&5
  printf "%s\n" "$ML_EXE" >&6; }
-@@ -45039,6 +45181,10 @@
+@@ -45039,6 +45184,10 @@
  
  
  
@@ -757,7 +780,7 @@ Studio installation and Cygwin. configure is regenerated here too (autoconf 2.72
  # Extract the first word of "zip", so it can be a program name with args.
  set dummy zip; ac_word=$2
  { printf "%s\n" "$as_me:${as_lineno-$LINENO}: checking for $ac_word" >&5
-@@ -45138,7 +45284,7 @@
+@@ -45138,7 +45287,7 @@
  
  test -z "$UNZIP" && as_fn_error $? "unzip is required" "$LINENO" 5
  
@@ -766,7 +789,7 @@ Studio installation and Cygwin. configure is regenerated here too (autoconf 2.72
      if test -n "`$ZIP -h | $GREP -i WinNT`"; then
          as_fn_error $? "$ZIP is not the required Cygwin version of Info-ZIP's zip.exe." "$LINENO" 5
      fi
-@@ -54055,7 +54201,13 @@
+@@ -54055,7 +54204,13 @@
      ATL_INCLUDE=`win_short_path_for_make "$ATL_INCLUDE"`
  fi
  
