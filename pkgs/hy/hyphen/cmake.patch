@@ -1,0 +1,16 @@
+A CMake build of the library and its header, for toolchains autotools does not know (MSVC)
+
+--- a/repkgs/CMakeLists.txt
++++ b/repkgs/CMakeLists.txt
+@@ -0,0 +1,11 @@
++# repkgs: libhyphen and hyphen.h as `make install` has them (not the en_US patterns, which
++# take perl to generate)
++cmake_minimum_required(VERSION 3.16)
++project(hyphen C)
++include(GNUInstallDirs)
++set(top ${CMAKE_CURRENT_SOURCE_DIR}/..)
++add_library(hyphen SHARED ${top}/hnjalloc.c ${top}/hyphen.c)
++target_include_directories(hyphen PRIVATE ${top})
++set_target_properties(hyphen PROPERTIES WINDOWS_EXPORT_ALL_SYMBOLS ON VERSION 0.4.0 SOVERSION 0)
++install(TARGETS hyphen)
++install(FILES ${top}/hyphen.h DESTINATION ${CMAKE_INSTALL_INCLUDEDIR})

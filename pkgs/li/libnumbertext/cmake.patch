@@ -1,0 +1,39 @@
+A CMake build of the library, its headers, the language data and libnumbertext.pc, for
+toolchains autotools does not know (MSVC)
+
+--- a/repkgs/CMakeLists.txt
++++ b/repkgs/CMakeLists.txt
+@@ -0,0 +1,33 @@
++# repkgs: libnumbertext-1.0 with std::regex (not boost), its headers, the Soros programs and
++# libnumbertext.pc as `make install` has them (not spellout)
++cmake_minimum_required(VERSION 3.16)
++project(libnumbertext CXX)
++include(GNUInstallDirs)
++set(top ${CMAKE_CURRENT_SOURCE_DIR}/..)
++file(READ ${top}/configure.ac ac)
++foreach(part major minor micro)
++  string(REGEX MATCH "numbertext_version_${part}\\],\\[([0-9]+)" _ "${ac}")
++  string(TOUPPER ${part} P)
++  set(NUMBERTEXT_${P}_VERSION ${CMAKE_MATCH_1})
++endforeach()
++set(VERSION ${NUMBERTEXT_MAJOR_VERSION}.${NUMBERTEXT_MINOR_VERSION}.${NUMBERTEXT_MICRO_VERSION})
++set(NUMBERTEXT_VERSION ${VERSION})
++set(NUMBERTEXT_BOOST "")
++set(s ${top}/src)
++configure_file(${s}/numbertext-version.h.in numbertext-version.h @ONLY)
++add_library(numbertext-1.0 SHARED ${s}/Soros.cxx ${s}/Numbertext.cxx)
++target_include_directories(numbertext-1.0 PRIVATE ${CMAKE_CURRENT_BINARY_DIR} ${s})
++set_target_properties(numbertext-1.0 PROPERTIES CXX_STANDARD 11 WINDOWS_EXPORT_ALL_SYMBOLS ON)
++install(TARGETS numbertext-1.0)
++install(FILES ${s}/Soros.hxx ${s}/Numbertext.hxx ${CMAKE_CURRENT_BINARY_DIR}/numbertext-version.h
++  DESTINATION ${CMAKE_INSTALL_INCLUDEDIR}/libnumbertext)
++file(GLOB sor ${top}/data/*.sor)
++install(FILES ${sor} DESTINATION ${CMAKE_INSTALL_DATADIR}/libnumbertext)
++set(prefix "\${pcfiledir}/../..")
++set(exec_prefix "\${prefix}")
++set(libdir "\${prefix}/${CMAKE_INSTALL_LIBDIR}")
++set(includedir "\${prefix}/${CMAKE_INSTALL_INCLUDEDIR}")
++set(datarootdir "\${prefix}/${CMAKE_INSTALL_DATAROOTDIR}")
++set(datadir "\${datarootdir}")
++configure_file(${top}/libnumbertext.pc.in libnumbertext.pc @ONLY)
++install(FILES ${CMAKE_CURRENT_BINARY_DIR}/libnumbertext.pc DESTINATION ${CMAKE_INSTALL_LIBDIR}/pkgconfig)

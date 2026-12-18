@@ -209,7 +209,8 @@ package {
       "--with-galleries=no"
       "--with-theme=colibre"
       "--disable-ccache"
-      "--disable-odk"
+      "--enable-odk" # the SDK: headers, IDL, unoidl-write and friends, in instdir/sdk
+      "--disable-gpgmepp" # OpenPGP signing; NSS does X.509
       "--disable-dbus"
       "--disable-cups"
       "--disable-gstreamer-1-0"
@@ -231,7 +232,6 @@ package {
       "--disable-dconf"
       "--disable-gio"
       "--disable-randr"
-      "--disable-database-connectivity"
       "--disable-cve-tests"
       "--disable-zxing"
       "--disable-scripting-beanshell"
@@ -239,7 +239,6 @@ package {
       "--disable-ext-wiki-publisher"
       "--disable-librelogo"
       "--disable-epm"
-      "--disable-nss"
       "--without-gssapi"
       "--without-krb5"
       "--without-system-libs"
@@ -344,6 +343,7 @@ package {
     pkgs.md4c
     pkgs.mdds
     pkgs.mythes
+    pkgs.nss
     pkgs.openssl
     pkgs.redland
     pkgs.sqlite
