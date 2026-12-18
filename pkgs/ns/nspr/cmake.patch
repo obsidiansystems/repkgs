@@ -3,7 +3,7 @@ does not know (MSVC), as configure sets NSPR up for an MSVC target
 
 --- a/repkgs/CMakeLists.txt
 +++ b/repkgs/CMakeLists.txt
-@@ -0,0 +1,98 @@
+@@ -0,0 +1,100 @@
 +# repkgs: NSPR for Windows as configure sets it up for an MSVC target (the WIN95 flavour,
 +# global threads only), its makefiles' sources, the .def files for the DLLs' exports, the
 +# public headers and nspr.pc as `make install` has them
@@ -36,6 +36,8 @@ does not know (MSVC), as configure sets NSPR up for an MSVC target
 +  ${p}/misc/prtpool.c ${p}/misc/prtrace.c ${p}/misc/pripcsem.c
 +  ${p}/threads/prcmon.c ${p}/threads/prdump.c ${p}/threads/prmon.c ${p}/threads/prsem.c
 +  ${p}/threads/prrwlock.c ${p}/threads/prcthr.c ${p}/threads/prtpd.c
++  ${p}/threads/combined/prucpu.c ${p}/threads/combined/prucv.c ${p}/threads/combined/prulock.c
++  ${p}/threads/combined/prustack.c ${p}/threads/combined/pruthr.c
 +  # md/windows/objs.mk for WIN95
 +  ${p}/md/windows/ntmisc.c ${p}/md/windows/ntsec.c ${p}/md/windows/ntsem.c
 +  ${p}/md/windows/ntinrval.c ${p}/md/windows/ntgc.c ${p}/md/windows/w95thred.c
