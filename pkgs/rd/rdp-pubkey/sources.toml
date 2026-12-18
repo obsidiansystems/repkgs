@@ -1,0 +1,12 @@
+[upstream]
+purl = "pkg:github/nix-windows/rdp-pubkey"
+
+# no releases yet: a commit of main
+[[source]]
+key = "default"
+url = "https://github.com/nix-windows/rdp-pubkey/archive/{rev}.tar.gz"
+hash = "sha256-7PHuZ3LnY+kRtuTJOrzmPKsvf1Hz2bkDdmUvJntrDuE="
+
+[pin]
+version = "0.1.0-unstable-2026-12-18"
+rev = "9949a4dd92f3dae1067294ea84964f3c41a1eb48"
