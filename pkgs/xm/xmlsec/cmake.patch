@@ -3,7 +3,7 @@ library and the MSCNG backend as LibreOffice's Windows build configures them, wi
 
 --- a/CMakeLists.txt
 +++ b/CMakeLists.txt
-@@ -0,0 +1,66 @@
+@@ -0,0 +1,69 @@
 +# The library and its MSCNG (Windows CNG) crypto backend for MSVC, as win32/Makefile.msvc builds
 +# them with the options LibreOffice passes win32/configure.js (crypto=mscng xslt=no iconv=no
 +# static=no): two DLLs, headers under include/xmlsec1, and .pc files.
@@ -26,7 +26,10 @@ library and the MSCNG backend as LibreOffice's Windows build configures them, wi
 +target_compile_definitions(xmlsec PUBLIC ${XMLSEC_FEATURES} PRIVATE ${XMLSEC_PRIVATE} IN_XMLSEC)
 +target_link_libraries(xmlsec PUBLIC LibXml2::LibXml2 PRIVATE bcrypt ws2_32)
 +
++# with the core's string constants compiled in, as Makefile.msvc does: in a crypto DLL
++# XMLSEC_EXPORT_VAR is a plain extern, which an import library cannot satisfy
 +file(GLOB mscng_sources src/mscng/*.c)
++list(APPEND mscng_sources src/strings.c)
 +add_library(xmlsec-mscng SHARED ${mscng_sources})
 +set_target_properties(xmlsec-mscng PROPERTIES OUTPUT_NAME libxmlsec-mscng)
 +target_include_directories(xmlsec-mscng PRIVATE include .)
