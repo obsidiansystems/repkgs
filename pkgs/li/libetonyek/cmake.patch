@@ -1,0 +1,195 @@
+A CMake build of the library, its headers and .pc file, for toolchains autotools does not
+know (MSVC); not the conversion tools
+
+--- a/repkgs/CMakeLists.txt
++++ b/repkgs/CMakeLists.txt
+@@ -0,0 +1,189 @@
++# repkgs: libetonyek as `make install` has it (not its conversion tools), exporting through
++# DLL_EXPORT and LIBETONYEK_BUILD as libtool's Windows build does
++cmake_minimum_required(VERSION 3.16)
++project(libetonyek CXX)
++include(GNUInstallDirs)
++set(top ${CMAKE_CURRENT_SOURCE_DIR}/..)
++file(READ ${top}/configure.ac ac)
++foreach(part major minor micro)
++  string(REGEX MATCH "libetonyek_version_${part}\\],\\[([0-9]+)" _ "${ac}")
++  set(${part} ${CMAKE_MATCH_1})
++endforeach()
++set(ETONYEK_MAJOR_VERSION ${major})
++set(ETONYEK_MINOR_VERSION ${minor})
++set(VERSION ${major}.${minor}.${micro})
++set(api ${major}.${minor})
++find_package(PkgConfig REQUIRED)
++pkg_check_modules(deps REQUIRED IMPORTED_TARGET librevenge-0.0 libxml-2.0 zlib liblangtag mdds-3.0)
++find_package(Boost CONFIG)
++# glm has a CMake package, no .pc
++find_package(glm REQUIRED CONFIG)
++file(WRITE ${CMAKE_CURRENT_BINARY_DIR}/config.h
++  "#define VERSION \"${VERSION}\"\n#define PACKAGE \"libetonyek\"\n#define HAVE_STDINT_H 1\n#define HAVE_INTTYPES_H 1\n#define HAVE_STRING_H 1\n#define HAVE_STDLIB_H 1\n#define HAVE_LIMITS_H 1\n#define HAVE_CXX11 1\n")
++string(REGEX REPLACE "^lib" "" t libetonyek-${api})
++set(sources
++  ${top}/src/lib/EtonyekDocument.cpp
++  ${top}/src/lib/IWAField.cpp
++  ${top}/src/lib/IWAMessage.cpp
++  ${top}/src/lib/IWAObjectIndex.cpp
++  ${top}/src/lib/IWAParser.cpp
++  ${top}/src/lib/IWAReader.cpp
++  ${top}/src/lib/IWASnappyStream.cpp
++  ${top}/src/lib/IWAText.cpp
++  ${top}/src/lib/IWORKChainedTokenizer.cpp
++  ${top}/src/lib/IWORKChart.cpp
++  ${top}/src/lib/IWORKCollector.cpp
++  ${top}/src/lib/IWORKDictionary.cpp
++  ${top}/src/lib/IWORKDiscardContext.cpp
++  ${top}/src/lib/IWORKDocumentInterface.cpp
++  ${top}/src/lib/IWORKFormula.cpp
++  ${top}/src/lib/IWORKLanguageManager.cpp
++  ${top}/src/lib/IWORKMemoryStream.cpp
++  ${top}/src/lib/IWORKOutputElements.cpp
++  ${top}/src/lib/IWORKOutputManager.cpp
++  ${top}/src/lib/IWORKParser.cpp
++  ${top}/src/lib/IWORKPath.cpp
++  ${top}/src/lib/IWORKPresentationRedirector.cpp
++  ${top}/src/lib/IWORKProperties.cpp
++  ${top}/src/lib/IWORKPropertyHandler.cpp
++  ${top}/src/lib/IWORKPropertyMap.cpp
++  ${top}/src/lib/IWORKRecorder.cpp
++  ${top}/src/lib/IWORKShape.cpp
++  ${top}/src/lib/IWORKSpreadsheetRedirector.cpp
++  ${top}/src/lib/IWORKStyle.cpp
++  ${top}/src/lib/IWORKStyleStack.cpp
++  ${top}/src/lib/IWORKStylesheet.cpp
++  ${top}/src/lib/IWORKSubDirStream.cpp
++  ${top}/src/lib/IWORKTable.cpp
++  ${top}/src/lib/IWORKTableRecorder.cpp
++  ${top}/src/lib/IWORKText.cpp
++  ${top}/src/lib/IWORKTextRecorder.cpp
++  ${top}/src/lib/IWORKTextRedirector.cpp
++  ${top}/src/lib/IWORKToken.cpp
++  ${top}/src/lib/IWORKTokenizer.cpp
++  ${top}/src/lib/IWORKTokenizerBase.cpp
++  ${top}/src/lib/IWORKTransformation.cpp
++  ${top}/src/lib/IWORKTypes.cpp
++  ${top}/src/lib/IWORKXMLContext.cpp
++  ${top}/src/lib/IWORKXMLContextBase.cpp
++  ${top}/src/lib/IWORKXMLParserState.cpp
++  ${top}/src/lib/IWORKZlibStream.cpp
++  ${top}/src/lib/KEY1Dictionary.cpp
++  ${top}/src/lib/KEY1Parser.cpp
++  ${top}/src/lib/KEY1ParserState.cpp
++  ${top}/src/lib/KEY1Token.cpp
++  ${top}/src/lib/KEY2Dictionary.cpp
++  ${top}/src/lib/KEY2Parser.cpp
++  ${top}/src/lib/KEY2ParserState.cpp
++  ${top}/src/lib/KEY2Token.cpp
++  ${top}/src/lib/KEY6Parser.cpp
++  ${top}/src/lib/KEYCollector.cpp
++  ${top}/src/lib/KEYProperties.cpp
++  ${top}/src/lib/KEYTypes.cpp
++  ${top}/src/lib/NUM1Dictionary.cpp
++  ${top}/src/lib/NUM1Parser.cpp
++  ${top}/src/lib/NUM1ParserState.cpp
++  ${top}/src/lib/NUM1Token.cpp
++  ${top}/src/lib/NUM3Parser.cpp
++  ${top}/src/lib/NUMCollector.cpp
++  ${top}/src/lib/PAG1Dictionary.cpp
++  ${top}/src/lib/PAG1Parser.cpp
++  ${top}/src/lib/PAG1ParserState.cpp
++  ${top}/src/lib/PAG1Token.cpp
++  ${top}/src/lib/PAG5Parser.cpp
++  ${top}/src/lib/PAGCollector.cpp
++  ${top}/src/lib/PAGProperties.cpp
++  ${top}/src/lib/PAGTypes.cpp
++  ${top}/src/lib/contexts/IWORKBezierElement.cpp
++  ${top}/src/lib/contexts/IWORKBinaryElement.cpp
++  ${top}/src/lib/contexts/IWORKBrContext.cpp
++  ${top}/src/lib/contexts/IWORKCalcEngineContext.cpp
++  ${top}/src/lib/contexts/IWORKCellCommentDrawableInfoElement.cpp
++  ${top}/src/lib/contexts/IWORKChartInfoElement.cpp
++  ${top}/src/lib/contexts/IWORKColorElement.cpp
++  ${top}/src/lib/contexts/IWORKCoreImageFilterDescriptorElement.cpp
++  ${top}/src/lib/contexts/IWORKDataElement.cpp
++  ${top}/src/lib/contexts/IWORKFieldElement.cpp
++  ${top}/src/lib/contexts/IWORKFillElement.cpp
++  ${top}/src/lib/contexts/IWORKFilteredImageElement.cpp
++  ${top}/src/lib/contexts/IWORKFormatElement.cpp
++  ${top}/src/lib/contexts/IWORKFormulaElement.cpp
++  ${top}/src/lib/contexts/IWORKGeometryElement.cpp
++  ${top}/src/lib/contexts/IWORKGroupElement.cpp
++  ${top}/src/lib/contexts/IWORKHeaderFooterContext.cpp
++  ${top}/src/lib/contexts/IWORKImageContext.cpp
++  ${top}/src/lib/contexts/IWORKImageElement.cpp
++  ${top}/src/lib/contexts/IWORKLayoutElement.cpp
++  ${top}/src/lib/contexts/IWORKLineElement.cpp
++  ${top}/src/lib/contexts/IWORKLineEndElement.cpp
++  ${top}/src/lib/contexts/IWORKLinkElement.cpp
++  ${top}/src/lib/contexts/IWORKListLabelGeometriesProperty.cpp
++  ${top}/src/lib/contexts/IWORKListLabelGeometryElement.cpp
++  ${top}/src/lib/contexts/IWORKListLabelIndentsProperty.cpp
++  ${top}/src/lib/contexts/IWORKListLabelTypeinfoElement.cpp
++  ${top}/src/lib/contexts/IWORKListLabelTypesProperty.cpp
++  ${top}/src/lib/contexts/IWORKListTextIndentsProperty.cpp
++  ${top}/src/lib/contexts/IWORKMediaElement.cpp
++  ${top}/src/lib/contexts/IWORKMetadataElement.cpp
++  ${top}/src/lib/contexts/IWORKNumberConverter.cpp
++  ${top}/src/lib/contexts/IWORKPElement.cpp
++  ${top}/src/lib/contexts/IWORKPathElement.cpp
++  ${top}/src/lib/contexts/IWORKPositionElement.cpp
++  ${top}/src/lib/contexts/IWORKPropertyContextBase.cpp
++  ${top}/src/lib/contexts/IWORKPropertyMapElement.cpp
++  ${top}/src/lib/contexts/IWORKRefContext.cpp
++  ${top}/src/lib/contexts/IWORKShapeContext.cpp
++  ${top}/src/lib/contexts/IWORKSizeElement.cpp
++  ${top}/src/lib/contexts/IWORKSpanElement.cpp
++  ${top}/src/lib/contexts/IWORKStringElement.cpp
++  ${top}/src/lib/contexts/IWORKStrokeContext.cpp
++  ${top}/src/lib/contexts/IWORKStyleContext.cpp
++  ${top}/src/lib/contexts/IWORKStyleRefContext.cpp
++  ${top}/src/lib/contexts/IWORKStylesContext.cpp
++  ${top}/src/lib/contexts/IWORKStylesheetBase.cpp
++  ${top}/src/lib/contexts/IWORKTabElement.cpp
++  ${top}/src/lib/contexts/IWORKTableInfoElement.cpp
++  ${top}/src/lib/contexts/IWORKTabsElement.cpp
++  ${top}/src/lib/contexts/IWORKTabularInfoElement.cpp
++  ${top}/src/lib/contexts/IWORKTabularModelElement.cpp
++  ${top}/src/lib/contexts/IWORKTextBodyElement.cpp
++  ${top}/src/lib/contexts/IWORKTextElement.cpp
++  ${top}/src/lib/contexts/IWORKTextLabelElement.cpp
++  ${top}/src/lib/contexts/IWORKTextStorageElement.cpp
++  ${top}/src/lib/contexts/IWORKUnfilteredElement.cpp
++  ${top}/src/lib/contexts/IWORKWrapElement.cpp
++  ${top}/src/lib/contexts/KEY1ContentElement.cpp
++  ${top}/src/lib/contexts/KEY1DivElement.cpp
++  ${top}/src/lib/contexts/KEY1FillElement.cpp
++  ${top}/src/lib/contexts/KEY1SpanElement.cpp
++  ${top}/src/lib/contexts/KEY1StringConverter.cpp
++  ${top}/src/lib/contexts/KEY1StylesContext.cpp
++  ${top}/src/lib/contexts/KEY1TableElement.cpp
++  ${top}/src/lib/contexts/KEY2StyleContext.cpp
++  ${top}/src/lib/contexts/PAG1AnnotationContext.cpp
++  ${top}/src/lib/contexts/PAG1AnnotationElement.cpp
++  ${top}/src/lib/contexts/PAG1FootnotesElement.cpp
++  ${top}/src/lib/contexts/PAG1ShapeContext.cpp
++  ${top}/src/lib/contexts/PAG1StyleContext.cpp
++  ${top}/src/lib/contexts/PAG1TextStorageElement.cpp
++  ${top}/src/lib/libetonyek_utils.cpp
++  ${top}/src/lib/libetonyek_xml.cpp)
++add_library(${t} SHARED ${sources})
++target_include_directories(${t} PRIVATE ${CMAKE_CURRENT_BINARY_DIR} ${top}/inc ${top}/src/lib \${top}/src/lib/contexts)
++target_compile_definitions(${t} PRIVATE HAVE_CONFIG_H LIBETONYEK_BUILD=1 $<$<BOOL:${WIN32}>:DLL_EXPORT>
++  $<$<BOOL:${WIN32}>:_WINDLL>
++  $<$<BOOL:${WIN32}>:_USE_MATH_DEFINES> $<$<BOOL:${WIN32}>:NOMINMAX> WITH_LIBLANGTAG=1)
++target_link_libraries(${t} PRIVATE PkgConfig::deps glm::glm)
++if(TARGET Boost::headers)
++  target_link_libraries(${t} PRIVATE Boost::headers)
++endif()
++set_target_properties(${t} PROPERTIES CXX_STANDARD 17)
++install(TARGETS ${t})
++file(GLOB headers ${top}/inc/libetonyek/*.h ${top}/inc/libetonyek/*.hxx)
++install(FILES ${headers} DESTINATION ${CMAKE_INSTALL_INCLUDEDIR}/libetonyek-${api}/libetonyek)
++set(prefix "\${pcfiledir}/../..")
++set(exec_prefix "\${prefix}")
++set(libdir "\${prefix}/${CMAKE_INSTALL_LIBDIR}")
++set(includedir "\${prefix}/${CMAKE_INSTALL_INCLUDEDIR}")
++configure_file(${top}/libetonyek.pc.in libetonyek-${api}.pc @ONLY)
++install(FILES ${CMAKE_CURRENT_BINARY_DIR}/libetonyek-${api}.pc DESTINATION ${CMAKE_INSTALL_LIBDIR}/pkgconfig)
