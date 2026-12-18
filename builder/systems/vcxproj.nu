@@ -121,8 +121,9 @@ def project [c: record, file: string, props: record]: nothing -> record {
     let rcdirs = ([($it.path | path dirname)] ++ (list $it.meta.AdditionalIncludeDirectories? | each {|i| msbuild win-path $i $dir }) | each {|d| $"/I (shq $d)" } | str join ' ')
     {out: $o, text: $"build (nq $o): rc (nq $it.path)\n  flags = (rc-flags $it.meta $dir | each { shq $in } | str join ' ')\n  rcflags = ($rcdirs)\n"}
   })
-  # <CustomBuild>: a command line (ml64, a generator) with declared Outputs; .obj outputs are linked
-  let custom = (do $live CustomBuild | each {|it|
+  # <CustomBuild>: a command line (ml64, a generator) with declared Outputs; .obj outputs are linked.
+  # Without a Command (documents listed in the project) MSBuild skips the item, and so does this
+  let custom = (do $live CustomBuild | where { ($in.meta.Command? | default "" | str trim) != "" } | each {|it|
     let outs = (list $it.meta.Outputs? | each { msbuild win-path $in $dir })
     let cmd = ($it.meta.Command | str replace -a '\' '/' | str replace -r '^ml64 ' 'llvm-ml64 ' | str replace -r '^ml ' 'llvm-ml ')
     {out: ($outs | where { $in =~ '\.obj$' }), text: $"build ($outs | each { nq $in } | str join ' '): custom (nq $it.path)\n  cmd = ($cmd)\n"}
