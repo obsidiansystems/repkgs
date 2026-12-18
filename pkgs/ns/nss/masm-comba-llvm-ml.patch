@@ -1,0 +1,16 @@
+freebl: mp_comba_amd64_masm.asm for llvm-ml as well as ml64
+
+EXTERN rather than EXTERNDEF for memcpy, which llvm-ml does not take with a type; the module
+uses it, so the two mean the same here.
+
+--- a/nss/lib/freebl/mpi/mp_comba_amd64_masm.asm
++++ b/nss/lib/freebl/mpi/mp_comba_amd64_masm.asm
+@@ -21,7 +21,7 @@
+ 
+ .CODE
+ 
+-externdef memcpy:PROC
++EXTERN memcpy:PROC
+ 
+ public s_mp_mul_comba_4
+ public s_mp_mul_comba_8

@@ -33,6 +33,12 @@ package (
   // (
     if msvc then
       {
+        # freebl's MASM for llvm-ml (llvm-ml64), the assembler here: each also assembles with ml64
+        patches = [
+          ./masm-aes-llvm-ml.patch
+          ./masm-gcm-llvm-ml.patch
+          ./masm-comba-llvm-ml.patch
+        ];
         # gyp's clang_cl mode: clang-cl, lld-link and llvm-lib, as build.sh --clang-cl uses them
         phases = [
           "nssmsvc.gyp"
@@ -60,6 +66,7 @@ package (
         buildDependencies = [
           buildPkgs.python-gyp-next
           buildPkgs.ninja
+          buildPkgs.perl # certdata.perl, the built-in roots
         ];
       }
     else

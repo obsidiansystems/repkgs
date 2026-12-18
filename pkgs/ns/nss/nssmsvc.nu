@@ -7,9 +7,9 @@ use core.nu *
 # is a directory with clang-cl, lld-link and llvm-lib (from $env, set by package.nix)
 export def --env gyp []: nothing -> nothing {
   let c = (ctx)
-  let nspr = ($c.deps | where name == nspr | get 0.dev)
-  let sqlite = ($c.deps | where name == sqlite | get 0.dev)
-  let zlib = ($c.deps | where name == zlib | get 0.dev)
+  let nspr = ($c.deps | where name == nspr | get 0.dev | str replace -a '\' '/')
+  let sqlite = ($c.deps | where name == sqlite | get 0.dev | str replace -a '\' '/')
+  let zlib = ($c.deps | where name == zlib | get 0.dev | str replace -a '\' '/')
   let bin = $"($env.NIX_BUILD_TOP)/llvm-bin"
   mkdir $bin
   ^cp $env.CLANG_CL $"($bin)/clang-cl.exe"
@@ -65,8 +65,13 @@ export def install []: nothing -> nothing {
   let dist = $"($c.src)/dist"
   mkdir $"($c.out)/lib/pkgconfig" $"($c.out)/include" $"($c.out)/bin"
   ^cp -r $"($dist)/public/nss" $"($c.out)/include/nss"
+  # gyp names import libraries <dll>.lib (nss3.dll.lib): <name>.lib, as -lnss3 and the .pc look
+  # for them; static libraries (mozpkix) as they are
   for f in (ls $"($dist)/Release/lib" | where name =~ '\.(dll|lib)$' | get name) {
-    ^cp $f $"($c.out)/(if ($f | str ends-with '.dll') { 'bin' } else { 'lib' })/"
+    let b = ($f | path basename)
+    if ($b | str ends-with '.dll') { ^cp $f $"($c.out)/bin/" } else {
+      ^cp $f $"($c.out)/lib/($b | str replace -r '\.dll\.lib$' '.lib')"
+    }
   }
   for b in [certutil pk12util modutil] {
     if ($"($dist)/Release/bin/($b).exe" | path exists) { ^cp $"($dist)/Release/bin/($b).exe" $"($c.out)/bin/" }
