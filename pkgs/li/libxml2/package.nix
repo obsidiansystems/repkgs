@@ -12,7 +12,9 @@ package (
   {
     name = "libxml2";
     uses = [ (if msvc then "cmake" else "autotools") ];
-    dependencies = [ pkgs.zlib ]
+    dependencies = [
+      pkgs.zlib
+    ]
     ++ on (!msvc) [ pkgs.xz ]
     ++ on (platform.os == "windows" && !msvc) [ pkgs.libiconv ];
   }
@@ -30,5 +32,16 @@ package (
       # the default catalogs, as --sysconfdir=/etc does above, rather than the prefix's
       CMAKE_INSTALL_SYSCONFDIR = "/etc";
     };
+    # the CMake build names the import library libxml2.lib for MSVC, but its .pc says -lxml2
+    phases.after."cmake.install" = [
+      {
+        name = "msvc-pc-libs";
+        run = ''
+          for f in (glob $"($c.out)/lib/pkgconfig/*.pc") {
+            open --raw $f | str replace -a -r '-lxml2\b' '-llibxml2' | save -f $f
+          }
+        '';
+      }
+    ];
   }
 )
