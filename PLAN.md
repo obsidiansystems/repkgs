@@ -564,6 +564,10 @@ world rebuild and Quake; each was worked around or patched narrowly, and wants a
 - Nix on Windows: `nix build -o <link>` / `nix-build -o` don't register their links in
   `gcroots\auto` (it is empty on the box), so result links don't protect their outputs from
   the GC; and `state\temproots` keeps a file per finished process (1285 on the box).
+- WFVM: registry values a configuration stops declaring are left on the machine ("no longer
+  declared, left as it is"), so dropping a setting (TightVNC's, `DisableCAD`, 2026-12-18)
+  doesn't undo it; wants a way to declare values to remove, or to remove values a previous
+  generation set and the new one doesn't (services already are).
 - repkgs' Windows sshd: `ssh -N` (no command, port forwarding only) still starts the default
   shell (a PowerShell banner appears).
 - repkgs' LibreOffice: document signing and signature verification (xmlsec + NSS on Linux,
