@@ -1,0 +1,88 @@
+A CMake build of the library, its headers and redland.pc, for toolchains autotools does not
+know (MSVC), from the Windows configuration header upstream keeps
+
+--- a/repkgs/CMakeLists.txt
++++ b/repkgs/CMakeLists.txt
+@@ -0,0 +1,82 @@
++# repkgs: librdf, not modular, with the memory, hashes, trees, file and SQLite storages and
++# internal digests, from the Windows configuration header upstream keeps (win32_rdf_config.h.in);
++# headers and redland.pc as `make install` has them
++cmake_minimum_required(VERSION 3.16)
++project(redland C)
++include(GNUInstallDirs)
++set(top ${CMAKE_CURRENT_SOURCE_DIR}/..)
++set(s ${top}/src)
++file(READ ${top}/configure.ac ac)
++string(REGEX MATCH "AC_INIT\\(\\[?Redland librdf RDF API Library\\]?, *\\[?([0-9]+)\\.([0-9]+)\\.([0-9]+)" _ "${ac}")
++set(LIBRDF_VERSION_MAJOR ${CMAKE_MATCH_1})
++set(LIBRDF_VERSION_MINOR ${CMAKE_MATCH_2})
++set(LIBRDF_VERSION_RELEASE ${CMAKE_MATCH_3})
++set(VERSION ${LIBRDF_VERSION_MAJOR}.${LIBRDF_VERSION_MINOR}.${LIBRDF_VERSION_RELEASE})
++math(EXPR LIBRDF_VERSION_DECIMAL
++  "${LIBRDF_VERSION_MAJOR} * 10000 + ${LIBRDF_VERSION_MINOR} * 100 + ${LIBRDF_VERSION_RELEASE}")
++find_package(PkgConfig REQUIRED)
++pkg_check_modules(deps REQUIRED IMPORTED_TARGET raptor2 rasqal sqlite3)
++configure_file(${s}/win32_rdf_config.h.in win32_rdf_config.h @ONLY)
++configure_file(${s}/librdf.h.in librdf.h @ONLY)
++set(sources
++  ${s}/rdf_init.c
++  ${s}/rdf_raptor.c
++  ${s}/rdf_uri.c
++  ${s}/rdf_digest.c
++  ${s}/rdf_hash.c
++  ${s}/rdf_hash_cursor.c
++  ${s}/rdf_hash_memory.c
++  ${s}/rdf_model.c
++  ${s}/rdf_model_storage.c
++  ${s}/rdf_iterator.c
++  ${s}/rdf_concepts.c
++  ${s}/rdf_list.c
++  ${s}/rdf_storage.c
++  ${s}/rdf_storage_sql.c
++  ${s}/rdf_stream.c
++  ${s}/rdf_parser.c
++  ${s}/rdf_parser_raptor.c
++  ${s}/rdf_heuristics.c
++  ${s}/rdf_files.c
++  ${s}/rdf_utf8.c
++  ${s}/rdf_query.c
++  ${s}/rdf_query_results.c
++  ${s}/rdf_query_rasqal.c
++  ${s}/rdf_serializer.c
++  ${s}/rdf_serializer_raptor.c
++  ${s}/rdf_log.c
++  ${s}/rdf_node_common.c
++  ${s}/rdf_statement_common.c
++  ${s}/rdf_node.c
++  ${s}/rdf_statement.c
++  ${s}/rdf_storage_list.c
++  ${s}/rdf_storage_hashes.c
++  ${s}/rdf_storage_trees.c
++  ${s}/rdf_storage_file.c
++  ${s}/rdf_storage_sqlite.c
++  ${s}/rdf_hash_bdb.c
++  ${s}/rdf_digest_md5.c
++  ${s}/rdf_digest_sha1.c
++)
++add_library(rdf SHARED ${sources})
++target_include_directories(rdf PRIVATE ${CMAKE_CURRENT_BINARY_DIR} ${s})
++target_compile_definitions(rdf PRIVATE WIN32 LIBRDF_INTERNAL _CRT_SECURE_NO_WARNINGS)
++target_link_libraries(rdf PRIVATE PkgConfig::deps)
++install(TARGETS rdf)
++set(headers redland.h rdf_init.h rdf_raptor.h rdf_uri.h rdf_node.h rdf_statement.h
++  rdf_concepts.h rdf_model.h rdf_iterator.h rdf_storage.h rdf_storage_module.h rdf_stream.h
++  rdf_parser.h rdf_utf8.h rdf_query.h rdf_serializer.h rdf_log.h rdf_digest.h rdf_hash.h
++  rdf_list.h)
++list(TRANSFORM headers PREPEND ${s}/)
++install(FILES ${headers} ${CMAKE_CURRENT_BINARY_DIR}/librdf.h DESTINATION ${CMAKE_INSTALL_INCLUDEDIR})
++install(FILES ${top}/Redland.i DESTINATION ${CMAKE_INSTALL_DATADIR}/redland)
++set(prefix "\${pcfiledir}/../..")
++set(exec_prefix "\${prefix}")
++set(libdir "\${prefix}/${CMAKE_INSTALL_LIBDIR}")
++set(includedir "\${prefix}/${CMAKE_INSTALL_INCLUDEDIR}")
++set(HAVE_RAPTOR2_API 1)
++set(RAPTOR_MIN_VERSION 2.0.7)
++set(RASQAL_MIN_VERSION 0.9.25)
++set(RASQAL_MAX_VERSION 0.9.99)
++configure_file(${top}/redland.pc.in redland.pc @ONLY)
++install(FILES ${CMAKE_CURRENT_BINARY_DIR}/redland.pc DESTINATION ${CMAKE_INSTALL_LIBDIR}/pkgconfig)
