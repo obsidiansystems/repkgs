@@ -82,7 +82,9 @@ let
     "zxcvbn-c"
     # cpython314's own
     "libffi"
-  ];
+  ]
+  # xmlsec is LibreOffice's own on Linux, from this set on Windows (its MSCNG backend)
+  ++ on windows [ "xmlsec" ];
   # the --with-system-<name> for an external, where it is not the external's own name. null: it
   # has none, another's switch covers it (icu, libxml, liblangtag, cairo, redland) or
   # --enable-python=system does
@@ -517,7 +519,8 @@ package {
         pkgs.zlib
         pkgs.zstd
         pkgs.zxcvbn-c
-      ];
+      ]
+    ++ on windows [ pkgs.xmlsec ];
   buildDependencies = [
     buildPkgs.perl
     buildPkgs.gperf

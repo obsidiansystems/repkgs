@@ -15,6 +15,8 @@ Studio installation and Cygwin. configure is regenerated here too (autoconf 2.72
   libraries' headers.
 - System expat and ICU under their MSVC library names (libexpat; icuin, icudt).
 - System lcms2 is linked as pkg-config says, not as the bundled one's MSVC build is.
+- System xmlsec on Windows: its MSCNG backend's pkg-config module (xmlsec1-mscng), linked as
+  pkg-config says.
 - cppunittester's ProtectedFixtureFunctor, local to that file, without CPPUNIT_API, which
   clang-cl refuses to dllimport into an anonymous namespace (system cppunit as a DLL).
 - ML_EXE, LINK_EXE and DUMPBIN_EXPORTS may be given (llvm-ml64, lld-link, llvm-readobj
@@ -225,7 +227,22 @@ Studio installation and Cygwin. configure is regenerated here too (autoconf 2.72
      AC_CHECK_LIB(jpeg, jpeg_resync_to_restart, [ LIBJPEG_LIBS="-ljpeg" ],
          [AC_MSG_ERROR(jpeg library not found or functional)], [])
  else
-@@ -10439,7 +10540,7 @@
+@@ -10356,7 +10457,13 @@
+ dnl ===================================================================
+ dnl Check for system xmlsec
+ dnl ===================================================================
+-libo_CHECK_SYSTEM_MODULE([xmlsec], [XMLSEC], [xmlsec1-nss >= 1.2.35])
++dnl LibreOffice on Windows signs with xmlsec's MSCNG backend (xmlsecurity/source/xmlsec/mscrypt)
++if test "$_os" = "WINNT"; then
++    xmlsec_module="xmlsec1-mscng >= 1.3.0"
++else
++    xmlsec_module="xmlsec1-nss >= 1.2.35"
++fi
++libo_CHECK_SYSTEM_MODULE([xmlsec], [XMLSEC], [$xmlsec_module])
+ 
+ AC_MSG_CHECKING([whether to enable Embedded OpenType support])
+ if test "$enable_eot" = "yes"; then
+@@ -10439,7 +10546,7 @@
  if test "$GCC" = "yes"; then
      LCMS2_CFLAGS="${LCMS2_CFLAGS} -Wno-long-long"
  fi
@@ -234,7 +251,7 @@ Studio installation and Cygwin. configure is regenerated here too (autoconf 2.72
      LCMS2_LIBS=${WORKDIR}/UnpackedTarball/lcms2/bin/lcms2.lib
  fi
  
-@@ -10821,6 +10922,14 @@
+@@ -10821,6 +10928,14 @@
  case $enable_python in
  system)
      SYSTEM_PYTHON=TRUE
@@ -249,7 +266,7 @@ Studio installation and Cygwin. configure is regenerated here too (autoconf 2.72
  
      if test "x$ac_cv_header_Python_h" != "xyes"; then
         AC_MSG_ERROR([Python headers not found. You probably want to set both the PYTHON_CFLAGS and PYTHON_LIBS environment variables.])
-@@ -12626,6 +12735,11 @@
+@@ -12626,6 +12741,11 @@
      AC_MSG_RESULT([yes])
  elif $GNUCP --version 2>/dev/null | grep "GNU fileutils" >/dev/null 2>/dev/null; then
      AC_MSG_RESULT([yes])
@@ -261,7 +278,7 @@ Studio installation and Cygwin. configure is regenerated here too (autoconf 2.72
  else
      case "$build_os" in
      darwin*|netbsd*|openbsd*|freebsd*|dragonfly*)
-@@ -12646,7 +12760,7 @@
+@@ -12646,7 +12766,7 @@
  dnl ***************************************
  dnl testing assembler path
  dnl ***************************************
@@ -270,7 +287,7 @@ Studio installation and Cygwin. configure is regenerated here too (autoconf 2.72
  if test "$_os" = "WINNT"; then
      case "$WIN_HOST_ARCH" in
      x86) assembler=ml.exe ;;
-@@ -12655,7 +12769,9 @@
+@@ -12655,7 +12775,9 @@
      esac
  
      AC_MSG_CHECKING([for the MSVC assembler ($assembler)])
@@ -281,7 +298,7 @@ Studio installation and Cygwin. configure is regenerated here too (autoconf 2.72
          ML_EXE=`win_short_path_for_make "$MSVC_HOST_PATH/$assembler"`
          AC_MSG_RESULT([$ML_EXE])
      else
-@@ -12664,6 +12780,10 @@
+@@ -12664,6 +12786,10 @@
  fi
  
  AC_SUBST(ML_EXE)
@@ -292,7 +309,7 @@ Studio installation and Cygwin. configure is regenerated here too (autoconf 2.72
  
  dnl ===================================================================
  dnl We need zip and unzip
-@@ -12680,7 +12800,8 @@
+@@ -12680,7 +12806,8 @@
  dnl ===================================================================
  dnl Zip must be a specific type for different build types.
  dnl ===================================================================
@@ -302,7 +319,7 @@ Studio installation and Cygwin. configure is regenerated here too (autoconf 2.72
      if test -n "`$ZIP -h | $GREP -i WinNT`"; then
          AC_MSG_ERROR([$ZIP is not the required Cygwin version of Info-ZIP's zip.exe.])
      fi
-@@ -16319,7 +16440,14 @@
+@@ -16319,7 +16446,14 @@
      ATL_INCLUDE=`win_short_path_for_make "$ATL_INCLUDE"`
  fi
  
@@ -520,6 +537,20 @@ Studio installation and Cygwin. configure is regenerated here too (autoconf 2.72
  		-I $(wina11y_SOURCE) \
  		-I $(iaccessible2_DIR) \
  		$<)
+--- a/xmlsecurity/Library_xsec_xmlsec.mk
++++ b/xmlsecurity/Library_xsec_xmlsec.mk
+@@ -93,8 +93,9 @@
+ ))
+ 
+ $(eval $(call gb_Library_add_libs,xsec_xmlsec,\
+-	$(gb_UnpackedTarball_workdir)/xmlsec/win32/binaries/libxmlsec-mscng.lib \
+-	$(gb_UnpackedTarball_workdir)/xmlsec/win32/binaries/libxmlsec.lib \
++	$(if $(SYSTEM_XMLSEC),$(XMLSEC_LIBS),\
++		$(gb_UnpackedTarball_workdir)/xmlsec/win32/binaries/libxmlsec-mscng.lib \
++		$(gb_UnpackedTarball_workdir)/xmlsec/win32/binaries/libxmlsec.lib) \
+ ))
+ 
+ $(eval $(call gb_Library_use_system_win32_libs,xsec_xmlsec,\
 --- a/configure
 +++ b/configure
 @@ -926,6 +926,8 @@
@@ -785,7 +816,78 @@ Studio installation and Cygwin. configure is regenerated here too (autoconf 2.72
                      section .text
                      global  _main,main
              _main:
-@@ -30571,7 +30701,7 @@
+@@ -26627,6 +26757,11 @@
+ 
+ 
+ 
++if test "$_os" = "WINNT"; then
++    xmlsec_module="xmlsec1-mscng >= 1.3.0"
++else
++    xmlsec_module="xmlsec1-nss >= 1.2.35"
++fi
+ 
+ # validate arguments as possible
+ 
+@@ -26673,19 +26808,19 @@
+         SYSTEM_XMLSEC=TRUE
+ 
+ pkg_failed=no
+-{ printf "%s\n" "$as_me:${as_lineno-$LINENO}: checking for xmlsec1-nss >= 1.2.35" >&5
+-printf %s "checking for xmlsec1-nss >= 1.2.35... " >&6; }
++{ printf "%s\n" "$as_me:${as_lineno-$LINENO}: checking for $xmlsec_module" >&5
++printf %s "checking for $xmlsec_module... " >&6; }
+ 
+ if test -n "$XMLSEC_CFLAGS"; then
+     pkg_cv_XMLSEC_CFLAGS="$XMLSEC_CFLAGS"
+  elif test -n "$PKG_CONFIG"; then
+     if test -n "$PKG_CONFIG" && \
+-    { { printf "%s\n" "$as_me:${as_lineno-$LINENO}: \$PKG_CONFIG --exists --print-errors \"xmlsec1-nss >= 1.2.35\""; } >&5
+-  ($PKG_CONFIG --exists --print-errors "xmlsec1-nss >= 1.2.35") 2>&5
++    { { printf "%s\n" "$as_me:${as_lineno-$LINENO}: \$PKG_CONFIG --exists --print-errors \"\$xmlsec_module\""; } >&5
++  ($PKG_CONFIG --exists --print-errors "$xmlsec_module") 2>&5
+   ac_status=$?
+   printf "%s\n" "$as_me:${as_lineno-$LINENO}: \$? = $ac_status" >&5
+   test $ac_status = 0; }; then
+-  pkg_cv_XMLSEC_CFLAGS=`$PKG_CONFIG --cflags "xmlsec1-nss >= 1.2.35" 2>/dev/null`
++  pkg_cv_XMLSEC_CFLAGS=`$PKG_CONFIG --cflags "$xmlsec_module" 2>/dev/null`
+ 		      test "x$?" != "x0" && pkg_failed=yes
+ else
+   pkg_failed=yes
+@@ -26697,12 +26832,12 @@
+     pkg_cv_XMLSEC_LIBS="$XMLSEC_LIBS"
+  elif test -n "$PKG_CONFIG"; then
+     if test -n "$PKG_CONFIG" && \
+-    { { printf "%s\n" "$as_me:${as_lineno-$LINENO}: \$PKG_CONFIG --exists --print-errors \"xmlsec1-nss >= 1.2.35\""; } >&5
+-  ($PKG_CONFIG --exists --print-errors "xmlsec1-nss >= 1.2.35") 2>&5
++    { { printf "%s\n" "$as_me:${as_lineno-$LINENO}: \$PKG_CONFIG --exists --print-errors \"\$xmlsec_module\""; } >&5
++  ($PKG_CONFIG --exists --print-errors "$xmlsec_module") 2>&5
+   ac_status=$?
+   printf "%s\n" "$as_me:${as_lineno-$LINENO}: \$? = $ac_status" >&5
+   test $ac_status = 0; }; then
+-  pkg_cv_XMLSEC_LIBS=`$PKG_CONFIG --libs "xmlsec1-nss >= 1.2.35" 2>/dev/null`
++  pkg_cv_XMLSEC_LIBS=`$PKG_CONFIG --libs "$xmlsec_module" 2>/dev/null`
+ 		      test "x$?" != "x0" && pkg_failed=yes
+ else
+   pkg_failed=yes
+@@ -26723,14 +26858,14 @@
+         _pkg_short_errors_supported=no
+ fi
+         if test $_pkg_short_errors_supported = yes; then
+-                XMLSEC_PKG_ERRORS=`$PKG_CONFIG --short-errors --print-errors --cflags --libs "xmlsec1-nss >= 1.2.35" 2>&1`
++                XMLSEC_PKG_ERRORS=`$PKG_CONFIG --short-errors --print-errors --cflags --libs "$xmlsec_module" 2>&1`
+         else
+-                XMLSEC_PKG_ERRORS=`$PKG_CONFIG --print-errors --cflags --libs "xmlsec1-nss >= 1.2.35" 2>&1`
++                XMLSEC_PKG_ERRORS=`$PKG_CONFIG --print-errors --cflags --libs "$xmlsec_module" 2>&1`
+         fi
+         # Put the nasty error message in config.log where it belongs
+         echo "$XMLSEC_PKG_ERRORS" >&5
+ 
+-        as_fn_error $? "Package requirements (xmlsec1-nss >= 1.2.35) were not met:
++        as_fn_error $? "Package requirements ($xmlsec_module) were not met:
+ 
+ $XMLSEC_PKG_ERRORS
+ 
+@@ -30571,7 +30706,7 @@
  if test "$GCC" = "yes"; then
      LCMS2_CFLAGS="${LCMS2_CFLAGS} -Wno-long-long"
  fi
@@ -794,7 +896,7 @@ Studio installation and Cygwin. configure is regenerated here too (autoconf 2.72
      LCMS2_LIBS=${WORKDIR}/UnpackedTarball/lcms2/bin/lcms2.lib
  fi
  
-@@ -34246,6 +34376,13 @@
+@@ -34246,6 +34381,13 @@
  case $enable_python in
  system)
      SYSTEM_PYTHON=TRUE
@@ -808,7 +910,7 @@ Studio installation and Cygwin. configure is regenerated here too (autoconf 2.72
  
      if test "x$ac_cv_header_Python_h" != "xyes"; then
         as_fn_error $? "Python headers not found. You probably want to set both the PYTHON_CFLAGS and PYTHON_LIBS environment variables." "$LINENO" 5
-@@ -45000,6 +45137,11 @@
+@@ -45000,6 +45142,11 @@
  elif $GNUCP --version 2>/dev/null | grep "GNU fileutils" >/dev/null 2>/dev/null; then
      { printf "%s\n" "$as_me:${as_lineno-$LINENO}: result: yes" >&5
  printf "%s\n" "yes" >&6; }
@@ -820,7 +922,7 @@ Studio installation and Cygwin. configure is regenerated here too (autoconf 2.72
  else
      case "$build_os" in
      darwin*|netbsd*|openbsd*|freebsd*|dragonfly*)
-@@ -45018,7 +45160,7 @@
+@@ -45018,7 +45165,7 @@
  
  
  
@@ -829,7 +931,7 @@ Studio installation and Cygwin. configure is regenerated here too (autoconf 2.72
  if test "$_os" = "WINNT"; then
      case "$WIN_HOST_ARCH" in
      x86) assembler=ml.exe ;;
-@@ -45028,7 +45170,10 @@
+@@ -45028,7 +45175,10 @@
  
      { printf "%s\n" "$as_me:${as_lineno-$LINENO}: checking for the MSVC assembler ($assembler)" >&5
  printf %s "checking for the MSVC assembler ($assembler)... " >&6; }
@@ -841,7 +943,7 @@ Studio installation and Cygwin. configure is regenerated here too (autoconf 2.72
          ML_EXE=`win_short_path_for_make "$MSVC_HOST_PATH/$assembler"`
          { printf "%s\n" "$as_me:${as_lineno-$LINENO}: result: $ML_EXE" >&5
  printf "%s\n" "$ML_EXE" >&6; }
-@@ -45039,6 +45184,10 @@
+@@ -45039,6 +45189,10 @@
  
  
  
@@ -852,7 +954,7 @@ Studio installation and Cygwin. configure is regenerated here too (autoconf 2.72
  # Extract the first word of "zip", so it can be a program name with args.
  set dummy zip; ac_word=$2
  { printf "%s\n" "$as_me:${as_lineno-$LINENO}: checking for $ac_word" >&5
-@@ -45138,7 +45287,7 @@
+@@ -45138,7 +45292,7 @@
  
  test -z "$UNZIP" && as_fn_error $? "unzip is required" "$LINENO" 5
  
@@ -861,7 +963,7 @@ Studio installation and Cygwin. configure is regenerated here too (autoconf 2.72
      if test -n "`$ZIP -h | $GREP -i WinNT`"; then
          as_fn_error $? "$ZIP is not the required Cygwin version of Info-ZIP's zip.exe." "$LINENO" 5
      fi
-@@ -54055,7 +54204,13 @@
+@@ -54055,7 +54209,13 @@
      ATL_INCLUDE=`win_short_path_for_make "$ATL_INCLUDE"`
  fi
  
