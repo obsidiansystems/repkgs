@@ -507,6 +507,13 @@ auto BuildDriverArgs(const DriverConf& conf, Language lang, std::span<const std:
   for (const std::string& mapping : fortran ? std::vector<std::string>{} : SplitPathList(Env("PKGS_PREFIX_MAP"))) {
     out.push_back("-ffile-prefix-map=" + mapping);
   }
+  // $PKGS_PREFIX_MAP has $NIX_BUILD_TOP as Nix spelled it, 8.3 or not; paths in the build may
+  // spell it out in full
+  for (const auto& [top, placeholder] : Store::Get().BuildTops()) {
+    if (!fortran) {
+      out.push_back("-ffile-prefix-map=" + top + "=/build");
+    }
+  }
   policy.always(out);
   if (!fortran) {
     out.emplace_back("--end-no-unused-arguments");

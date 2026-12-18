@@ -305,6 +305,19 @@ auto RunObserved(CacheClient& cache, const std::string& compiler, const Invocati
   if (links) {
     args.push_back("-Wl,--dependency-file=" + link_depfile.string());
   }
+#ifdef _WIN32
+  if (!links) {
+    // CodeView names the build directory twice where -ffile-prefix-map does not reach: S_OBJNAME,
+    // the object's absolute path, and LF_BUILDINFO, the cc1 command line, prefix maps and all.
+    // Either way CompileAndStore would find $NIX_BUILD_TOP in the object and not store it. The
+    // object's name masked like a key is the same in every build; the command line is dropped.
+    // Unused without -g
+    std::error_code ignored;
+    const std::string object_name = Store::Get().MaskBuild(fs::absolute(inv.output, ignored).generic_string());
+    args.insert(args.end(), {"--start-no-unused-arguments", "-gno-codeview-command-line",
+                             "-object-file-name=" + object_name, "--end-no-unused-arguments"});
+  }
+#endif
 
   Observed obs;
   {

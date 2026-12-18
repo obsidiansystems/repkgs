@@ -1,5 +1,9 @@
 #include "store.h"
 
+#ifdef _WIN32
+#include <windows.h>
+#endif
+
 #include <algorithm>
 #include <array>
 #include <cctype>
@@ -33,9 +37,23 @@ auto Store::Get() -> Store& {
 
 Store::Store() : by_content_(Env("JIG_STORE_IDENTITY", "path") == "content"), out_(Env("out")) {
 #ifdef _WIN32
-  if (const std::string top = Env("NIX_BUILD_TOP"); top.size() > 3) {
-    build_tops_ = {{ReplaceAll(top, "\\", "/"), std::string(kBuildPlaceholder)},
-                   {ReplaceAll(top, "/", "\\"), ReplaceAll(std::string(kBuildPlaceholder), "/", "\\")}};
+  // $TMP under a long user name is 8.3 (C:\Users\JCERIC~1\...), and so is $NIX_BUILD_TOP. What
+  // resolves the working directory (Python's realpath: meson) spells it out in full
+  std::vector<std::string> tops{Env("NIX_BUILD_TOP")};
+  if (tops.front().size() > 3) {
+    const std::wstring top = fs::path(tops.front()).wstring();
+    std::wstring long_top(::GetLongPathNameW(top.c_str(), nullptr, 0), L'\0');
+    const DWORD len = ::GetLongPathNameW(top.c_str(), long_top.data(), long_top.size());
+    long_top.resize(len < long_top.size() ? len : 0);
+    if (!long_top.empty() && long_top != top) {
+      tops.push_back(fs::path(long_top).string());
+    }
+  }
+  for (const std::string& top : tops) {
+    if (top.size() > 3) {
+      build_tops_.emplace_back(ReplaceAll(top, "\\", "/"), std::string(kBuildPlaceholder));
+      build_tops_.emplace_back(ReplaceAll(top, "/", "\\"), ReplaceAll(std::string(kBuildPlaceholder), "/", "\\"));
+    }
   }
 #endif
   if (!by_content_) {
