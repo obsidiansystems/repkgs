@@ -19,21 +19,29 @@ let
   # externals this set has as packages, used as such where LibreOffice links them from the system
   system = if windows then windowsSystem else linuxSystem;
   # Windows: those that build for the MSVC ABI and whose checks in configure take a
-  # pkg-config module or a header alone (others check with -l<name>, which the cl driver ignores)
+  # pkg-config module or a header alone (others check with -l<name>, which the cl driver ignores).
+  # Not graphite: LibreOffice takes it from the system only with harfbuzz
   windowsSystem = [
     "argon2"
     "cppunit"
+    "curl"
     "dragonbox"
     "expat"
     "fast-float"
     "frozen"
     "glm"
-    "graphite"
     "hunspell"
+    "lcms2"
     "libexttextcat"
     "libpng"
+    "libtiff"
+    "libwebp"
+    "libxml"
+    "libxslt"
+    "lzma"
     "mdds"
     "mythes"
+    "openssl"
   ];
   linuxSystem = [
     "abw"
@@ -419,17 +427,24 @@ package {
         pkgs.argon2
         pkgs.cppunit
         pkgs.cpython314
+        pkgs.curl
         pkgs.dragonbox
         pkgs.expat
         pkgs.fast-float
         pkgs.frozen
         pkgs.glm
-        pkgs.graphite2
         pkgs.hunspell
+        pkgs.lcms2
         pkgs.libexttextcat
         pkgs.libpng
+        pkgs.libtiff
+        pkgs.libwebp
+        pkgs.libxml2
+        pkgs.libxslt
         pkgs.mdds
         pkgs.mythes
+        pkgs.openssl
+        pkgs.xz
       ]
     else
       [
