@@ -205,14 +205,79 @@ in
     name = "empty";
   };
 
+  # One directory of an archive only 7-Zip opens (a 7-Zip self-extracting installer), as it is:
+  # `member` of `archive` becomes the output, nothing in it relocated or checked, for upstream
+  # files that are installed elsewhere and never run from the store (a driver package)
+  sevenZip =
+    {
+      name,
+      archive,
+      member,
+    }:
+    derivation {
+      inherit
+        name
+        system
+        archive
+        member
+        ;
+      builder = "${nu}/bin/nu";
+      PATH = "${sevenzip}/bin";
+      # a script file, as for sources: `nu -c` looks for a config directory, which the sandbox has not
+      args = [
+        "--no-config-file"
+        (builtins.toFile "seven-zip.nu" ''
+          ^7zz x $env.archive -ox $env.member
+          mv $"x/($env.member)" $env.out
+        '')
+      ];
+      preferLocalBuild = true;
+    };
+
+  # One downloaded file (`unpack = false`, nothing to unpack: a bare executable) alone in a
+  # directory under the name `as`, the source tree the build copies
+  file =
+    {
+      name,
+      file,
+      as,
+    }:
+    derivation {
+      inherit
+        name
+        system
+        file
+        as
+        ;
+      builder = "${nu}/bin/nu";
+      # a script file, not `nu -c`, which looks for a config directory the sandbox has not
+      args = [
+        "--no-config-file"
+        (builtins.toFile "file.nu" ''
+          mkdir $env.out
+          cp $env.file $"($env.out)/($env.as)"
+        '')
+      ];
+      preferLocalBuild = true;
+    };
+
   # VisualStudio.vsman -> {crt,sdk}/: MSVC CRT with the STL, UCRT and the Windows SDK headers
   # and import libraries for one cpu, the sysroot of the msvc platforms. Unfree (Visual Studio
   # license terms), so CI keeps it out of the public cache.
   windowsSdk =
-    { manifest, arch }:
-    dynamic "windows-sdk-${arch}" "fetch/winsdk.nu" {
-      inherit manifest arch;
-      sevenzip = "${sevenzip}";
-      sevenzip_drv = sevenzip.drvPath;
-    };
+    {
+      manifest,
+      arch,
+      # more of the manifest, see builder/fetch/winsdk.nu: "atl", "tools"
+      extras ? [ ],
+    }:
+    dynamic "windows-sdk-${arch}" "fetch/winsdk.nu" (
+      {
+        inherit manifest arch;
+        sevenzip = "${sevenzip}";
+        sevenzip_drv = sevenzip.drvPath;
+      }
+      # left out when empty, so the toolchain's sysroot stays the same derivation
+      // (if extras == [ ] then { } else { extras = builtins.concatStringsSep " " extras; })
+    );
 }
