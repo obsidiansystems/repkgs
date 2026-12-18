@@ -15,7 +15,7 @@ not know (MSVC); on every platform, so there is one recipe
 +target_include_directories(argon2 PUBLIC
 +  $<BUILD_INTERFACE:${CMAKE_CURRENT_SOURCE_DIR}/include> $<INSTALL_INTERFACE:include>)
 +target_link_libraries(argon2 PRIVATE Threads::Threads)
-+if(NOT MSVC)
++if(NOT WIN32)
 +  target_compile_definitions(argon2 PRIVATE A2_VISCTL=1)
 +  set_target_properties(argon2 PROPERTIES C_VISIBILITY_PRESET hidden VERSION 1 SOVERSION 1)
 +endif()
