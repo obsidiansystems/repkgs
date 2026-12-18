@@ -14,6 +14,7 @@ Studio installation and Cygwin. configure is regenerated here too (autoconf 2.72
 - CPP and CXXCPP for a given toolchain (`$CC -E`), for the preprocessor checks of system
   libraries' headers.
 - System expat and ICU under their MSVC library names (libexpat; icuin, icudt).
+- System lcms2 is linked as pkg-config says, not as the bundled one's MSVC build is.
 - cppunittester's ProtectedFixtureFunctor, local to that file, without CPPUNIT_API, which
   clang-cl refuses to dllimport into an anonymous namespace (system cppunit as a DLL).
 - ML_EXE, LINK_EXE and DUMPBIN_EXPORTS may be given (llvm-ml64, lld-link, llvm-readobj
@@ -224,6 +225,15 @@ Studio installation and Cygwin. configure is regenerated here too (autoconf 2.72
      AC_CHECK_LIB(jpeg, jpeg_resync_to_restart, [ LIBJPEG_LIBS="-ljpeg" ],
          [AC_MSG_ERROR(jpeg library not found or functional)], [])
  else
+@@ -10439,7 +10540,7 @@
+ if test "$GCC" = "yes"; then
+     LCMS2_CFLAGS="${LCMS2_CFLAGS} -Wno-long-long"
+ fi
+-if test "$COM" = "MSC"; then # override the above
++if test "$COM" = "MSC" -a "$SYSTEM_LCMS2" != TRUE; then # override the above
+     LCMS2_LIBS=${WORKDIR}/UnpackedTarball/lcms2/bin/lcms2.lib
+ fi
+ 
 @@ -10821,6 +10922,14 @@
  case $enable_python in
  system)
@@ -775,6 +785,15 @@ Studio installation and Cygwin. configure is regenerated here too (autoconf 2.72
                      section .text
                      global  _main,main
              _main:
+@@ -30571,7 +30701,7 @@
+ if test "$GCC" = "yes"; then
+     LCMS2_CFLAGS="${LCMS2_CFLAGS} -Wno-long-long"
+ fi
+-if test "$COM" = "MSC"; then # override the above
++if test "$COM" = "MSC" -a "$SYSTEM_LCMS2" != TRUE; then # override the above
+     LCMS2_LIBS=${WORKDIR}/UnpackedTarball/lcms2/bin/lcms2.lib
+ fi
+ 
 @@ -34246,6 +34376,13 @@
  case $enable_python in
  system)

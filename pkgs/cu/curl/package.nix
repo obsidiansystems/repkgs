@@ -45,6 +45,16 @@ package {
         $text | save -f $f
       '';
     }
+  ]
+  # for MSVC the import library is libcurl_imp.lib, but the .pc says -lcurl
+  ++ on (platform.abi == "msvc") [
+    {
+      name = "msvc-pc-libs";
+      run = ''
+        let f = $"($c.out)/lib/pkgconfig/libcurl.pc"
+        open --raw $f | str replace -r '-lcurl\b' '-llibcurl_imp' | save -f $f
+      '';
+    }
   ];
   dependencies = [
     pkgs.zlib
