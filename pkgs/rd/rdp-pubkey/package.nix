@@ -24,6 +24,23 @@ package {
     "-p"
     "rdppk-sspi"
   ];
+  # the targets taken from cargo-dyndrv's per-crate derivations (`cargo.dyndrv`): the cdylibs by
+  # their library names, and the programs
+  cargo.units =
+    if windows then
+      [
+        "rdppk_ap"
+        "rdppk_cp"
+        "rdppk_sspi"
+        "rdppk-lsatest"
+        "rdppk-verify"
+        "rdp-pubkey-token"
+      ]
+    else
+      [
+        "rdppk_sspi"
+        "rdp-pubkey-token"
+      ];
   phases.after."cargo.install" = [
     (
       if windows then
