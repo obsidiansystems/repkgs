@@ -8,7 +8,7 @@ export def build []: nothing -> nothing {
   let c = (ctx)
   let major = ($c.spec.version | split row . | first)
   cd $"($c.src)/source"
-  let base = [-O2 -DNDEBUG -fms-runtime-lib=dll -DWIN32 -DWIN64 -DWINVER=0x0601 -D_WIN32_WINNT=0x0601
+  let base = [-O2 -DNDEBUG -DWIN32 -DWIN64 -DWINVER=0x0601 -D_WIN32_WINNT=0x0601
     -D_CRT_SECURE_NO_DEPRECATE -D_HAS_EXCEPTIONS=0 -Icommon -Wno-deprecated-declarations]
   let compile = {|dir: string, flags: list<string>|
     let srcs = (open --raw $"($dir)/sources.txt" | lines | str trim | compact -e)
@@ -20,7 +20,7 @@ export def build []: nothing -> nothing {
     }
   }
   let dll = {|name: string, implib: string, objs: list<string>, libs: list<string>|
-    x cc -fms-runtime-lib=dll -shared -o $"($name).dll" ...$objs ...$libs $"-Wl,-implib:($implib).lib"
+    x cc -shared -o $"($name).dll" ...$objs ...$libs $"-Wl,-implib:($implib).lib"
   }
   mkdir out
   let stub = (do $compile stubdata [-DSTUBDATA_BUILD])
@@ -34,7 +34,7 @@ export def build []: nothing -> nothing {
   # genccode against toolutil's objects, as a program, which then exports toolutil's API: no implib
   let tu = (do $compile tools/toolutil [-DU_TOOLUTIL_IMPLEMENTATION -Ii18n])
   let gc = (do $compile tools/genccode [-Itools/toolutil])
-  x cc -fms-runtime-lib=dll -o out/genccode.exe ...$gc ...$tu out/icuuc.lib out/icuin.lib -Wl,/noimplib
+  x cc -o out/genccode.exe ...$gc ...$tu out/icuuc.lib out/icuin.lib -Wl,/noimplib
   # the stub data DLL beside it; the real one replaces it below
   let dat = (glob $"data/in/icudt($major)l.dat" | first)
   let arch = ({x86_64: x64, aarch64: arm64} | get $c.platform.cpu)
