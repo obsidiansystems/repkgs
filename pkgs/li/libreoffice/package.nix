@@ -334,7 +334,9 @@ let
         } catch {|e|
           let log = (open --raw config.log | lines)
           let end = ($log | enumerate | where item =~ '^## Cache variables' | get -o 0.index | default ($log | length))
-          $log | first $end | last 60 | str join "\n" | print -e $in
+          # the last check, without the program it tried
+          let start = ($log | first $end | enumerate | where item =~ '^configure:\d+: checking' | get -o index | default [0] | last)
+          $log | first $end | skip $start | where { $in !~ '^\| ' } | str join "\n" | print -e $in
           error make {msg: $"configure: ($e.msg)"}
         }
         x make $"-j($c.njobs)" build
