@@ -3,6 +3,7 @@
 #ifdef _WIN32
 #include <windows.h>
 #else
+#include <fcntl.h>
 #include <sys/types.h>
 #include <sys/wait.h>
 #include <unistd.h>
@@ -116,7 +117,8 @@ auto QuoteArg(const std::wstring& arg) -> std::wstring {
 // PATH. A captured stream goes to a pipe whose write end only the child holds, so reading it to
 // the end waits for the child, as on POSIX. Windows has no signals: a crash is an exit status
 // (0xC0000005 and the like), reported as 255, so not deterministic
-auto Run(const std::string& program, std::span<const std::string> args, StderrMode stderr_mode) -> RunResult {
+auto Run(const std::string& program, std::span<const std::string> args, StderrMode stderr_mode,
+         const fs::path* stdout_file) -> RunResult {
   bool capture = stderr_mode != StderrMode::kInherit;
   SECURITY_ATTRIBUTES inherit{.nLength = sizeof(SECURITY_ATTRIBUTES), .lpSecurityDescriptor = nullptr, .bInheritHandle = TRUE};
   HANDLE read_end = nullptr;
@@ -157,20 +159,49 @@ auto Run(const std::string& program, std::span<const std::string> args, StderrMo
     }
   };
 
+  HANDLE stdout_handle = INVALID_HANDLE_VALUE;
+  if (stdout_file != nullptr) {
+    stdout_handle = ::CreateFileW(stdout_file->wstring().c_str(), GENERIC_WRITE, FILE_SHARE_READ, &inherit,
+                                  CREATE_ALWAYS, FILE_ATTRIBUTE_NORMAL, nullptr);
+    if (stdout_handle == INVALID_HANDLE_VALUE) {
+      for (HANDLE end : {read_end, write_end}) {
+        if (end != nullptr) {
+          ::CloseHandle(end);
+        }
+      }
+      drop_response_file();
+      return RunResult{.status = kExecFailedStatus, .stderr_text = "jig: cannot create a stdout file\n"};
+    }
+  }
+  const auto close_stdout = [&] {
+    if (stdout_handle != INVALID_HANDLE_VALUE) {
+      ::CloseHandle(stdout_handle);
+      stdout_handle = INVALID_HANDLE_VALUE;
+    }
+  };
+
   STARTUPINFOW startup{};
   startup.cb = sizeof(startup);
-  if (capture) {
+  const bool redirect = capture || stdout_handle != INVALID_HANDLE_VALUE;
+  if (redirect) {
     startup.dwFlags = STARTF_USESTDHANDLES;
     startup.hStdInput = ::GetStdHandle(STD_INPUT_HANDLE);
-    startup.hStdOutput = stderr_mode == StderrMode::kCaptureStdout ? write_end : ::GetStdHandle(STD_OUTPUT_HANDLE);
-    startup.hStdError = stderr_mode == StderrMode::kCaptureStdout ? ::GetStdHandle(STD_ERROR_HANDLE) : write_end;
+    startup.hStdOutput = ::GetStdHandle(STD_OUTPUT_HANDLE);
+    startup.hStdError = ::GetStdHandle(STD_ERROR_HANDLE);
+    if (capture) {
+      (stderr_mode == StderrMode::kCaptureStdout ? startup.hStdOutput : startup.hStdError) = write_end;
+    }
+    if (stdout_handle != INVALID_HANDLE_VALUE) {
+      startup.hStdOutput = stdout_handle;
+    }
   }
   PROCESS_INFORMATION process{};
-  const BOOL started = ::CreateProcessW(nullptr, command_line.data(), nullptr, nullptr, capture ? TRUE : FALSE, 0,
+  const BOOL started = ::CreateProcessW(nullptr, command_line.data(), nullptr, nullptr, redirect ? TRUE : FALSE, 0,
                                         nullptr, nullptr, &startup, &process);
   if (write_end != nullptr) {
     ::CloseHandle(write_end);
   }
+  close_stdout();
   if (started == 0) {
     if (read_end != nullptr) {
       ::CloseHandle(read_end);
@@ -203,7 +234,8 @@ auto Run(const std::string& program, std::span<const std::string> args, StderrMo
 
 #else
 
-auto Run(const std::string& program, std::span<const std::string> args, StderrMode stderr_mode) -> RunResult {
+auto Run(const std::string& program, std::span<const std::string> args, StderrMode stderr_mode,
+         const fs::path* stdout_file) -> RunResult {
   bool capture_stderr = stderr_mode != StderrMode::kInherit;
   const int captured_fd = stderr_mode == StderrMode::kCaptureStdout ? STDOUT_FILENO : STDERR_FILENO;
   std::array<int, 2> pipe_fds{-1, -1};
@@ -212,6 +244,13 @@ auto Run(const std::string& program, std::span<const std::string> args, StderrMo
   }
   UniqueFd read_end(pipe_fds.at(0));
   UniqueFd write_end(pipe_fds.at(1));
+  UniqueFd stdout_fd;
+  if (stdout_file != nullptr) {
+    stdout_fd = UniqueFd(::open(stdout_file->c_str(), O_WRONLY | O_CREAT | O_TRUNC | O_CLOEXEC, 0644));
+    if (!stdout_fd.valid()) {
+      return RunResult{.status = kExecFailedStatus, .stderr_text = "jig: cannot create a stdout file\n"};
+    }
+  }
 
   // execvp wants char* const[]. The strings outlive the child image swap, so copies suffice
   std::vector<std::string> storage;
@@ -234,6 +273,9 @@ auto Run(const std::string& program, std::span<const std::string> args, StderrMo
       ::dup2(write_end.get(), captured_fd);
       read_end.Reset();
       write_end.Reset();
+    }
+    if (stdout_fd.valid()) {
+      ::dup2(stdout_fd.get(), STDOUT_FILENO);
     }
     ::execvp(program.c_str(), argv.data());
     _exit(kExecFailedStatus);

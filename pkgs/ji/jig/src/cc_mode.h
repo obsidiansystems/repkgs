@@ -7,11 +7,16 @@
 // *failures* whose inputs are all known. Never cached: -M runs, several sources at once,
 // sources mixed with objects, @response files, a failure caused by something absent (missing
 // header, any link error) that a later build might provide.
+//
+// Under the names clang-cl and cl the command line is cl's (ParseClInvocation): only `/c` of one
+// source to one object is cached, /showIncludes' stdout stored and replayed like a depfile. Links,
+// /E /P /EP /Zs, PCH (/Yc /Yu), listings (/FA /Fa) and /clang:-M… run uncached.
 #pragma once
 
 #include <filesystem>
 #include <span>
 #include <string>
+#include <string_view>
 #include <vector>
 
 namespace jig {
@@ -34,9 +39,15 @@ struct Invocation {
   bool wants_depfile = false;
   std::filesystem::path depfile;
   std::string depfile_target;  // -MT/-MQ value, written into a replayed depfile
+  bool cl = false;             // clang-cl's command line: what jig adds is spelt for it
+  bool show_includes = false;  // cl's /showIncludes: the compiler's stdout is an output too
 };
 
 auto ParseInvocation(std::span<const std::string> args) -> Invocation;
+// the same for clang-cl's (cl.exe's) command line, where `-x` and `/x` are one option
+auto ParseClInvocation(std::span<const std::string> args) -> Invocation;
+// argv[0] names clang-cl or cl
+auto IsClName(std::string_view name) -> bool;
 
 auto RunCcMode(std::string_view argv0, std::span<const std::string> raw_args, const std::string& socket_path) -> int;
 

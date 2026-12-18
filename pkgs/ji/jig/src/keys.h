@@ -3,7 +3,8 @@
 //
 //   RequestKey (k1)  what the build system asked for: tool, cwd, args, primary source bytes
 //   ResultKey  (k2)  k1 + the manifest of every other input at the time of the compile
-//   Slot             which artifact of an entry: manifest under k1, object/stderr/depfile/status under k2
+//   Slot             which artifact of an entry: manifest under k1, object/stderr/depfile/stdout/status
+//                    under k2
 #pragma once
 
 #include <cstddef>
@@ -55,6 +56,8 @@ inline auto Manifest(const RequestKey& key) -> std::string { return "m/" + key.t
 inline auto Object(const ResultKey& key) -> std::string { return "o/" + key.text(); }
 inline auto Stderr(const ResultKey& key) -> std::string { return "e/" + key.text(); }
 inline auto Depfile(const ResultKey& key) -> std::string { return "d/" + key.text(); }
+// clang-cl /showIncludes: what the compiler printed on stdout
+inline auto Stdout(const ResultKey& key) -> std::string { return "s/" + key.text(); }
 inline auto ExitStatus(const ResultKey& key) -> std::string { return "r/" + key.text(); }
 // Go's own content addressing: action id -> output id -> bytes
 inline auto GoAction(std::string_view action_hex) -> std::string { return "go/a/" + std::string(action_hex); }

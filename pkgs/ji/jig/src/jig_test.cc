@@ -361,6 +361,91 @@ void TestDriverConf() {
   fs::remove_all(wlib);
 }
 
+// clang-cl's /showIncludes: the child's stdout to a file while stderr is captured
+void TestRunStdoutFile() {
+  const fs::path out = fs::temp_directory_path() / ("jig-stdout-" + std::to_string(::getpid()));
+  const jig::RunResult run =
+      jig::Run("sh", V({"-c", "echo includes; echo diagnostics >&2; exit 3"}), jig::StderrMode::kCapture, &out);
+  assert(run.status == 3 && run.stderr_text == "diagnostics\n" && jig::ReadFile(out) == "includes\n");
+  fs::remove(out);
+}
+
+// clang-cl: cl's command line, `-x` or `/x`. Only `/c` of one source is cached
+void TestParseClInvocation() {
+  using jig::ParseClInvocation;
+  // gbuild's spelling: dashes, -Fo joined, -showIncludes, cl's -MD (the runtime, not a depfile)
+  Invocation inv = ParseClInvocation(V(
+      {"-nologo", "-MD", "-DWNT", "-I", "inc", "-Iinc2", "-showIncludes", "-c", "C:/b/src/a.cxx", "-FoC:/b/obj/a.o"}));
+  assert(inv.cl && inv.cacheable && inv.compile_only && inv.show_includes && !inv.wants_depfile);
+  assert(inv.source == "C:/b/src/a.cxx" && inv.output == "C:/b/obj/a.o");
+  assert(inv.key_args == V({"-nologo", "-MD", "-DWNT", "-I", "inc", "-Iinc2", "-showIncludes", "-c"}));
+  // slashes, /Fo: with its value apart, the default output name, a capitalised extension
+  inv = ParseClInvocation(V({"/c", "/Z7", "x.CPP", "/Fo:", "out/x.obj"}));
+  assert(inv.cacheable && inv.source == "x.CPP" && inv.output == "out/x.obj" && !inv.show_includes);
+  inv = ParseClInvocation(V({"/c", "dir/hello.c"}));
+  assert(inv.cacheable && inv.output == "hello.obj");
+  inv = ParseClInvocation(V({"/c", "hello.c", "/Foobj/"}));
+  assert(inv.cacheable && inv.output == "obj/hello.obj");
+  inv = ParseClInvocation(V({"-c", "a.c", "-o", "b.obj"}));
+  assert(inv.cacheable && inv.output == "b.obj");
+  // /Tp names the source whatever it is called; the language stays in the key
+  inv = ParseClInvocation(V({"/c", "/Tp", "gen.inc", "/Fogen.obj"}));
+  assert(inv.cacheable && inv.source == "gen.inc" && inv.key_args == V({"/c", "/Tp"}));
+  inv = ParseClInvocation(V({"/c", "/Tcfoo.y.out"}));
+  assert(inv.cacheable && inv.source == "foo.y.out" && inv.output == "foo.y.obj");
+  // a path from the root is a source, a /D with a value is not
+  inv = ParseClInvocation(V({"/c", "/src/a.c", "/DX=1"}));
+  assert(inv.cacheable && inv.source == "/src/a.c" && Has(inv.key_args, "/DX=1"));
+  // GNU options through /clang: and -Xclang stay in the key; one that adds an output does not cache
+  inv = ParseClInvocation(V({"/c", "a.c", "/clang:-fno-strict-aliasing", "-Xclang", "-fno-pch-timestamp"}));
+  assert(inv.cacheable);
+  for (const char* flag : {"/clang:-MD", "/clang:-MF", "/clang:-E"}) {
+    assert(!ParseClInvocation(V({"/c", "a.c", flag})).cacheable);
+  }
+  assert(!ParseClInvocation(V({"/c", "a.c", "-Xclang", "-emit-pch"})).cacheable);
+  // links, preprocessing, syntax checks, listings, PCH, several sources, queries: run as given
+  for (const std::vector<std::string>& args : {
+           V({"a.c", "/Fea.exe"}),
+           V({"/c", "a.c", "/link", "/out:x"}),
+           V({"/c", "a.c", "b.c"}),
+           V({"/c", "a.c", "x.obj"}),
+           V({"/E", "a.c"}),
+           V({"/EP", "a.c"}),
+           V({"/P", "/c", "a.c"}),
+           V({"-nologo", "-Zs", "a.cxx"}),
+           V({"/c", "/FAs", "a.c"}),
+           V({"/c", "/Fa:", "a.asm", "a.c"}),
+           V({"/c", "/Ycpch.hxx", "/Fppch.pch", "pch.cxx"}),
+           V({"/c", "/Yupch.hxx", "a.cxx"}),
+           V({"/c", "/analyze", "a.c"}),
+           V({"/c", "-"}),
+           V({"/?"}),
+           V({"--version"}),
+       }) {
+    assert(!ParseClInvocation(args).cacheable);
+  }
+  assert(ParseClInvocation(V({"--version"})).query);
+  // -openmp is not -o penmp
+  inv = ParseClInvocation(V({"/c", "a.c", "-openmp"}));
+  assert(inv.cacheable && inv.output == "a.obj");
+  // after --, everything is an input
+  inv = ParseClInvocation(V({"/c", "--", "/a.c"}));
+  assert(inv.cacheable && inv.source == "/a.c");
+  assert(jig::IsClName("clang-cl") && jig::IsClName("cl") && !jig::IsClName("cc") && !jig::IsClName("clang"));
+}
+
+// clang-cl's conf flags are spelt for it; prefix maps through /clang:; no link policy, no $PKGS_CC
+void TestClDriverArgs() {
+  const jig::DriverConf conf = jig::ParseDriverConf(
+      R"({"cc": "/llvm/bin/clang-cl.exe", "binfmt": "coff", "flags": ["-no-canonical-prefixes", "/imsvc/sdk/inc"], "prefix-map": ["/sdk=/sysroot"]})");
+  const std::vector<std::string> out = jig::BuildClDriverArgs(conf, V({"/c", "a.c", "/MD"}));
+  assert(out.front() == "--start-no-unused-arguments" && Has(out, "/imsvc/sdk/inc") &&
+         Has(out, "-no-canonical-prefixes"));
+  assert(Has(out, "/clang:-ffile-prefix-map=/sdk=/sysroot") && !Has(out, "-ffile-prefix-map=/sdk=/sysroot"));
+  assert(out.at(out.size() - 3) == "/c" && out.back() == "/MD");
+  assert(std::ranges::none_of(out, [](const std::string& arg) -> bool { return arg.contains("-Wl,"); }));
+}
+
 // package flags: after the toolchain's, before the build system's. ldflags only when linking
 void TestDriverPackageFlags() {
   jig::DriverConf pkg = jig::ParseDriverConf(kElfConf);
@@ -670,6 +755,9 @@ auto main() -> int {
   TestParsePreprocess();
   TestParseLink();
   TestParseJoinedOutput();
+  TestParseClInvocation();
+  TestClDriverArgs();
+  TestRunStdoutFile();
   TestResponseFiles();
   TestDepfile();
   TestManifest();
