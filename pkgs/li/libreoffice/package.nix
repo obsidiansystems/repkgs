@@ -381,8 +381,13 @@ package {
     # headers newer libc++ no longer pulls in transitively
     ./missing-includes.patch
   ]
-  # a given toolchain instead of a Visual Studio installation, a POSIX shell instead of Cygwin
-  ++ on windows [ ./windows-given-toolchain.patch ];
+  ++ on windows [
+    # a given toolchain instead of a Visual Studio installation, a POSIX shell instead of Cygwin
+    ./windows-given-toolchain.patch
+    # cl.exe extends a class's dllexport to its nested classes, clang-cl does not: export
+    # ScSubTotalParam::SubtotalGroup itself, whose members scui uses across the DLL boundary
+    ./windows-nested-dllexport.patch
+  ];
   autotools = on (!windows) {
     # gbuild builds in the source tree, workdir/ and instdir/ beside it
     outOfTree = false;
