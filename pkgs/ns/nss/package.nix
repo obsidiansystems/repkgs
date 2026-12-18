@@ -39,6 +39,9 @@ package (
           # its MSVC build and so cannot be among the build dependencies
           NSS_PYTHON = "${buildPkgs.cpython}/python.exe";
           NSS_GYP = "${buildPkgs.python-gyp-next}";
+          # the link pool by hand: gyp would size it from the memory, through ctypes, which this
+          # Python has not got
+          GYP_LINK_CONCURRENCY = "4";
         };
         dependencies = [
           pkgs.nspr

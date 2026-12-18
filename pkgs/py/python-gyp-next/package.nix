@@ -7,6 +7,7 @@
 package {
   name = "python-gyp-next";
   uses = [ "python" ];
+  patches = [ ./lazy-ctypes.patch ];
   python.module = "gyp";
   buildDependencies = [ buildPkgs.python-setuptools ];
 }

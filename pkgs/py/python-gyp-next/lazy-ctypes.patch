@@ -1,0 +1,22 @@
+ctypes is imported at the top of the ninja generator but only used to size the link pool on
+Windows (and not at all when GYP_LINK_CONCURRENCY is set): import it there, so a Python without
+_ctypes can still generate
+
+--- a/pylib/gyp/generator/ninja.py
++++ b/pylib/gyp/generator/ninja.py
+@@ -5,7 +5,6 @@
+ 
+ import collections
+ import copy
+-import ctypes
+ import hashlib
+ import json
+ import multiprocessing
+@@ -2099,6 +2098,7 @@
+         return pool_size
+ 
+     if sys.platform in ("win32", "cygwin"):
++        import ctypes  # only here: a Python without _ctypes can still generate
+ 
+         class MEMORYSTATUSEX(ctypes.Structure):
+             _fields_ = [
