@@ -1,0 +1,15 @@
+Define `__extension__` empty rather than 1: the GNU statement-expression macros it
+prefixes are in use under clang-cl (which defines `__clang__`), where `1 ({ … })` is no
+expression.
+
+--- a/CMakeLists.txt
++++ b/CMakeLists.txt
+@@ -37,7 +37,7 @@
+     #   applies to WIN32/MSVC.
+     #------------------------------------------------------------------------
+     if (MSVC)
+-        add_compile_definitions("__extension__")
++        add_compile_definitions("__extension__=")
+         add_compile_options("/source-charset:utf-8")
+         option( USE_STATIC_RUNTIME "Set ON to change /MD(DLL) to /MT(static)" OFF )
+         if (USE_STATIC_RUNTIME)
