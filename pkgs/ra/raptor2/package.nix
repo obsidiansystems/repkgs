@@ -2,7 +2,6 @@
 {
   package,
   pkgs,
-  buildPkgs,
   platform,
   on,
 }:
@@ -14,7 +13,13 @@ package (
   {
     name = "raptor2";
     uses = [ (if msvc then "cmake" else "autotools") ];
-    patches = [ ./libxml2-2.11.patch ] ++ on msvc [ ./cmake-pc-relative.patch ];
+    patches = [
+      ./libxml2-2.11.patch
+    ]
+    ++ on msvc [
+      ./cmake-pc-relative.patch
+      ./cmake-shipped-parsers.patch
+    ];
     dependencies = [
       pkgs.libxml2
       pkgs.libxslt
@@ -29,12 +34,6 @@ package (
           RAPTOR_WWW = "none"; # its libxml www backend uses the nanohttp that libxml2 dropped
           CMAKE_POLICY_VERSION_MINIMUM = "3.5"; # CMAKE_MINIMUM_REQUIRED(VERSION 2.8.7)
         };
-        # the CMake build generates its Turtle lexer and parser, and checks for perl
-        buildDependencies = [
-          buildPkgs.bison
-          buildPkgs.flex
-          buildPkgs.perl
-        ];
       }
     else
       {
