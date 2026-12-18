@@ -31,6 +31,9 @@ package (
   // (
     if msvc then
       {
+        # its Windows code is under `WIN32`, which cl.exe's CMake defaults define and this compiler
+        # does not
+        cc.cflags = [ "-DWIN32" ];
         cmake.defs = {
           RAPTOR_WWW = "none"; # its libxml www backend uses the nanohttp that libxml2 dropped
           CMAKE_POLICY_VERSION_MINIMUM = "3.5"; # CMAKE_MINIMUM_REQUIRED(VERSION 2.8.7)
