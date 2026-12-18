@@ -313,6 +313,8 @@ let
         let roots = ($c.deps | each {|d| [($d.dev? | default "") $d.root] } | flatten | where { $in != "" } | uniq | str replace -a '\' '/')
         # and their programs (xsltproc, xmllint): they run here as they are
         $env.PATH = ($env.PATH | append ($roots | each { $"($in)/bin" } | where { path exists }))
+        # the builder's %INCLUDE% (for llvm-rc) would land in gbuild's $(INCLUDE), in the midl rules
+        hide-env -i INCLUDE
         $env.CL = ($roots | each { $"($in)/include" } | where { path exists } | each { $"/imsvc($in)" } | str join " ")
         # cpython314 keeps its import libraries in libs/; Python.h names them itself
         $env.LINK = ($roots | each { $"($in)/lib" } | append $"($py)/libs" | where { path exists } | each { $"/libpath:($in)" } | str join " ")

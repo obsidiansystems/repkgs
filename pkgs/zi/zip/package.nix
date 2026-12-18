@@ -13,8 +13,16 @@ package {
   patches = [
     ./upstream-format-security.patch
   ]
-  # Windows: the NUL device is no terminal
-  ++ (if windows then [ ./win32-nul-not-a-tty.patch ] else [ ]);
+  # Windows: the NUL device is no terminal, and the C runtime does its own 64-bit seeks
+  ++ (
+    if windows then
+      [
+        ./win32-nul-not-a-tty.patch
+        ./win32-fseeki64.patch
+      ]
+    else
+      [ ]
+  );
   phases = [
     {
       name = "build";
