@@ -77,6 +77,8 @@ export def collect [name: string, layout: list<record<to: string>>, inputs: list
     let attrs = (open $env.NIX_ATTRS_JSON_FILE)
     let out = $attrs.outputs.out
     let bin = $"($attrs.seed)/bin"
+    # an empty layout (a Cargo.lock without dependencies) is an empty directory
+    mkdir $out
     $attrs.layout | par-each --threads ($env.NIX_BUILD_CORES? | default "4" | into int) {|e|
       let dst = $"($out)/($e.to)"
       let kind = ([link unpack write copy] | where {|k| $k in ($e | columns) } | first)
