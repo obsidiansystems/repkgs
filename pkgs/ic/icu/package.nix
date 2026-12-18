@@ -26,6 +26,8 @@ package (
     phases.before."autotools.configure" = on platform.cross [ "icu.cross-buildroot" ];
     phases.after."autotools.install" = [ "icu.relative-prefix" ];
     buildDependencies = on platform.cross [ buildPkgs.icu ];
+    # its data tests run icutools with a Python that configure did not find on Windows
+    tests.run = platform.os != "windows";
   }
   # configure does not know the msvc ABI, and the Visual Studio solution needs nmake for the
   # data: msvc.nu
