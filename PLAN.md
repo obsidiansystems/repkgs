@@ -556,6 +556,17 @@ world rebuild and Quake; each was worked around or patched narrowly, and wants a
   the read fails ("another process has locked a portion of the file"; on Linux the read is
   allowed). It should skip or retry a locked temp-roots file the way it handles one being
   written, or take the same lock to read it.
+- Nix GC: it deleted CA outputs while `.drv`s referring to them (resolved and dynamic-derivation
+  drvs, e.g. `windows-sdk-x86_64.drv.drv`) were still valid, instead of deleting those referrers
+  first ("BUG: cannot delete path … because it is in use by …-windows-sdk-x86_64.drv.drv", 11
+  times on the box, 2026-12-18).
+- Nix on Windows: deleting a store path renames it to `.trash-<name>` before checking its
+  referrers, and doesn't undo the rename when that check fails; the DB then calls the path valid
+  while its files are gone (`nix-store --verify`: "disappeared, but it still has valid
+  referrers"; builds then fail on missing inputs or assert in derivation-goal.cc:319). Check
+  first or roll back. And a failed rename into `.trash-*` is reported as "in use" whatever the
+  error (also "file not found", "trash name taken"), so `nix-store --delete` can't repair it.
+  Repaired on the box by renaming the `.trash-*` copies back (their contents verified).
 - Nix on Windows: build directories (`%TEMP%\nix-build-*`) of failed or killed builds are
   never removed; on the box 23 GB of them piled up over two weeks (2026-12-18).
 - Nix on Windows: `nix-env --delete-generations` fails with "Permission denied" on profile
