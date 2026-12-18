@@ -2,6 +2,7 @@
   package,
   pkgs,
   platform,
+  on,
 }:
 let
   windows = platform.os == "windows";
@@ -16,7 +17,10 @@ package {
   cmake.defs = {
     BOOST_ENABLE_MPI = false;
     BOOST_ENABLE_PYTHON = false;
-  };
+  }
+  # include/boost, not include/boost-1_93, and plain library names, as on Linux, for users
+  # that do not go through BoostConfig.cmake
+  // on (platform.abi == "msvc") { BOOST_INSTALL_LAYOUT = "system"; };
   patches = [
     ./upstream-redis-cmath.patch
   ]
