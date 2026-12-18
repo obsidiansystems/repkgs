@@ -2,7 +2,7 @@
 # (rdppk-ap.dll), the credential provider LogonUI loads (rdppk-cp.dll) and a test program. On
 # Linux the client: librdppk_sspi.so, the SSPI module FreeRDP loads for NLA, with
 # rdp-pubkey-token and rdp-pubkey-connect. (The repo's nix/package.nix and nix/client/package.nix,
-# in-tree.)
+# in-tree; keep those in sync with this.)
 {
   package,
   platform,
