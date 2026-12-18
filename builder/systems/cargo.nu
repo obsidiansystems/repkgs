@@ -163,11 +163,12 @@ def extern-file [c: record]: nothing -> string {
   let lock = (open --raw $"(project-dir cargo)/Cargo.lock" | from toml | get package | where { $in.source? != null })
   let pkg_config = (which pkg-config | get -o 0.path)
   let common = ({PKG_CONFIG_PATH: ($env.PKG_CONFIG_PATH? | default "")} | merge (if $pkg_config != null { {PKG_CONFIG: $pkg_config} } else { {} }))
-  let store = $"($env.NIX_STORE)/"
+  # store paths found in the values, `/` for `\` (Windows), as Nix spells them: `<store>/<name>`
+  let store = ($env.NIX_STORE | str replace -a '\' '/' | str replace -ra '([.+*?()\[\]{}|^$])' '\$1')
   let entries = (sys-libs entries-for cargo $c.deps | each {|e|
     let vars = ($common | merge $e.env)
     let path = (if $pkg_config != null { [($pkg_config | path dirname)] } else { [] })
-    let refs = ($vars | values | append $path | each { parse -r $"\(($store)[a-z0-9]{32}-[^/:\\s\"]+\)" | get capture0 } | flatten | uniq)
+    let refs = ($vars | values | append $path | each { str replace -a '\' '/' | parse -r $"($store)/\([a-z0-9]{32}-[^/:;\\s\"]+\)" | get capture0 } | flatten | uniq | each { $"($env.NIX_STORE)/($in)" })
     $lock | where name == $e.locked | each {|p| {($"(($p.source | split row '#').0)#($p.name)@($p.version)"): {inputs: $refs, env: $vars, path: $path}} }
   } | flatten)
   let file = $"((ctx).build)/extern.json"
