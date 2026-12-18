@@ -322,6 +322,7 @@ let
         x clang-cl /nologo /O2 $"-DTOOL=\"($pkgconf)\"" '-DARGS="--msvc-syntax"' '${toolchain.shim}' $"/Fe:($tools)/pkg-config.exe"
         $env.PKG_CONFIG = $"($tools)/pkg-config.exe"
         $env.PKG_CONFIG_PATH = ($roots | each {|r| [$"($r)/lib/pkgconfig" $"($r)/share/pkgconfig"] } | flatten | where { path exists } | str join ";")
+        note pkg-config-path $env.PKG_CONFIG_PATH
         $env.CC = "clang-cl.exe"
         $env.CXX = "clang-cl.exe"
         $env.ML_EXE = (which llvm-ml64 | get 0.path | str replace -a '\' '/')
