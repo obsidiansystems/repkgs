@@ -17,33 +17,7 @@ let
   without = drop: builtins.filter (x: !builtins.elem x drop);
   windows = platform.os == "windows";
   # externals this set has as packages, used as such where LibreOffice links them from the system
-  system = if windows then windowsSystem else linuxSystem;
-  # Windows: those that build for the MSVC ABI and whose checks in configure take a
-  # pkg-config module or a header alone (others check with -l<name>, which the cl driver ignores).
-  # Not graphite: LibreOffice takes it from the system only with harfbuzz
-  windowsSystem = [
-    "argon2"
-    "cppunit"
-    "curl"
-    "dragonbox"
-    "expat"
-    "fast-float"
-    "frozen"
-    "glm"
-    "hunspell"
-    "lcms2"
-    "libexttextcat"
-    "libpng"
-    "libtiff"
-    "libwebp"
-    "libxml"
-    "libxslt"
-    "lzma"
-    "mdds"
-    "mythes"
-    "openssl"
-  ];
-  linuxSystem = [
+  system = [
     "abw"
     "argon2"
     "boost"
@@ -290,9 +264,6 @@ let
     "--build=x86_64-pc-cygwin"
     "--disable-cli" # C# UNO bindings: csc.exe
     "--enable-python=system"
-    # NSS and its database: no Windows build of them here yet
-    "--disable-nss"
-    "--disable-database-connectivity"
   ]
   ++ systemSwitches;
 
@@ -398,7 +369,10 @@ package {
     else
       {
         before."autotools.configure" = [ "libreoffice.tarballs" ];
-        replace."autotools.install" = [ "libreoffice.install" ];
+        replace."autotools.install" = [
+          "libreoffice.install"
+          "libreoffice.pythonhome"
+        ];
         # --enable-python=system asks distutils for the headers and library, which Python 3.12
         # dropped; it takes them from the environment instead
         replace."autotools.configure" = [
@@ -423,32 +397,19 @@ package {
   tests.run = false; # make check is hours of unit tests
   # gbuild's C objects (oosplash, pyuno's wrapper, clew) come out without DWARF
   debug = false;
+  # LibreOffice on Windows uses neither fontconfig nor FreeType
   dependencies =
-    if windows then
-      [
-        pkgs.argon2
-        pkgs.cppunit
-        pkgs.cpython314
-        pkgs.curl
-        pkgs.dragonbox
-        pkgs.expat
-        pkgs.fast-float
-        pkgs.frozen
-        pkgs.glm
-        pkgs.hunspell
-        pkgs.lcms2
-        pkgs.libexttextcat
-        pkgs.libpng
-        pkgs.libtiff
-        pkgs.libwebp
-        pkgs.libxml2
-        pkgs.libxslt
-        pkgs.mdds
-        pkgs.mythes
-        pkgs.openssl
-        pkgs.xz
-      ]
-    else
+    builtins.filter
+      (
+        p:
+        !(
+          windows
+          && builtins.elem p.pname [
+            "fontconfig"
+            "freetype"
+          ]
+        )
+      )
       [
         pkgs.argon2
         pkgs.boost

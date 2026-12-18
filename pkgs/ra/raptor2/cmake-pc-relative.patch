@@ -1,0 +1,19 @@
+The CMake build's raptor2.pc names the install prefix; relative to itself instead, as repkgs
+needs
+
+--- a/src/CMakeLists.txt
++++ b/src/CMakeLists.txt
+@@ -376,10 +376,10 @@
+ # Generate pkg-config metadata file
+ #
+ FILE(WRITE ${CMAKE_CURRENT_BINARY_DIR}/raptor2.pc
+-"prefix=${CMAKE_INSTALL_PREFIX}
++"prefix=\${pcfiledir}/../..
+ exec_prefix=\${prefix}
+-libdir=${CMAKE_INSTALL_FULL_LIBDIR}
+-includedir=${CMAKE_INSTALL_FULL_INCLUDEDIR}/raptor2
++libdir=\${prefix}/${CMAKE_INSTALL_LIBDIR}
++includedir=\${prefix}/${CMAKE_INSTALL_INCLUDEDIR}/raptor2
+ 
+ Name: Raptor RDF Parsing Library
+ Description: RDF Parser Toolkit Library

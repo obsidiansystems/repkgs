@@ -1,0 +1,106 @@
+A CMake build of the three libraries, their headers and nspr.pc, for toolchains autotools
+does not know (MSVC), as configure sets NSPR up for an MSVC target
+
+--- a/repkgs/CMakeLists.txt
++++ b/repkgs/CMakeLists.txt
+@@ -0,0 +1,100 @@
++# repkgs: NSPR for Windows as configure sets it up for an MSVC target (the WIN95 flavour,
++# global threads only), its makefiles' sources, the .def files for the DLLs' exports, the
++# public headers and nspr.pc as `make install` has them
++cmake_minimum_required(VERSION 3.16)
++project(nspr C)
++include(GNUInstallDirs)
++set(top ${CMAKE_CURRENT_SOURCE_DIR}/../nspr)
++file(READ ${top}/configure.in ac)
++foreach(part MAJOR MINOR PATCH)
++  string(REGEX MATCH "MOD_${part}_VERSION=([0-9]+)" _ "${ac}")
++  set(${part} ${CMAKE_MATCH_1})
++endforeach()
++set(VERSION ${MAJOR}.${MINOR}.${PATCH})
++set(p ${top}/pr/src)
++set(sources
++  ${p}/prvrsion.c
++  ${p}/io/prfdcach.c ${p}/io/prmwait.c ${p}/io/priometh.c ${p}/io/pripv6.c ${p}/io/prmapopt.c
++  ${p}/io/prlayer.c ${p}/io/prlog.c ${p}/io/prmmap.c ${p}/io/prpolevt.c ${p}/io/prprf.c
++  ${p}/io/prscanf.c ${p}/io/prstdio.c
++  ${p}/io/prdir.c ${p}/io/prfile.c ${p}/io/prio.c ${p}/io/prsocket.c
++  ${p}/linking/prlink.c
++  ${p}/malloc/prmalloc.c ${p}/malloc/prmem.c
++  ${p}/md/prosdep.c
++  ${p}/memory/prseg.c ${p}/memory/prshm.c ${p}/memory/prshma.c
++  ${p}/misc/pralarm.c ${p}/misc/pratom.c ${p}/misc/prcountr.c ${p}/misc/prdtoa.c
++  ${p}/misc/prenv.c ${p}/misc/prerr.c ${p}/misc/prerror.c ${p}/misc/prerrortable.c
++  ${p}/misc/prinit.c ${p}/misc/prinrval.c ${p}/misc/pripc.c ${p}/misc/prlog2.c
++  ${p}/misc/prlong.c ${p}/misc/prnetdb.c ${p}/misc/praton.c ${p}/misc/prolock.c
++  ${p}/misc/prrng.c ${p}/misc/prsystem.c ${p}/misc/prtime.c ${p}/misc/prthinfo.c
++  ${p}/misc/prtpool.c ${p}/misc/prtrace.c ${p}/misc/pripcsem.c
++  ${p}/threads/prcmon.c ${p}/threads/prdump.c ${p}/threads/prmon.c ${p}/threads/prsem.c
++  ${p}/threads/prrwlock.c ${p}/threads/prcthr.c ${p}/threads/prtpd.c
++  ${p}/threads/combined/prucpu.c ${p}/threads/combined/prucv.c ${p}/threads/combined/prulock.c
++  ${p}/threads/combined/prustack.c ${p}/threads/combined/pruthr.c
++  # md/windows/objs.mk for WIN95
++  ${p}/md/windows/ntmisc.c ${p}/md/windows/ntsec.c ${p}/md/windows/ntsem.c
++  ${p}/md/windows/ntinrval.c ${p}/md/windows/ntgc.c ${p}/md/windows/w95thred.c
++  ${p}/md/windows/w95io.c ${p}/md/windows/w95cv.c ${p}/md/windows/w95sock.c
++  ${p}/md/windows/win32_errors.c ${p}/md/windows/w32ipcsem.c ${p}/md/windows/w32poll.c
++  ${p}/md/windows/w32rng.c ${p}/md/windows/w32shm.c ${p}/md/windows/w95dllmain.c)
++# configure's definitions for this target
++set(defs XP_PC WIN32 WIN95 _PR_GLOBAL_THREADS_ONLY _PR_USE_STATIC_TLS _AMD64_ _CRT_SECURE_NO_WARNINGS
++  _CRT_NONSTDC_NO_WARNINGS _CRT_SECURE_NO_DEPRECATE _CRT_NONSTDC_NO_DEPRECATE)
++# _pr_bld.h and _pl_bld.h as the makefiles write them, without a build date (reproducible)
++foreach(l nspr4 plc4 plds4)
++  if(l STREQUAL "nspr4")
++    set(h _pr_bld.h)
++  else()
++    set(h _pl_bld.h)
++  endif()
++  file(WRITE ${CMAKE_CURRENT_BINARY_DIR}/bld-${l}/${h}
++    "#define _BUILD_STRING \"\"\n#define _PRODUCTION \"${l}.dll\"\n")
++endforeach()
++# prcpucfg.h is the platform's .cfg, as the makefiles copy it
++configure_file(${top}/pr/include/md/_win95.cfg include/prcpucfg.h COPYONLY)
++set(inc ${CMAKE_CURRENT_BINARY_DIR}/include ${top}/pr/include ${top}/pr/include/private
++  ${top}/lib/ds ${top}/lib/libc/include)
++add_library(nspr4 SHARED ${sources} ${p}/nspr.def)
++target_include_directories(nspr4 PRIVATE ${inc} ${CMAKE_CURRENT_BINARY_DIR}/bld-nspr4)
++target_compile_definitions(nspr4 PRIVATE ${defs} _NSPR_BUILD_)
++target_link_libraries(nspr4 PRIVATE advapi32 ws2_32 mswsock winmm)
++add_library(plc4 SHARED
++  ${top}/lib/libc/src/plvrsion.c ${top}/lib/libc/src/strlen.c ${top}/lib/libc/src/strcpy.c
++  ${top}/lib/libc/src/strdup.c ${top}/lib/libc/src/strcase.c ${top}/lib/libc/src/strcat.c
++  ${top}/lib/libc/src/strcmp.c ${top}/lib/libc/src/strchr.c ${top}/lib/libc/src/strpbrk.c
++  ${top}/lib/libc/src/strstr.c ${top}/lib/libc/src/strtok.c ${top}/lib/libc/src/base64.c
++  ${top}/lib/libc/src/plerror.c ${top}/lib/libc/src/plgetopt.c ${top}/lib/libc/src/plc.def)
++target_include_directories(plc4 PRIVATE ${inc} ${CMAKE_CURRENT_BINARY_DIR}/bld-plc4)
++target_compile_definitions(plc4 PRIVATE ${defs})
++target_link_libraries(plc4 PRIVATE nspr4)
++add_library(plds4 SHARED
++  ${top}/lib/ds/plarena.c ${top}/lib/ds/plhash.c ${top}/lib/ds/plvrsion.c ${top}/lib/ds/plds.def)
++target_include_directories(plds4 PRIVATE ${inc} ${CMAKE_CURRENT_BINARY_DIR}/bld-plds4)
++target_compile_definitions(plds4 PRIVATE ${defs})
++target_link_libraries(plds4 PRIVATE nspr4)
++install(TARGETS nspr4 plc4 plds4)
++set(d ${CMAKE_INSTALL_INCLUDEDIR}/nspr)
++file(GLOB public ${top}/pr/include/*.h)
++file(GLOB cfgs ${top}/pr/include/md/*.cfg)
++install(FILES ${public} ${CMAKE_CURRENT_BINARY_DIR}/include/prcpucfg.h
++  ${top}/lib/ds/plarena.h ${top}/lib/ds/plarenas.h ${top}/lib/ds/plhash.h
++  ${top}/lib/libc/include/plbase64.h ${top}/lib/libc/include/plerror.h
++  ${top}/lib/libc/include/plgetopt.h ${top}/lib/libc/include/plstr.h DESTINATION ${d})
++install(FILES ${cfgs} DESTINATION ${d}/md)
++install(FILES ${top}/pr/include/obsolete/pralarm.h ${top}/pr/include/obsolete/probslet.h
++  ${top}/pr/include/obsolete/protypes.h ${top}/pr/include/obsolete/prsem.h DESTINATION ${d}/obsolete)
++install(FILES ${top}/pr/include/private/pprio.h ${top}/pr/include/private/pprthred.h
++  ${top}/pr/include/private/prpriv.h DESTINATION ${d}/private)
++file(WRITE ${CMAKE_CURRENT_BINARY_DIR}/nspr.pc "prefix=\${pcfiledir}/../..
++exec_prefix=\${prefix}
++libdir=\${exec_prefix}/lib
++includedir=\${prefix}/include/nspr
++
++Name: NSPR
++Description: The Netscape Portable Runtime
++Version: ${VERSION}
++Libs: -L\${libdir} -lplds4 -lplc4 -lnspr4
++Cflags: -I\${includedir}
++")
++install(FILES ${CMAKE_CURRENT_BINARY_DIR}/nspr.pc DESTINATION ${CMAKE_INSTALL_LIBDIR}/pkgconfig)

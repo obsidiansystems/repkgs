@@ -597,6 +597,12 @@ world rebuild and Quake; each was worked around or patched narrowly, and wants a
   external (`x` and the build systems' calls), fail when `job list | where type == frozen` is
   not empty; or turn job control off for the builder's nu. A builder change, so a world
   rebuild. Meanwhile, whatever pauses builds stops compilers, not make or anything nu runs.
+- raptor2 and rasqal on MSVC compile the Turtle/SPARQL (and date) parsers their releases ship
+  instead of regenerating them, as flex (and bison) have no windows-gnu build-platform package;
+  once they do, drop raptor2's `cmake-shipped-parsers.patch` fallback and generate them in
+  rasqal's CMake build too.
+- redland on MSVC has no SQLite storage: sqlite's autosetup configure wants a build-platform C
+  compiler when building for MSVC from windows-gnu.
 
 ## LibreOffice (branch `libreoffice`)
 

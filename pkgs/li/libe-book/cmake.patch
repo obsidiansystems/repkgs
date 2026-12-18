@@ -1,0 +1,122 @@
+A CMake build of the library, its headers and .pc file, for toolchains autotools does not
+know (MSVC); not the conversion tools
+
+--- a/repkgs/CMakeLists.txt
++++ b/repkgs/CMakeLists.txt
+@@ -0,0 +1,116 @@
++# repkgs: libe-book as `make install` has it (not its conversion tools), exporting through
++# DLL_EXPORT and LIBE_BOOK_BUILD as libtool's Windows build does
++cmake_minimum_required(VERSION 3.16)
++project(libe-book CXX)
++include(GNUInstallDirs)
++set(top ${CMAKE_CURRENT_SOURCE_DIR}/..)
++file(READ ${top}/configure.ac ac)
++foreach(part major minor micro)
++  string(REGEX MATCH "libe_book_version_${part}\\],\\[([0-9]+)" _ "${ac}")
++  set(${part} ${CMAKE_MATCH_1})
++endforeach()
++set(EBOOK_MAJOR_VERSION ${major})
++set(EBOOK_MINOR_VERSION ${minor})
++set(VERSION ${major}.${minor}.${micro})
++set(api ${major}.${minor})
++find_package(PkgConfig REQUIRED)
++pkg_check_modules(deps REQUIRED IMPORTED_TARGET librevenge-0.0 libxml-2.0 icu-i18n icu-uc zlib liblangtag)
++find_package(Boost CONFIG)
++file(WRITE ${CMAKE_CURRENT_BINARY_DIR}/config.h
++  "#define VERSION \"${VERSION}\"\n#define PACKAGE \"libe-book\"\n#define HAVE_STDINT_H 1\n#define HAVE_INTTYPES_H 1\n#define HAVE_STRING_H 1\n#define HAVE_STDLIB_H 1\n#define HAVE_LIMITS_H 1\n#define HAVE_CXX11 1\n")
++string(REGEX REPLACE "^lib" "" t libe-book-${api})
++set(sources
++  ${top}/src/lib/EBOOKDocument.cpp
++  ${top}/src/lib/BBeBCollector.cpp
++  ${top}/src/lib/BBeBMetadataParser.cpp
++  ${top}/src/lib/BBeBParser.cpp
++  ${top}/src/lib/BBeBTypes.cpp
++  ${top}/src/lib/EBOOKBitStream.cpp
++  ${top}/src/lib/EBOOKCharsetConverter.cpp
++  ${top}/src/lib/EBOOKHTMLToken.cpp
++  ${top}/src/lib/EBOOKLanguageManager.cpp
++  ${top}/src/lib/EBOOKMemoryStream.cpp
++  ${top}/src/lib/EBOOKOPFToken.cpp
++  ${top}/src/lib/EBOOKOutputElements.cpp
++  ${top}/src/lib/EBOOKStreamView.cpp
++  ${top}/src/lib/EBOOKSubDocument.cpp
++  ${top}/src/lib/EBOOKTokenizer.cpp
++  ${top}/src/lib/EBOOKUTF8Stream.cpp
++  ${top}/src/lib/EBOOKXMLContext.cpp
++  ${top}/src/lib/EBOOKXMLContextBase.cpp
++  ${top}/src/lib/EBOOKXMLParser.cpp
++  ${top}/src/lib/EBOOKZlibStream.cpp
++  ${top}/src/lib/EPubToken.cpp
++  ${top}/src/lib/FictionBook2BinaryContext.cpp
++  ${top}/src/lib/FictionBook2BlockContext.cpp
++  ${top}/src/lib/FictionBook2Collector.cpp
++  ${top}/src/lib/FictionBook2ContentCollector.cpp
++  ${top}/src/lib/FictionBook2ExtrasCollector.cpp
++  ${top}/src/lib/FictionBook2MetadataCollector.cpp
++  ${top}/src/lib/FictionBook2MetadataContext.cpp
++  ${top}/src/lib/FictionBook2Parser.cpp
++  ${top}/src/lib/FictionBook2ParserContext.cpp
++  ${top}/src/lib/FictionBook2Style.cpp
++  ${top}/src/lib/FictionBook2TableContext.cpp
++  ${top}/src/lib/FictionBook2TextContext.cpp
++  ${top}/src/lib/FictionBook2Token.cpp
++  ${top}/src/lib/FictionBook2XMLParserContext.cpp
++  ${top}/src/lib/FictionBook3Parser.cpp
++  ${top}/src/lib/FictionBook3Token.cpp
++  ${top}/src/lib/PDBLZ77Stream.cpp
++  ${top}/src/lib/PDBParser.cpp
++  ${top}/src/lib/PalmDocParser.cpp
++  ${top}/src/lib/PeanutPressParser.cpp
++  ${top}/src/lib/PeanutPressTypes.cpp
++  ${top}/src/lib/PluckerParser.cpp
++  ${top}/src/lib/QiOOParser.cpp
++  ${top}/src/lib/RocketEBookToken.cpp
++  ${top}/src/lib/SoftBookCollector.cpp
++  ${top}/src/lib/SoftBookHeader.cpp
++  ${top}/src/lib/SoftBookLZSSStream.cpp
++  ${top}/src/lib/SoftBookParser.cpp
++  ${top}/src/lib/SoftBookResourceDir.cpp
++  ${top}/src/lib/SoftBookText.cpp
++  ${top}/src/lib/SoftBookTypes.cpp
++  ${top}/src/lib/TCRParser.cpp
++  ${top}/src/lib/TealDocParser.cpp
++  ${top}/src/lib/ZTXTParser.cpp
++  ${top}/src/lib/ZVRParser.cpp
++  ${top}/src/lib/libebook_utils.cpp
++  ${top}/src/lib/libebook_xml.cpp)
++# each *.gperf to its .inc by gperf, without `register` as the Makefile's sed has it
++find_program(GPERF gperf REQUIRED)
++file(WRITE ${CMAKE_CURRENT_BINARY_DIR}/fix-gperf.cmake [=[
++file(READ ${IN} c)
++string(REPLACE "register " "" c "${c}")
++file(WRITE ${OUT} "${c}")
++]=])
++file(GLOB gperfs ${top}/src/lib/*.gperf)
++foreach(g ${gperfs})
++  get_filename_component(n ${g} NAME_WE)
++  add_custom_command(OUTPUT ${n}.inc
++    COMMAND ${GPERF} --compare-strncmp --enum --null-strings --readonly-tables --language C++
++      --output-file=${n}.raw ${g}
++    COMMAND ${CMAKE_COMMAND} -DIN=${n}.raw -DOUT=${n}.inc -P fix-gperf.cmake
++    DEPENDS ${g})
++  list(APPEND sources ${CMAKE_CURRENT_BINARY_DIR}/${n}.inc)
++endforeach()
++add_library(${t} SHARED ${sources})
++target_include_directories(${t} PRIVATE ${CMAKE_CURRENT_BINARY_DIR} ${top}/inc ${top}/src/lib)
++target_compile_definitions(${t} PRIVATE HAVE_CONFIG_H LIBE_BOOK_BUILD=1 $<$<BOOL:${WIN32}>:DLL_EXPORT>
++  $<$<BOOL:${WIN32}>:_WINDLL>
++  $<$<BOOL:${WIN32}>:_USE_MATH_DEFINES> $<$<BOOL:${WIN32}>:NOMINMAX> WITH_LIBLANGTAG=1)
++target_link_libraries(${t} PRIVATE PkgConfig::deps)
++if(TARGET Boost::headers)
++  target_link_libraries(${t} PRIVATE Boost::headers)
++endif()
++set_target_properties(${t} PROPERTIES CXX_STANDARD 17)
++install(TARGETS ${t})
++file(GLOB headers ${top}/inc/libe-book/*.h ${top}/inc/libe-book/*.hxx)
++install(FILES ${headers} DESTINATION ${CMAKE_INSTALL_INCLUDEDIR}/libe-book-${api}/libe-book)
++set(prefix "\${pcfiledir}/../..")
++set(exec_prefix "\${prefix}")
++set(libdir "\${prefix}/${CMAKE_INSTALL_LIBDIR}")
++set(includedir "\${prefix}/${CMAKE_INSTALL_INCLUDEDIR}")
++configure_file(${top}/libe-book.pc.in libe-book-${api}.pc @ONLY)
++install(FILES ${CMAKE_CURRENT_BINARY_DIR}/libe-book-${api}.pc DESTINATION ${CMAKE_INSTALL_LIBDIR}/pkgconfig)

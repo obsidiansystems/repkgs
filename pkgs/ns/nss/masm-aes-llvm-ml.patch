@@ -1,0 +1,43 @@
+freebl: intel-aes-x64-masm.asm for llvm-ml as well as ml64
+
+llvm-ml takes LOCAL only directly after the MACRO line, and one LOCAL directive per macro:
+the labels on one line, with no blank line before. ml64 accepts this form too.
+
+--- a/nss/lib/freebl/intel-aes-x64-masm.asm
++++ b/nss/lib/freebl/intel-aes-x64-masm.asm
+@@ -76,10 +76,7 @@
+ 
+ 
+ gen_aes_ecb_func MACRO enc, rnds
+-
+-LOCAL   loop8
+-LOCAL   loop1
+-LOCAL   bail
++LOCAL   loop8, loop1, bail
+ 
+         xor     inputLen, inputLen
+         mov     input,      [rsp + 1*8 + 8*4]
+@@ -540,9 +537,7 @@
+ 
+ 
+ gen_aes_cbc_enc_func MACRO rnds
+-
+-LOCAL   loop1
+-LOCAL   bail
++LOCAL   loop1, bail
+ 
+         mov     input,      [rsp + 1*8 + 8*4]
+         mov     inputLen,   [rsp + 1*8 + 8*5]
+@@ -606,11 +601,7 @@
+ ENDM
+ 
+ gen_aes_cbc_dec_func MACRO rnds
+-
+-LOCAL   loop8
+-LOCAL   loop1
+-LOCAL   dec1
+-LOCAL   bail
++LOCAL   loop8, loop1, dec1, bail
+ 
+         mov     input,      [rsp + 1*8 + 8*4]
+         mov     inputLen,   [rsp + 1*8 + 8*5]

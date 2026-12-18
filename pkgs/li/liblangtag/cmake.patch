@@ -3,7 +3,7 @@ does not know (MSVC): no external modules (as --disable-modules), no locale alia
 
 --- a/repkgs/CMakeLists.txt
 +++ b/repkgs/CMakeLists.txt
-@@ -0,0 +1,57 @@
+@@ -0,0 +1,59 @@
 +# repkgs: liblangtag as `make install` has it with --disable-modules, with a config.h and the
 +# lt-config.h configure would write; the subtag registry it reads is installed by the package
 +cmake_minimum_required(VERSION 3.16)
@@ -60,4 +60,6 @@ does not know (MSVC): no external modules (as --disable-modules), no locale alia
 +set(libdir "\${prefix}/${CMAKE_INSTALL_LIBDIR}")
 +set(includedir "\${prefix}/${CMAKE_INSTALL_INCLUDEDIR}")
 +configure_file(${top}/liblangtag.pc.in liblangtag.pc @ONLY)
++# upstream's .pc has no Cflags, relying on /usr/include
++file(APPEND ${CMAKE_CURRENT_BINARY_DIR}/liblangtag.pc "Cflags: -I\${includedir}\n")
 +install(FILES ${CMAKE_CURRENT_BINARY_DIR}/liblangtag.pc DESTINATION ${CMAKE_INSTALL_LIBDIR}/pkgconfig)

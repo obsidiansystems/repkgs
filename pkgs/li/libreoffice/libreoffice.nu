@@ -17,3 +17,13 @@ export def install []: nothing -> nothing {
   mkdir $"($c.out)/lib"
   ^cp -a $"($c.src)/instdir" $"($c.out)/lib/libreoffice"
 }
+
+# --enable-python=system leaves the embedded Python to find its prefix from the program it runs
+# in (soffice.bin, uno.bin), where a relocatable Python finds nothing: name its home in
+# pythonloader.unorc, as LibreOffice's own bundled-Python build does, relative to the file
+export def pythonhome []: nothing -> nothing {
+  let c = (ctx)
+  let python = ($c.deps | where name == cpython314 | get 0.root | path basename)
+  $"PYUNO_LOADER_PYTHONHOME=$ORIGIN/../../../../($python)\n"
+  | save --append $"($c.out)/lib/libreoffice/program/pythonloader.unorc"
+}

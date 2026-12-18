@@ -1,0 +1,47 @@
+A CMake build of the library, its headers and .pc file, for toolchains autotools does not
+know (MSVC); not the conversion tools
+
+--- a/repkgs/CMakeLists.txt
++++ b/repkgs/CMakeLists.txt
+@@ -0,0 +1,41 @@
++# repkgs: libcdr as `make install` has it (not its conversion tools), exporting through
++# DLL_EXPORT and LIBCDR_BUILD as libtool's Windows build does
++cmake_minimum_required(VERSION 3.16)
++project(libcdr CXX)
++include(GNUInstallDirs)
++set(top ${CMAKE_CURRENT_SOURCE_DIR}/..)
++file(READ ${top}/configure.ac ac)
++foreach(part major minor micro)
++  string(REGEX MATCH "libcdr_version_${part}\\],\\[([0-9]+)" _ "${ac}")
++  set(${part} ${CMAKE_MATCH_1})
++endforeach()
++set(CDR_MAJOR_VERSION ${major})
++set(CDR_MINOR_VERSION ${minor})
++set(VERSION ${major}.${minor}.${micro})
++set(api ${major}.${minor})
++find_package(PkgConfig REQUIRED)
++pkg_check_modules(deps REQUIRED IMPORTED_TARGET librevenge-0.0 icu-i18n icu-uc lcms2 zlib)
++find_package(Boost CONFIG)
++file(WRITE ${CMAKE_CURRENT_BINARY_DIR}/config.h
++  "#define VERSION \"${VERSION}\"\n#define PACKAGE \"libcdr\"\n#define HAVE_STDINT_H 1\n#define HAVE_INTTYPES_H 1\n#define HAVE_STRING_H 1\n#define HAVE_STDLIB_H 1\n#define HAVE_LIMITS_H 1\n#define HAVE_CXX11 1\n")
++string(REGEX REPLACE "^lib" "" t libcdr-${api})
++file(GLOB sources ${top}/src/lib/*.cpp)
++add_library(${t} SHARED ${sources})
++target_include_directories(${t} PRIVATE ${CMAKE_CURRENT_BINARY_DIR} ${top}/inc ${top}/src/lib)
++target_compile_definitions(${t} PRIVATE HAVE_CONFIG_H LIBCDR_BUILD=1 $<$<BOOL:${WIN32}>:DLL_EXPORT>
++  $<$<BOOL:${WIN32}>:_WINDLL>
++  $<$<BOOL:${WIN32}>:_USE_MATH_DEFINES> $<$<BOOL:${WIN32}>:NOMINMAX>)
++target_link_libraries(${t} PRIVATE PkgConfig::deps)
++if(TARGET Boost::headers)
++  target_link_libraries(${t} PRIVATE Boost::headers)
++endif()
++set_target_properties(${t} PROPERTIES CXX_STANDARD 17)
++install(TARGETS ${t})
++file(GLOB headers ${top}/inc/libcdr/*.h ${top}/inc/libcdr/*.hxx)
++install(FILES ${headers} DESTINATION ${CMAKE_INSTALL_INCLUDEDIR}/libcdr-${api}/libcdr)
++set(prefix "\${pcfiledir}/../..")
++set(exec_prefix "\${prefix}")
++set(libdir "\${prefix}/${CMAKE_INSTALL_LIBDIR}")
++set(includedir "\${prefix}/${CMAKE_INSTALL_INCLUDEDIR}")
++configure_file(${top}/libcdr.pc.in libcdr-${api}.pc @ONLY)
++install(FILES ${CMAKE_CURRENT_BINARY_DIR}/libcdr-${api}.pc DESTINATION ${CMAKE_INSTALL_LIBDIR}/pkgconfig)
