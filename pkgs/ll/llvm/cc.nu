@@ -112,7 +112,9 @@ def main []: nothing -> nothing {
 
   # bin/: jig under every name a build system may call. No `clang` alias: that name keeps meaning
   # the raw seed compiler, which bootstrap recipes drive themselves
-  let win = ($env.os == "windows")
+  # the build machine's OS, not the target's: a Linux machine cross-compiling to windows-gnu runs
+  # its own jig, symlinks and `#!/bin/sh` scripts
+  let win = ($nu.os-info.name == "windows")
   let names = [cc c++ gcc g++ reloc-fixup gocacheprog rustcwrap]
   if $win {
     # copies: a symlink needs a privilege there, and jig finds its conf from its own path
