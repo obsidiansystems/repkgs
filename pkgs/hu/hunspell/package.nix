@@ -13,6 +13,8 @@ package (
     name = "hunspell";
     uses = [ (if msvc then "cmake" else "autotools") ];
     patches = [ ./relocatable.patch ] ++ on msvc [ ./cmake.patch ];
+    # tests/test.sh is bash (`shopt`, arrays), and busybox-w32 runs it with its ash
+    tests.run = platform.os != "windows";
   }
   // (
     if msvc then
