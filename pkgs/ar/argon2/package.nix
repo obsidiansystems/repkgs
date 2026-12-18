@@ -19,8 +19,11 @@ package (
         "OPTTARGET=none" # no -march=native
       ]
       # the Makefile picks the library's suffix from `uname -s`, which busybox-w32 answers
-      # with `Windows_NT`, a name it doesn't know
-      ++ lib.on (platform.os == "windows") [ "KERNEL_NAME=MINGW" ];
+      # with `Windows_NT`, a name it doesn't know; and its program needs its `.exe` named
+      ++ lib.on (platform.os == "windows") [
+        "KERNEL_NAME=MINGW"
+        "RUN=argon2.exe"
+      ];
       testTarget = [ "test" ];
     };
     tests.version = false; # bin/argon2 has no --version
