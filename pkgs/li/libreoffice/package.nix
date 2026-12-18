@@ -22,14 +22,18 @@ let
   # pkg-config module or a header alone (others check with -l<name>, which the cl driver ignores)
   windowsSystem = [
     "argon2"
+    "cppunit"
     "dragonbox"
     "expat"
     "fast-float"
     "frozen"
     "glm"
     "graphite"
+    "hunspell"
+    "libexttextcat"
     "libpng"
     "mdds"
+    "mythes"
   ];
   linuxSystem = [
     "abw"
