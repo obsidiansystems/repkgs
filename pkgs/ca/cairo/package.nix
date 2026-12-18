@@ -13,6 +13,7 @@ in
 package {
   name = "cairo";
   uses = [ "meson" ];
+  patches = on (platform.abi == "msvc") [ ./clang-msvc-attribute.patch ];
   meson.defs = {
     freetype = "enabled";
     fontconfig = if fc then "enabled" else "disabled";

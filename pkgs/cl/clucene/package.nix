@@ -25,6 +25,9 @@ package {
       {
         # its check links a call to printf, which the UCRT has only inline in stdio.h
         _CL_HAVE_FUNCTION_PRINTF = true;
+        # a try_run, which a build for MSVC from the box's windows-gnu does not run: `static const`
+        # members with initialisers work
+        LUCENE_STATIC_CONSTANT_SYNTAX_EXITCODE = "0";
       }
     else
       { }
