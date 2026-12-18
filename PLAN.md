@@ -588,6 +588,16 @@ world rebuild and Quake; each was worked around or patched narrowly, and wants a
 - VNC shows the console, which starts at the logon screen: logging on needs a Windows password
   (set over SSH by hand for now). Auto-logon with a random password, as an LSA secret, would
   keep SSH keys the only credential, once WFVM has secrets.
+- repkgs builder: a stopped external is a finished one to nushell. Its job control turns a
+  SIGSTOPped foreground external into a frozen job and returns at once with exit 0, so a phase
+  carries on as if the step had succeeded while the process resumes later in the background
+  (LibreOffice's `make build` came back half done when a memory watchdog paused the build).
+  `job unfreeze` cannot take it back without a terminal. Repro (nu 0.115.1, no tty):
+  `nu -c '^sleep 12; print $env.LAST_EXIT_CODE; job list'` with `pkill -STOP -f "sleep 12"`
+  after 3 s prints `0` after 3 s and lists a `frozen` job. Fix in the builder: after each
+  external (`x` and the build systems' calls), fail when `job list | where type == frozen` is
+  not empty; or turn job control off for the builder's nu. A builder change, so a world
+  rebuild. Meanwhile, whatever pauses builds stops compilers, not make or anything nu runs.
 
 ## cargo-dyndrv (branch `cargo-dyndrv`)
 
@@ -602,3 +612,19 @@ world rebuild and Quake; each was worked around or patched narrowly, and wants a
   `-Zbuild-std` does, `RUSTC_BOOTSTRAP=1`) with the bootstrap rustc of the same version,
   assembled into a sysroot that compiles a hello world; then rustc (`compiler/`) as stage 1
   against it, then std again with stage 1.
+
+## LibreOffice (branch `libreoffice`)
+
+- Started 2026-12-17: `pkgs/li/libreoffice` (26.8.3.1, autotools, gbuild in tree, `make
+  build`, instdir copied to `lib/libreoffice`), with new `pkgs/fo/fontconfig` (meson,
+  `/etc/fonts`) and `pkgs/li/libxslt`. Linux: headless (`--disable-gui`), this set's libraries
+  as system ones, LibreOffice's own builds of the rest from download.lst's tarballs (sources.toml);
+  OpenSymbol left out (`no-opensymbol.patch`) rather than take the prebuilt `opens___.ttf`.
+  Linux: libxslt and fontconfig build; LibreOffice configures and gets well into gbuild
+  (externals, UI files, core C++). First compile error was a missing `<iterator>` under
+  libc++ (`missing-includes.patch`, likely more to come); not yet built end to end.
+- Windows: not started. Blockers: the build wants Cygwin or WSL+git-bash (`cygpath`, registry
+  via `/proc/registry`, Visual Studio found by vswhere), cl-style compiler (clang-cl), ATL (not in
+  `windows-sdk`), `midl.exe`, and nmake/MSBuild for 13 externals (argon2 bzip2 cppunit curl lcms2
+  libwebp libxml2 libxslt openssl python3 xmlsec ...); its python bootstrap is a prebuilt nupkg.
+  The autotools build system refuses the msvc ABI, so a Windows recipe needs its own phases.

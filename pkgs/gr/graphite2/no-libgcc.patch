@@ -1,0 +1,23 @@
+The library links with -nodefaultlibs and names libgcc, which an LLVM toolchain (compiler-rt)
+has not got: the compiler's own runtime instead.
+
+--- a/src/CMakeLists.txt
++++ b/src/CMakeLists.txt
+@@ -87,7 +87,7 @@
+ if  (${CMAKE_SYSTEM_NAME} STREQUAL "Linux")
+     set_target_properties(graphite2 PROPERTIES
+         COMPILE_FLAGS   "-Wall -Wextra -Wno-unknown-pragmas -Wendif-labels -Wshadow -Wctor-dtor-privacy -Wnon-virtual-dtor -fno-rtti -fno-exceptions -fvisibility=hidden -fvisibility-inlines-hidden"
+-        LINK_FLAGS      "-nodefaultlibs ${GRAPHITE_LINK_FLAGS}"
++        LINK_FLAGS      "${GRAPHITE_LINK_FLAGS}"
+         LINKER_LANGUAGE C)
+     if (${CMAKE_SYSTEM_PROCESSOR} MATCHES "x86|i.86")
+         add_definitions(-mfpmath=sse -msse2)
+@@ -105,7 +105,7 @@
+         if (GRAPHITE2_SANITIZERS)
+             target_link_libraries(graphite2 c gcc_s)
+         else ()
+-            target_link_libraries(graphite2 c gcc)
++            target_link_libraries(graphite2 c)
+         endif ()
+     endif()
+     include(Graphite)

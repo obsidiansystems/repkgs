@@ -1,0 +1,413 @@
+[upstream]
+purl = 'pkg:generic/libreoffice?url=https://download.documentfoundation.org/libreoffice/src/&regex=([0-9.]+)/'
+
+[[source]]
+key = "default"
+url = "https://download.documentfoundation.org/libreoffice/src/{series}/libreoffice-{version}.tar.xz"
+hash = "sha256-rcnamHcTq0lKKMDJ8CuspG5lPp4BXBmpAUMU6+mz8DU="
+
+# The external libraries' source tarballs as download.lst of the pinned version names them, from
+# LibreOffice's mirror of upstream releases, with download.lst's own sha256. The build unpacks and
+# patches them itself (external/*). Bumping the version means regenerating these from its
+# download.lst. Not here: opens___.ttf (a prebuilt font; the build drops OpenSymbol instead) and
+# python.*.nupkg (a prebuilt interpreter for the Windows build; ours builds python)
+
+[[source]]
+key = "abw"
+url = "https://dev-www.libreoffice.org/src/libabw-0.1.4.tar.xz"
+hash = "sha256-+iaFo0QNpuA6Zqd4SA2Ty5X2Bk5FQeWONzl2gHYP1qA="
+unpack = false
+
+[[source]]
+key = "argon2"
+url = "https://dev-www.libreoffice.org/src/phc-winner-argon2-20190702.tar.gz"
+hash = "sha256-2vlyqJV3+HcmAr8us4tqPdPZIr9XJNRef5WJtegwRCw="
+unpack = false
+
+[[source]]
+key = "boost"
+url = "https://dev-www.libreoffice.org/src/boost_1_91_0.tar.xz"
+hash = "sha256-L5dcENp5URwvIYGJ/IoS7vGpLjvRggbphB1AYpbQZes="
+unpack = false
+
+[[source]]
+key = "box2d"
+url = "https://dev-www.libreoffice.org/src/box2d-3.1.1.tar.gz"
+hash = "sha256-+275FLUPQxLX2SGmAOq8EjGLs8VaC4wLkGCPpEiO8uQ="
+unpack = false
+
+[[source]]
+key = "bzip2"
+url = "https://dev-www.libreoffice.org/src/bzip2-1.0.8.tar.gz"
+hash = "sha256-q1oDF27hBtPw+pDjgdpHjdrkBZGBU8yiSOaCzQxKImk="
+unpack = false
+
+[[source]]
+key = "cairo"
+url = "https://dev-www.libreoffice.org/src/cairo-1.18.4.tar.xz"
+hash = "sha256-RF7YIIpuSCPeEianTKMZ02AOg/Y2n5mxQmUAZZnDLMs="
+unpack = false
+
+[[source]]
+key = "cdr"
+url = "https://dev-www.libreoffice.org/src/libcdr-0.1.9.tar.xz"
+hash = "sha256-97tqvdfyJoIPKIqT3Y0HdZgzwCUNniAq+Q+bMSxGZaM="
+unpack = false
+
+[[source]]
+key = "clucene"
+url = "https://dev-www.libreoffice.org/src/48d647fbd8ef8889e5a7f422c1bfda94-clucene-core-2.3.3.4.tar.gz"
+hash = "sha256-3f3EM92K0xtcWBnMRASo0hJ0cqO3INPnROjFHXlzLqs="
+unpack = false
+
+[[source]]
+key = "dragonbox"
+url = "https://dev-www.libreoffice.org/src/dragonbox-1.1.3.tar.gz"
+hash = "sha256-CdY7BenFlOxCN3irWbelqh12/dcdJccEiwJYxOycM4Q="
+unpack = false
+
+[[source]]
+key = "fast-float"
+url = "https://dev-www.libreoffice.org/src/fast_float-8.2.10.tar.gz"
+hash = "sha256-dvlY3Zexz02IYtHwmGpH1L36iEUlK64V7w9A3juVlh8="
+unpack = false
+
+[[source]]
+key = "cppunit"
+url = "https://dev-www.libreoffice.org/src/cppunit-1.15.1.tar.gz"
+hash = "sha256-icXGZlM39W/S2za8OAWlYZcJ1R+xNuUZNwcvY/zHF6c="
+unpack = false
+
+[[source]]
+key = "curl"
+url = "https://dev-www.libreoffice.org/src/curl-8.23.0.tar.xz"
+hash = "sha256-ja3X0lNqMU+YKtBaZRtxP0Jr99Aswsds/7l5byIY5sU="
+unpack = false
+
+[[source]]
+key = "ebook"
+url = "https://dev-www.libreoffice.org/src/libe-book-0.1.4.tar.xz"
+hash = "sha256-EEt+eRtmMnRYmOm2oAN7dUAjV3Gk2MO94sdkRmrZEvE="
+unpack = false
+
+[[source]]
+key = "epubgen"
+url = "https://dev-www.libreoffice.org/src/libepubgen-0.1.1.tar.xz"
+hash = "sha256-A+CEuZTL7/yMPdEzA7LLgF9E2PLDt592kNfj/H9iFa0="
+unpack = false
+
+[[source]]
+key = "etonyek"
+url = "https://dev-www.libreoffice.org/src/libetonyek-0.1.13.tar.xz"
+hash = "sha256-Aytxy1l+3ZKgsnC5FhiCgbw1vlUpayY/aBeymtvLFwk="
+unpack = false
+
+[[source]]
+key = "expat"
+url = "https://dev-www.libreoffice.org/src/expat-2.10.0.tar.xz"
+hash = "sha256-xiS6KZj8Zd8RY6SWQf8/mrcxOLEWQdkshr7g+wGxvH8="
+unpack = false
+
+[[source]]
+key = "freehand"
+url = "https://dev-www.libreoffice.org/src/libfreehand-0.1.4.tar.xz"
+hash = "sha256-NQsQ0kp21+jIrpi3TC1DKiyN3sCJNdCYVtILaVo15gA="
+unpack = false
+
+[[source]]
+key = "frozen"
+url = "https://dev-www.libreoffice.org/src/frozen-1.2.0.tar.gz"
+hash = "sha256-7YM5wBfXxf4BmsLGQkd/Q1J48NxkPB1p0/Ox6VkV6CM="
+unpack = false
+
+[[source]]
+key = "glm"
+url = "https://dev-www.libreoffice.org/src/glm-1.0.3.zip"
+hash = "sha256-OqQ0e48Ty6iC3xx7YabKkQx1qHXFbsPXXX3Jro6sNN8="
+unpack = false
+
+[[source]]
+key = "graphite"
+url = "https://dev-www.libreoffice.org/src/graphite2-minimal-1.3.15.tgz"
+hash = "sha256-EM/Gmm+FnOh1uXCNFwuCIuunbNuJttu07h43W8ckJAk="
+unpack = false
+
+[[source]]
+key = "harfbuzz"
+url = "https://dev-www.libreoffice.org/src/harfbuzz-14.2.1.tar.xz"
+hash = "sha256-pUpdjpOApB+7dizjZ7y/dwR5Lfyg2T8bvKhsWleQLg4="
+unpack = false
+
+[[source]]
+key = "hunspell"
+url = "https://dev-www.libreoffice.org/src/hunspell-1.7.6.tar.gz"
+hash = "sha256-nGUKzjHU2MwdqSWpUHw94dUPGlSFevL3JCn1F9XVNGc="
+unpack = false
+
+[[source]]
+key = "hyphen"
+url = "https://dev-www.libreoffice.org/src/442b985e604f8143a5a0e7bacd6b2e40-hyphen-2.8.9.tar.gz"
+hash = "sha256-eDdD2vR33oxNFuPHS00oJzdwF3GNjhfi2UQCECRvar4="
+unpack = false
+
+[[source]]
+key = "icu"
+url = "https://dev-www.libreoffice.org/src/icu4c-78.3-sources.tgz"
+hash = "sha256-Oi56R2BLpwLzRYeDCOb+/sphLuiVz0pfIi55Vfq/4MA="
+unpack = false
+
+[[source]]
+key = "icu-data"
+url = "https://dev-www.libreoffice.org/src/icu4c-78.3-data.zip"
+hash = "sha256-nYs4mQlq64Pk4h74pA/sngOyjbGMSEUu+siCziWpHic="
+unpack = false
+
+[[source]]
+key = "libjpeg-turbo"
+url = "https://dev-www.libreoffice.org/src/libjpeg-turbo-3.1.4.1.tar.gz"
+hash = "sha256-7K6ACOLMmt4vLBu51ebU+3PnxDOGagVr2CmAdBVxoCI="
+unpack = false
+
+[[source]]
+key = "langtagreg"
+url = "https://dev-www.libreoffice.org/src/language-subtag-registry-2026-9-17.tar.bz2"
+hash = "sha256-ECI8yMIZQnyGpMZs6YKCoAx/TZsGCTVRRigjRHgwB/I="
+unpack = false
+
+[[source]]
+key = "lcms2"
+url = "https://dev-www.libreoffice.org/src/lcms2-2.20.tar.gz"
+hash = "sha256-GP9VBPqcyKKx81kRgNkOrRbIoup45TBSO0bqtw4cprk="
+unpack = false
+
+[[source]]
+key = "libeot"
+url = "https://dev-www.libreoffice.org/src/libeot-0.01.tar.bz2"
+hash = "sha256-z1CR+o59zb5mczXrkKLP3Qo/6PjHyNHs5E2dBVc2oGo="
+unpack = false
+
+[[source]]
+key = "libexttextcat"
+url = "https://dev-www.libreoffice.org/src/libexttextcat-3.4.8.tar.xz"
+hash = "sha256-k+uJ/U/I9WWAY1ThAOd4s6yaJOX8BMJOaoP7HptsnVk="
+unpack = false
+
+[[source]]
+key = "libffi"
+url = "https://dev-www.libreoffice.org/src/libffi-3.8.0.tar.gz"
+hash = "sha256-faPi2aFx6woDj1kuytP/K7JVDzSW2Hs7Ka0M9EMMDbQ="
+unpack = false
+
+[[source]]
+key = "liblangtag"
+url = "https://dev-www.libreoffice.org/src/liblangtag-0.6.8.tar.bz2"
+hash = "sha256-qWl1t53dj+9tkpXAg/4/GvoaiJilcjXUBpJVreROXPI="
+unpack = false
+
+[[source]]
+key = "libnumbertext"
+url = "https://dev-www.libreoffice.org/src/libnumbertext-1.0.11.tar.xz"
+hash = "sha256-XctNs7I0D4H2Ac6G2NdraeNNcPhPgEGSyQHkt/hNX7A="
+unpack = false
+
+[[source]]
+key = "libwebp"
+url = "https://dev-www.libreoffice.org/src/libwebp-1.6.0.tar.gz"
+hash = "sha256-5KtwCb8GKf0RmC1MKqg5ZM8kTP+6c0fs05AZqeOMRWQ="
+unpack = false
+
+[[source]]
+key = "xmlsec"
+url = "https://dev-www.libreoffice.org/src/xmlsec1-1.3.12.tar.gz"
+hash = "sha256-JARRma8S2T/l/bu/fjhugj5IQgcelDLiuQrBCLiJqSM="
+unpack = false
+
+[[source]]
+key = "libxml"
+url = "https://dev-www.libreoffice.org/src/libxml2-2.15.4.tar.xz"
+hash = "sha256-mAh/0YHZBwck8/vGXHN32wMDjrkr2II3Ta/0SUATiCE="
+unpack = false
+
+[[source]]
+key = "libxslt"
+url = "https://dev-www.libreoffice.org/src/libxslt-1.1.45.tar.xz"
+hash = "sha256-ms/mhBnE0GpFxVAyGzISdi2S9BRlBiyk6hnmMu5dIW4="
+unpack = false
+
+[[source]]
+key = "lzma"
+url = "https://dev-www.libreoffice.org/src/xz-5.8.4.tar.gz"
+hash = "sha256-ABTHiGkwRU/ovUIoZltRr1XurlYOoTXJxM0z9Vslkdk="
+unpack = false
+
+[[source]]
+key = "mdds"
+url = "https://dev-www.libreoffice.org/src/mdds-3.2.1.tar.xz"
+hash = "sha256-Zz9buUYS27pYH8krmbXl3RpT4pSWpdvJNkMvawaHwRI="
+unpack = false
+
+[[source]]
+key = "mspub"
+url = "https://dev-www.libreoffice.org/src/libmspub-0.1.5.tar.xz"
+hash = "sha256-NnEJX1oQvuinVQUqMFdpUsWxbYsPK6ny+5mDOMGMsRk="
+unpack = false
+
+[[source]]
+key = "mwaw"
+url = "https://dev-www.libreoffice.org/src/libmwaw-0.3.23.tar.xz"
+hash = "sha256-rDWQ9pGikE64x9yLdXuKKfEl9ZJEnkIUWa6PqSizmes="
+unpack = false
+
+[[source]]
+key = "mythes"
+url = "https://dev-www.libreoffice.org/src/mythes-1.2.6.tar.xz"
+hash = "sha256-l70rpXOK69uhvDHzDxvkLxQEOGyUEFrVmQ2DmhMRyKU="
+unpack = false
+
+[[source]]
+key = "odfgen"
+url = "https://dev-www.libreoffice.org/src/libodfgen-0.1.8.tar.xz"
+hash = "sha256-VSAAJ/1GYjub3d040nXnRS0bD/iu3crW+a5twl9hBiU="
+unpack = false
+
+[[source]]
+key = "openssl"
+url = "https://dev-www.libreoffice.org/src/openssl-3.5.9.tar.gz"
+hash = "sha256-YD9WAuLu8A13+9Qp003NWCK7MBdXobyc2yTGcPHrhZo="
+unpack = false
+
+[[source]]
+key = "orcus"
+url = "https://dev-www.libreoffice.org/src/liborcus-0.21.0.tar.xz"
+hash = "sha256-HG5HPWuKY9YdDmh0oXYtbw4OeDONdj5IrJMSbs3hmzc="
+unpack = false
+
+[[source]]
+key = "pagemaker"
+url = "https://dev-www.libreoffice.org/src/libpagemaker-0.0.4.tar.xz"
+hash = "sha256-Zq2s1wWn0ZiV4I6sRtHoUTMq3y5zbFZr7xFk56RCUZ0="
+unpack = false
+
+[[source]]
+key = "pixman"
+url = "https://dev-www.libreoffice.org/src/pixman-0.46.4.tar.xz"
+hash = "sha256-oJjDOSR1StQ/mBt0D21XbHD57RAG4SIhsYRUMevOEjk="
+unpack = false
+
+[[source]]
+key = "libpng"
+url = "https://dev-www.libreoffice.org/src/libpng-1.6.59.tar.xz"
+hash = "sha256-2A3So4o3+APLm2rHsUvW503cO2VHgKg4C9+TUj/bQ4k="
+unpack = false
+
+[[source]]
+key = "libtiff"
+url = "https://dev-www.libreoffice.org/src/tiff-4.7.2.tar.xz"
+hash = "sha256-SZbwxPkwlHGbHKXGJ5sg5Yh3O6iiR1M+SGQW+2Yt24g="
+unpack = false
+
+[[source]]
+key = "python"
+url = "https://dev-www.libreoffice.org/src/Python-3.13.18.tar.xz"
+hash = "sha256-q7AQLm1K4CdQm8uCMn2d2FUVtEo7qK1TjPxemEcCn2g="
+unpack = false
+
+[[source]]
+key = "qxp"
+url = "https://dev-www.libreoffice.org/src/libqxp-0.0.3.tar.xz"
+hash = "sha256-RoepzJbDLXQG5QcsTaFQ/KaWxWPlzeYrAk+C+lPTIzI="
+unpack = false
+
+[[source]]
+key = "raptor"
+url = "https://dev-www.libreoffice.org/src/raptor2-2.0.16.tar.gz"
+hash = "sha256-CJ23jXrJgjVL2/OdlzuvCVgeaQSsTJKpjFyq2z3kRoA="
+unpack = false
+
+[[source]]
+key = "rasqal"
+url = "https://dev-www.libreoffice.org/src/1f5def51ca0026cd192958ef07228b52-rasqal-0.9.33.tar.gz"
+hash = "sha256-aSTJrGVwvSQalmn4O0Z8cooyJHC/NPSy2k9pSSzP2Xw="
+unpack = false
+
+[[source]]
+key = "redland"
+url = "https://dev-www.libreoffice.org/src/e5be03eda13ef68aabab6e42aa67715e-redland-1.0.17.tar.gz"
+hash = "sha256-3hhH97WQIcFr3HKrtNji2Rh81hJNaRVvMybdNO4ENoE="
+unpack = false
+
+[[source]]
+key = "revenge"
+url = "https://dev-www.libreoffice.org/src/librevenge-0.0.6.tar.bz2"
+hash = "sha256-UqZekE0lXb3Zeot7so1ldOFPmZ6wFBav8ARQJAbQkE0="
+unpack = false
+
+[[source]]
+key = "md4c"
+url = "https://dev-www.libreoffice.org/src/md4c-0.6.0.tar.gz"
+hash = "sha256-TRUSmBJagdo7LvouDu2L23qTGFaYBOT6TXojdauD73A="
+unpack = false
+
+[[source]]
+key = "sqlite3"
+url = "https://dev-www.libreoffice.org/src/sqlite-amalgamation-3540100.zip"
+hash = "sha256-CpyONDUtrUYAaqgoNtU4O/+dxryc5aYFU8Baow5q0fk="
+unpack = false
+
+[[source]]
+key = "staroffice"
+url = "https://dev-www.libreoffice.org/src/libstaroffice-0.0.8.tar.xz"
+hash = "sha256-u8qSiC6WxVvRUnZwhm1rx1KcyxJ4baVaI5i2CgYzeNo="
+unpack = false
+
+[[source]]
+key = "visio"
+url = "https://dev-www.libreoffice.org/src/libvisio-0.1.11.tar.xz"
+hash = "sha256-Km79QLbZ28tw+6O+UxEjZogrqXtXFR3zaY36R4yNjdM="
+unpack = false
+
+[[source]]
+key = "wpd"
+url = "https://dev-www.libreoffice.org/src/libwpd-0.10.3.tar.xz"
+hash = "sha256-JGWwtmL9xdTjvrzcmnkCdxP7Ypyiv/BKPJJR/exC3Qk="
+unpack = false
+
+[[source]]
+key = "wpg"
+url = "https://dev-www.libreoffice.org/src/libwpg-0.3.4.tar.xz"
+hash = "sha256-tV/alEDR4HBjDrJIfYuGl89BLCFKJ8runfac7HwATeM="
+unpack = false
+
+[[source]]
+key = "wps"
+url = "https://dev-www.libreoffice.org/src/libwps-0.4.14.tar.xz"
+hash = "sha256-NluWjicOhahGnGsWCqavVhmk5smV27BMHswbTdE+gN4="
+unpack = false
+
+[[source]]
+key = "zlib"
+url = "https://dev-www.libreoffice.org/src/zlib-1.4.tar.xz"
+hash = "sha256-TxHFEgU9e6uNnpuJveNXWt0+TFCjg7Qu9suDcDX8Wnw="
+unpack = false
+
+[[source]]
+key = "zstd"
+url = "https://dev-www.libreoffice.org/src/zstd-1.5.7.tar.gz"
+hash = "sha256-6zPlH0mhXgI5UM14Jcp0pKK0Pbg1SCWsJPwbfuCeb6M="
+unpack = false
+
+[[source]]
+key = "zmf"
+url = "https://dev-www.libreoffice.org/src/libzmf-0.0.2.tar.xz"
+hash = "sha256-JwUaMMsFf9tdXeZaHxZccVPcduJ/5iJRy7hmOessryI="
+unpack = false
+
+[[source]]
+key = "zxcvbn-c"
+url = "https://dev-www.libreoffice.org/src/zxcvbn-c-2.6.tar.gz"
+hash = "sha256-EeOfZ3b5yCxosqy5QzbjJpfUq2zbSsFvlYPMvdc1ETo="
+unpack = false
+
+[pin]
+version = "26.8.3.1"
+series = "26.8.3"

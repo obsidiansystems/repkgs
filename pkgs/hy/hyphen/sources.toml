@@ -1,0 +1,10 @@
+[upstream]
+purl = "pkg:github/hunspell/hyphen"
+
+[[source]]
+key = "default"
+url = "https://dev-www.libreoffice.org/src/442b985e604f8143a5a0e7bacd6b2e40-hyphen-{version}.tar.gz"
+hash = "sha256-PXl/zAwqSYNgdDpYfQGB/SHmVSSVmyhiXfR8PlsSiZw="
+
+[pin]
+version = "2.8.9"
