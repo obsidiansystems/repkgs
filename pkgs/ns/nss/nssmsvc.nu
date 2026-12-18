@@ -1,14 +1,15 @@
 use core.nu *
 
+# (dependencies by their `dev` trees, where Windows keeps headers and import libraries)
 # NSS on MSVC: its own gyp/ninja build, as build.sh --clang-cl runs it, without build.sh (which
 # sets MSVC up through vswhere and the registry). gyp's ninja generator wants the build's
 # environment in a file (custom environment files) instead of running vcvarsall; llvm_bindir
 # is a directory with clang-cl, lld-link and llvm-lib (from $env, set by package.nix)
 export def --env gyp []: nothing -> nothing {
   let c = (ctx)
-  let nspr = ($c.deps | where name == nspr | get 0.root)
-  let sqlite = ($c.deps | where name == sqlite | get 0.root)
-  let zlib = ($c.deps | where name == zlib | get 0.root)
+  let nspr = ($c.deps | where name == nspr | get 0.dev)
+  let sqlite = ($c.deps | where name == sqlite | get 0.dev)
+  let zlib = ($c.deps | where name == zlib | get 0.dev)
   let bin = $"($env.NIX_BUILD_TOP)/llvm-bin"
   mkdir $bin
   ^cp $env.CLANG_CL $"($bin)/clang-cl.exe"
@@ -38,7 +39,7 @@ export def --env gyp []: nothing -> nothing {
   x $env.NSS_PYTHON -c "import sys, gyp; sys.exit(gyp.script_main())" -f ninja ...$params nss.gyp
   # the environment the generated commands run in, as vcvarsall would have set it up, with the
   # dependencies' headers on INCLUDE for clang-cl
-  $env.INCLUDE = ($c.deps | each { $"($in.root)/include" } | where { path exists } | str join ";")
+  $env.INCLUDE = ($c.deps | each { $"($in.dev)/include" } | where { path exists } | str join ";")
   let block = ($env | transpose k v | where {|e| ($e.v | describe) =~ '^(string|list)' }
     | each {|e| $"($e.k)=(if ($e.v | describe) =~ '^list' { $e.v | str join ';' } else { $e.v })" }
     | str join (char nul))
