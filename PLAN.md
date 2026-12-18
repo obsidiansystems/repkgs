@@ -644,8 +644,9 @@ world rebuild and Quake; each was worked around or patched narrowly, and wants a
   - System libraries on Windows as on Linux (all of LibreOffice's that `libreoffice-unbundle`
     unbundles; not fontconfig and FreeType, which Windows LibreOffice does not use), with
     `--with-system-nss` (system by default on Linux only) and the boost library names given.
-    configure runs through with all of them; gbuild then builds (XSL, RC, YACC, LEX…).
-    Windows-only bundled sources: libepoxy (OpenGL) and meson. CLucene ships no .pc on Windows,
+    configure runs through with all of them; gbuild then compiles thousands of files and links
+    a few hundred targets (make -k while bringing it up). Windows-only bundled sources: Skia
+    (Windows LibreOffice requires it), libepoxy, IAccessible2, mDNSResponder, meson. CLucene ships no .pc on Windows,
     so CLUCENE_CFLAGS/LIBS are set; the msvc icu has no tools, so buildPkgs.icu (windows-gnu,
     no tests there: they want Python) gives genbrk and friends.
   - The patch: `--with-msvc-tools`, `--with-windows-sdk-dir`, `--with-windows-sdk-version` take
@@ -665,5 +666,8 @@ world rebuild and Quake; each was worked around or patched narrowly, and wants a
     LF-only files in text mode), `clang-cl` (branch `msvc-clang-cl`: also `cl.exe` and an
     `lld-link.exe` with the library dirs). uptrack's unpack marks one-letter executables (`g`).
 - Hand-run tree on the box (`C:\Users\jcericson\lo-win-*`) for quick iteration of gbuild.
-- Next: on through gbuild in the Nix build; `libreoffice.install` and the
-  python-core-<version> layout pyuno's python.exe expects.
+- Open: xmlsec, which LibreOffice builds on Windows with cscript configure.js and nmake (no
+  nmake here; no system xmlsec switch); libeot's gbuild project (`--disable-eot` for now); the
+  rest of gbuild's failures as they come; `libreoffice.install` and the python-core-<version>
+  layout pyuno's python.exe expects. Some .pc files name Unix library names for MSVC builds
+  (libxml2 fixed here; RepositoryExternal.mk names expat and ICU itself).
