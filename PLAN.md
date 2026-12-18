@@ -548,6 +548,13 @@ world rebuild and Quake; each was worked around or patched narrowly, and wants a
 - Nix: store paths with non-ASCII names still fail on the box with the UTF-8 code page
   (libFLAC's `Prøve.flac`, worked around in chocolate-quake by dropping FLAC/MP3); find
   where a narrow or ANSI API remains.
+- Nix on Windows: the garbage collector aborts while any build runs: it reads every
+  `state\temproots\<pid>` file, and a running build holds a byte-range lock on its own, so
+  the read fails ("another process has locked a portion of the file"; on Linux the read is
+  allowed). It should skip or retry a locked temp-roots file the way it handles one being
+  written, or take the same lock to read it.
+- Nix on Windows: build directories (`%TEMP%\nix-build-*`) of failed or killed builds are
+  never removed; on the box 23 GB of them piled up over two weeks (2026-12-18).
 - Nix: `nix-env`/buildenv calls two links to the same file a collision (DLL links in
   profiles); entries resolving to the same file should be one.
 - Nix: with floating CA, `nix copy` of a closure gives a cache only of the runtime closure's
