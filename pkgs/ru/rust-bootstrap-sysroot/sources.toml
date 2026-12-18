@@ -1,0 +1,11 @@
+[upstream]
+purl = "pkg:github/rust-lang/rust"
+
+# the library/ workspace (with its own vendor/) of rust-bootstrap's version
+[[source]]
+key = "default"
+url = "https://static.rust-lang.org/dist/rust-src-{version}.tar.xz"
+hash = "sha256-9ei6KyWeHFwwuba7jRcyHn47p2DnpX0T7WeQp6bB+Ms="
+
+[pin]
+version = "1.97.1"
