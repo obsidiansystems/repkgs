@@ -1,0 +1,54 @@
+A CMake build of the library, rasqal.h and rasqal.pc, for toolchains autotools does not
+know (MSVC), from the Windows configuration header upstream keeps
+
+--- a/repkgs/CMakeLists.txt
++++ b/repkgs/CMakeLists.txt
+@@ -0,0 +1,48 @@
++# repkgs: librasqal with SPARQL (its shipped parser), internal digests and UUIDs, no regex or
++# decimal library, from the Windows configuration upstream keeps (win32_rasqal_config.h.in);
++# headers and rasqal.pc as `make install` has them
++cmake_minimum_required(VERSION 3.16)
++project(rasqal C)
++include(GNUInstallDirs)
++set(top ${CMAKE_CURRENT_SOURCE_DIR}/..)
++set(s ${top}/src)
++file(READ ${top}/configure.ac ac)
++string(REGEX MATCH "AC_INIT\\(\\[?Rasqal RDF Query Library\\]?, *\\[?([0-9]+)\\.([0-9]+)\\.([0-9]+)" _ "${ac}")
++set(RASQAL_VERSION_MAJOR ${CMAKE_MATCH_1})
++set(RASQAL_VERSION_MINOR ${CMAKE_MATCH_2})
++set(RASQAL_VERSION_RELEASE ${CMAKE_MATCH_3})
++set(VERSION ${RASQAL_VERSION_MAJOR}.${RASQAL_VERSION_MINOR}.${RASQAL_VERSION_RELEASE})
++math(EXPR RASQAL_VERSION_DECIMAL
++  "${RASQAL_VERSION_MAJOR} * 10000 + ${RASQAL_VERSION_MINOR} * 100 + ${RASQAL_VERSION_RELEASE}")
++find_package(PkgConfig REQUIRED)
++pkg_check_modules(raptor REQUIRED IMPORTED_TARGET raptor2 libxml-2.0)
++set(RAPTOR_VERSION_DEC 20016)
++set(HAVE_SYS_TIME_H 0)
++set(HAVE_TIME_H 1)
++configure_file(${s}/win32_rasqal_config.h.in win32_rasqal_config.h @ONLY)
++configure_file(${s}/rasqal.h.in rasqal.h @ONLY)
++set(sources
++  ${s}/rasqal_algebra.c rasqal_expr.c rasqal_expr_evaluate.c rasqal_expr_datetimes.c rasqal_expr_numerics.c rasqal_expr_strings.c rasqal_general.c rasqal_query.c rasqal_query_results.c rasqal_engine.c rasqal_raptor.c rasqal_literal.c rasqal_formula.c rasqal_graph_pattern.c rasqal_map.c rasqal_feature.c rasqal_result_formats.c rasqal_xsd_datatypes.c rasqal_decimal.c rasqal_datetime.c rasqal_rowsource.c rasqal_format_sparql_xml.c rasqal_variable.c rasqal_rowsource_empty.c rasqal_rowsource_union.c rasqal_rowsource_rowsequence.c rasqal_query_transform.c rasqal_row.c rasqal_engine_algebra.c rasqal_triples_source.c rasqal_rowsource_triples.c rasqal_rowsource_filter.c rasqal_rowsource_sort.c rasqal_engine_sort.c rasqal_rowsource_project.c rasqal_rowsource_join.c rasqal_rowsource_graph.c rasqal_rowsource_distinct.c rasqal_rowsource_groupby.c rasqal_rowsource_aggregation.c rasqal_rowsource_having.c rasqal_rowsource_slice.c rasqal_rowsource_bindings.c rasqal_rowsource_service.c rasqal_row_compatible.c rasqal_format_table.c rasqal_query_write.c rasqal_format_json.c rasqal_format_sv.c rasqal_format_html.c rasqal_format_rdf.c rasqal_rowsource_assignment.c rasqal_update.c rasqal_triple.c rasqal_data_graph.c rasqal_prefix.c rasqal_solution_modifier.c rasqal_projection.c rasqal_bindings.c rasqal_service.c rasqal_dataset.c rasqal_random.c rasqal_digest.c rasqal_iostream.c rasqal_regex.c snprintf.c rasqal_double.c rasqal_ntriples.c rasqal_results_compare.c 
++  ${s}/sparql_lexer.c
++  ${s}/sparql_parser.c
++  ${s}/rasqal_digest_md5.c
++  ${s}/rasqal_digest_sha1.c
++  ${s}/gettimeofday.c
++  ${s}/timegm.c
++  ${s}/strcasecmp.c
++  ${top}/libsv/sv.c)
++add_library(rasqal SHARED ${sources})
++target_include_directories(rasqal PRIVATE ${CMAKE_CURRENT_BINARY_DIR} ${s} ${top}/libsv)
++target_compile_definitions(rasqal PRIVATE WIN32 RASQAL_INTERNAL RASQAL_REGEX_NONE RANDOM_ALGO_RAND
++  HAVE_RAND HAVE_SRAND _CRT_SECURE_NO_WARNINGS)
++target_link_libraries(rasqal PRIVATE PkgConfig::raptor)
++install(TARGETS rasqal)
++install(FILES ${CMAKE_CURRENT_BINARY_DIR}/rasqal.h DESTINATION ${CMAKE_INSTALL_INCLUDEDIR}/rasqal)
++set(prefix "\${pcfiledir}/../..")
++set(exec_prefix "\${prefix}")
++set(libdir "\${prefix}/${CMAKE_INSTALL_LIBDIR}")
++set(includedir "\${prefix}/${CMAKE_INSTALL_INCLUDEDIR}")
++set(PACKAGE rasqal)
++set(RAPTOR_MIN_VERSION 2.0.7)
++configure_file(${top}/rasqal.pc.in rasqal.pc @ONLY)
++install(FILES ${CMAKE_CURRENT_BINARY_DIR}/rasqal.pc DESTINATION ${CMAKE_INSTALL_LIBDIR}/pkgconfig)
