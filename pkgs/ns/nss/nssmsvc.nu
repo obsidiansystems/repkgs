@@ -39,6 +39,10 @@ export def --env gyp []: nothing -> nothing {
   x $env.NSS_PYTHON -c "import sys, gyp; sys.exit(gyp.script_main())" -f ninja ...$params nss.gyp
   # the environment the generated commands run in, as vcvarsall would have set it up, with the
   # dependencies' headers on INCLUDE for clang-cl
+  # and the SDK's tools (mt.exe, rc.exe) on PATH
+  let sdk = ($env.NSS_WINDOWS_SDK | str replace -a '\' '/')
+  let v = (ls $"($sdk)/sdk/include" | get name | path basename | first)
+  $env.PATH = ($env.PATH | prepend $"($sdk)/sdk/bin/($v)/x64")
   $env.INCLUDE = ($c.deps | each { $"($in.dev)/include" } | where { path exists } | str join ";")
   let block = ($env | transpose k v | where {|e| ($e.v | describe) =~ '^(string|list)' }
     | each {|e| $"($e.k)=(if ($e.v | describe) =~ '^list' { $e.v | str join ';' } else { $e.v })" }

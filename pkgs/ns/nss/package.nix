@@ -6,6 +6,7 @@
   buildPkgs,
   platform,
   toolchain,
+  fetch,
   on,
 }:
 let
@@ -15,6 +16,13 @@ let
     "riscv64"
   ];
   msvc = platform.abi == "msvc";
+  # the MSVC runtime and SDK with the SDK's tools (mt, rc), which gyp's link rules run and the
+  # toolchain's own sysroot leaves out
+  windowsSdk = fetch.windowsSdk {
+    manifest = pkgs.windows-sdk.sources.fetch "default";
+    arch = platform.cpu;
+    extras = [ "tools" ];
+  };
 in
 package (
   {
@@ -35,6 +43,7 @@ package (
           CLANG_CL = "${pkgs.clang-cl}/bin/clang-cl.exe";
           LLD_LINK = "${pkgs.clang-cl}/bin/lld-link.exe";
           LLVM_LIB = "${toolchain.llvm}/bin/llvm-lib.exe";
+          NSS_WINDOWS_SDK = "${windowsSdk}";
           # gyp, and gyp-win-tool in the generated rules: the build platform's Python, which is
           # its MSVC build and so cannot be among the build dependencies
           NSS_PYTHON = "${buildPkgs.cpython}/python.exe";
