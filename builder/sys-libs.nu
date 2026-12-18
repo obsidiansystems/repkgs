@@ -82,3 +82,8 @@ export def gem-build-flags [deps: list<record<name: string, root: string>>]: not
   active gems $deps | where { $in.flags | is-not-empty }
     | reduce --fold {} {|e, acc| $acc | upsert $e.locked ($e.flags | str replace -a "{root}" $e.root | str join " ") }
 }
+
+# per locked package of `ecosystem` whose library is among `deps`: its env vars, {root} replaced
+export def entries-for [ecosystem: string, deps: list<record<name: string, root: string>>]: nothing -> table<locked: string, env: record> {
+  active $ecosystem $deps | each {|e| {locked: $e.locked, env: ($e.env | items {|k, v| [$k ($v | str replace -a "{root}" $e.root)] } | into record)} }
+}

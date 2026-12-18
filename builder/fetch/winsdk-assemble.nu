@@ -52,7 +52,9 @@ def main []: nothing -> nothing {
   let v = (ls $"($out)/sdk/include" | get name | path basename | first)
   mkdir $"($out)/etc/cc"
   [crt/include ...([ucrt um shared] | each {|d| $"sdk/include/($v)/($d)" })] | str join "\n" | $in + "\n" | save $"($out)/etc/cc/include-dirs"
-  [-resource-dir=SYSROOT/lib/clang -rtlib=compiler-rt -fuse-ld=lld -Xmicrosoft-visualc-tools-root SYSROOT/crt
+  # -fms-runtime-lib=dll: the DLL CRT (/MD), as CMake and Visual Studio projects use, rather than
+  # clang's static default, so that FILE* and malloc'd memory cross DLL boundaries
+  [-resource-dir=SYSROOT/lib/clang -rtlib=compiler-rt -fuse-ld=lld -fms-runtime-lib=dll -Xmicrosoft-visualc-tools-root SYSROOT/crt
     -Xmicrosoft-windows-sdk-root SYSROOT/sdk -Xmicrosoft-windows-sdk-version $v -ivfsoverlay SYSROOT/etc/cc/vfs.yaml] | str join "\n" | $in + "\n" | save $"($out)/etc/cc/flags"
   vfs-overlay $out [crt/include $"sdk/include/($v)"] | save $"($out)/etc/cc/vfs.yaml"
   "\n" | save $"($out)/etc/cc/cxxflags"

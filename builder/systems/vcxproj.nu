@@ -53,7 +53,8 @@ def cl-flags [meta: record, dir: string]: nothing -> list<string> {
     ++ $extra)
 }
 
-# Link metadata -> lld-link arguments (passed through clang with -Wl so jig sees one link)
+# Link metadata -> lld-link arguments (passed through clang with -Wl so jig sees one link). -Wl
+# splits at commas: an option with one in it (/EXPORT:name,PRIVATE) goes as -Xlinker
 def link-flags [meta: record, kind: string, dir: string]: nothing -> list<string> {
   let m = {|k| $meta | get -o $k | default "" }
   let libs = (list (do $m AdditionalDependencies) | each {|l| if $l =~ '[\\/]' { msbuild win-path $l $dir } else { $"-l($l | str replace -r '\.lib$' '')" } })
@@ -71,7 +72,7 @@ def link-flags [meta: record, kind: string, dir: string]: nothing -> list<string
   let opts = ($simple ++ ($delay | each {|d| $"/delayload:($d)" })
     ++ (list ((do $m AdditionalOptions) | str replace -a " " ";") | where { $in !~ '^[/-](LTCG|GENPROFILE|USEPROFILE|OPT:)' }))
   ($libs ++ (list (do $m AdditionalLibraryDirectories) | each {|d| $"-L(msbuild win-path $d $dir)" })
-    ++ ($opts | each {|o| $"-Wl,($o)" }) ++ (if $kind == "DynamicLibrary" { [-shared] } else { [] }))
+    ++ ($opts | each {|o| if ($o | str contains ",") { [-Xlinker $o] } else { [$"-Wl,($o)"] } } | flatten) ++ (if $kind == "DynamicLibrary" { [-shared] } else { [] }))
 }
 
 # MSBuild hands definitions to the tools through CommandLineToArgv, which eats the \" projects write
@@ -120,8 +121,9 @@ def project [c: record, file: string, props: record]: nothing -> record {
     let rcdirs = ([($it.path | path dirname)] ++ (list $it.meta.AdditionalIncludeDirectories? | each {|i| msbuild win-path $i $dir }) | each {|d| $"/I (shq $d)" } | str join ' ')
     {out: $o, text: $"build (nq $o): rc (nq $it.path)\n  flags = (rc-flags $it.meta $dir | each { shq $in } | str join ' ')\n  rcflags = ($rcdirs)\n"}
   })
-  # <CustomBuild>: a command line (ml64, a generator) with declared Outputs; .obj outputs are linked
-  let custom = (do $live CustomBuild | each {|it|
+  # <CustomBuild>: a command line (ml64, a generator) with declared Outputs; .obj outputs are linked.
+  # Without a Command (documents listed in the project) MSBuild skips the item, and so does this
+  let custom = (do $live CustomBuild | where { ($in.meta.Command? | default "" | str trim) != "" } | each {|it|
     let outs = (list $it.meta.Outputs? | each { msbuild win-path $in $dir })
     let cmd = ($it.meta.Command | str replace -a '\' '/' | str replace -r '^ml64 ' 'llvm-ml64 ' | str replace -r '^ml ' 'llvm-ml ')
     {out: ($outs | where { $in =~ '\.obj$' }), text: $"build ($outs | each { nq $in } | str join ' '): custom (nq $it.path)\n  cmd = ($cmd)\n"}

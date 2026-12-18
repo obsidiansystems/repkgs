@@ -114,6 +114,17 @@ is an error, not the old tarball. Archives are unpacked once into the store.
   emits one `builtin:fetchurl` per crate with the hash the lock already has. Eval never sees it.
   npm, pnpm, Yarn, Bundler, uv, Bun, Deno likewise. The producer talks the Nix worker protocol
   (in jig), so no `nix` in the sandbox and no recursive Nix.
+- **Crates the lock pins to a git commit** have no hash there. The package names the repository
+  in `fetch.cargoVendor { git }`, which leaves its crates out, and gives the tree from its own
+  `sources.toml` as `cargo.git.<url>`; cargo.nu patches them in (`[patch.<url>]`).
+- **`cargo.dyndrv`** (the default, where cargo builds) goes through cargo-dyndrv: a
+  producer derivation runs the package's setup, then `cargo-dyndrv`, which reads cargo's unit
+  graph and writes one content-addressed derivation per crate compile and build-script run,
+  submitting one per binary as output `<bin>.drv`. The package's derivation takes those
+  (`builtins.outputOf`) instead of running cargo, and finishes as any other; `cargo test` still
+  runs there as before. cargo-dyndrv itself knows nothing of repkgs: it finds its tools (rustc,
+  cargo, cc) as store paths in the environment, which `cargo units` sets, with the target's
+  rustflags, jig's cc flags (`PKGS_CC`) and the -sys crates' libraries (its `extern`).
 - **Hashes a lock file lacks** (Go, Hackage, LuaRocks) live in one sorted `locks/<eco>.toml`,
   `merge=union`, filled by `uptrack lock`. A package's vendor derivation mentions only its subset.
 - **Native libraries behind locked deps** are decided when the package is pinned: uptrack reads

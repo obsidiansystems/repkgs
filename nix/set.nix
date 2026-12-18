@@ -169,6 +169,7 @@ let
           python
           buildPkgs
           ;
+        platform = plat;
         pkgs = self;
       };
   };

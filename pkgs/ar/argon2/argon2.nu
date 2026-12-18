@@ -6,11 +6,11 @@ use core.nu *
 export def msvc []: nothing -> nothing {
   let c = (ctx)
   cd $c.src
-  let flags = [-O2 -DNDEBUG -fms-runtime-lib=dll -D_CRT_SECURE_NO_WARNINGS -Iinclude -Isrc]
+  let flags = [-O2 -DNDEBUG -D_CRT_SECURE_NO_WARNINGS -Iinclude -Isrc]
   let srcs = (open --raw Makefile | parse -r '(?m)^SRC = (.*)$' | get 0.capture0 | split row ' ' | compact -e) ++ [src/ref.c]
   for s in $srcs { x cc ...$flags -c $s -o ($s | str replace -r '\.c$' '.obj') }
   let objs = ($srcs | each { str replace -r '\.c$' '.obj' })
-  x cc -fms-runtime-lib=dll -shared -o argon2.dll ...$objs -Wl,-implib:argon2.lib
+  x cc -shared -o argon2.dll ...$objs -Wl,-implib:argon2.lib
   # run.c and test.c call internals the DLL does not export: against the objects, as the
   # Makefile links them. Those export the API too, and lld-link would write their import
   # library over argon2.lib

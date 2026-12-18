@@ -1,0 +1,10 @@
+[upstream]
+purl = "pkg:pypi/mpmath"
+
+[[source]]
+key = "default"
+url = "https://files.pythonhosted.org/packages/source/m/mpmath/mpmath-{version}.tar.gz"
+hash = "sha256-xQRsURJ5qDfPbfaf38NBRh/z7pEgDE0TaxhaC4GARNU="
+
+[pin]
+version = "1.4.1"

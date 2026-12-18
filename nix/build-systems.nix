@@ -58,14 +58,15 @@ builtins.mapAttrs
             "install"
           ]
       );
-      # what the package's `<name>` record starts from at eval time: root, tool, deps
+      # what the package's `<name>` record starts from at eval time: root, tool, deps, dyndrv
       defaults =
         source:
         {
           root = ".";
         }
         // (if bs ? tool then { inherit (bs) tool; } else { })
-        // (if bs ? deps then { deps = bs.deps { inherit source; }; } else { });
+        // (if bs ? deps then { deps = bs.deps { inherit source; }; } else { })
+        // (if bs ? dyndrv then { inherit (bs) dyndrv; } else { });
       # `tool`: the build system's own program, a package may swap it (`cmake.tool = …`)
       tools = spec: (if bs ? tool then [ spec.${name}.tool ] else [ ]) ++ extra spec;
       dependencies = bs.dependencies or [ ];
@@ -159,8 +160,15 @@ builtins.mapAttrs
       # built (formatelf, git). Cross: std for the target is its own package, <tool>-std.
       # Windows has no `rust` from source yet: upstream's gnullvm binaries are the toolchain
       tool = if platform.os == "windows" then buildPkgs.rust-bootstrap else buildPkgs.rust;
-      tools = spec: lib.on platform.cross [ pkgs."${spec.cargo.tool.pname}-std" ];
+      tools =
+        spec:
+        lib.on platform.cross [ pkgs."${spec.cargo.tool.pname}-std" ]
+        # `cargo.dyndrv`: what writes the per-crate derivations (nix/package.nix `units`), when
+        # cargo builds (git and rpds-py only set it up for another build system)
+        ++ lib.on (spec.cargo.dyndrv && builtins.elem "cargo.build" spec.phases) [ buildPkgs.cargo-dyndrv ];
       deps = fetch.cargoVendor;
+      # the default for `cargo.dyndrv`: through cargo-dyndrv everywhere
+      dyndrv = true;
     };
     cabal = {
       unsupported = if platform.cross then "ghc-bootstrap only targets the build machine" else null;

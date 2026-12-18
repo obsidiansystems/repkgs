@@ -17,7 +17,7 @@ export def --env properties []: nothing -> nothing {
     Field3Value: (($serial + $level * 10 + ($v.mic | into int) * 1000) | into string)
     OverrideVersion: $c.spec.version
     PySourcePath: $"($c.src)/", Py_OutDir: $"($c.build)/out", Py_IntDir: $"($c.build)/obj"
-    IncludeSSL: "false", IncludeTkinter: "false", IncludeTests: "false", IncludeCTypes: "false", IncludeUwp: "false"
+    IncludeSSL: "false", IncludeTkinter: "false", IncludeTests: "false", IncludeUwp: "false"
   }
   # sqlite3.vcxproj reads these out of sqlite3Dir with a Regex property function
   let sq = ($c.spec.vcxproj.properties.sqlite3Dir | parse -r '(?<v>(?<a>\d+)\.(?<b>\d+)\.(?<c>\d+)\.(?<d>\d+))/?$' | first)

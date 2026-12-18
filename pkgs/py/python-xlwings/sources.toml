@@ -1,0 +1,12 @@
+[upstream]
+purl = "pkg:pypi/xlwings"
+
+[[source]]
+key = "x86_64-windows"
+url = "https://files.pythonhosted.org/packages/cp314/x/xlwings/xlwings-{version}-cp314-cp314-win_amd64.whl"
+hash = "sha256-pZ7U2+V0CCnT9LNZLybuYsWI5Ol3Hy2s6vNqIQ+l8Ng="
+unpack = false
+
+[pin]
+version = "0.37.17"
+date = "2026-12-09"

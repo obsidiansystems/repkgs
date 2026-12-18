@@ -576,12 +576,13 @@ world rebuild and Quake; each was worked around or patched narrowly, and wants a
   subsystem?).
 - Quake: its game dir is the read-only store, so `config.cfg` and saves can't be written;
   point the engine's writable dir at the user's profile.
-- jig on Windows may drop package compiler flags: the TightVNC build found `cc.cflags` never
-  reached the compiler, and `cc -E -dM` showed neither `__OPTIMIZE__` (jig's own `-O2`) nor
-  `_FORTIFY_SOURCE`. `PKGS_CC` is keyed by the `cc-x86_64-windows-msvc` store path, which jig
-  may not match against its own path. If so, every msvc package builds without its flags,
-  `-O2` and hardening included. Worked around inside tightvnc only; the fix (jig or the
-  builder) rebuilds everything.
+- No jig on a Windows build machine: `cc` there is `cc-shim.c` running clang with
+  `etc/cc.cfg` (`pkgs/ll/llvm/cc.nu` `shim-cc`), so `PKGS_CC` is read by nothing. Native
+  Windows builds (msvc and windows-gnu) get no `cc.*flags`, no `-O2 -g`, no hardening and no
+  `-isystem` for dependencies (meson's `has_header` for bzip2 failed that way; CMake and
+  pkg-config pass their own paths). TightVNC worked around it in its package, openssl on
+  msvc passes `-DOSSL_RELOCATABLE` to Configure. Fix: jig on Windows, or the shim reading
+  `PKGS_CC`; either rebuilds every Windows package.
 - TightVNC: `mc.exe` is missing, so its event-log message resources are written by hand;
   package Microsoft's message compiler or an equivalent (`windmc`).
 - VNC shows the console, which starts at the logon screen: logging on needs a Windows password
@@ -603,6 +604,20 @@ world rebuild and Quake; each was worked around or patched narrowly, and wants a
   rasqal's CMake build too.
 - redland on MSVC has no SQLite storage: sqlite's autosetup configure wants a build-platform C
   compiler when building for MSVC from windows-gnu.
+
+## cargo-dyndrv (branch `cargo-dyndrv`)
+
+`cargo.dyndrv = true` builds a cargo package as one derivation per crate compile
+(docs/design.md). Opt-in per package for now.
+
+- Make it the default for cargo packages once it covers what they need (tests, -sys crates,
+  cross), at a moment a mass rebuild is convenient; packages it cannot build opt out with a
+  comment saying why.
+- Build Rust itself with it, replacing x.py's stage orchestration with derivations per stage
+  and per crate, LLVM from `llvm22`. First std (core, alloc, std from `library/`, as
+  `-Zbuild-std` does, `RUSTC_BOOTSTRAP=1`) with the bootstrap rustc of the same version,
+  assembled into a sysroot that compiles a hello world; then rustc (`compiler/`) as stage 1
+  against it, then std again with stage 1.
 
 ## LibreOffice (branch `libreoffice`)
 

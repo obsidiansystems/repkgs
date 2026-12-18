@@ -1,0 +1,12 @@
+# the CPython 3.14 wheel for Windows x64 as PyPI serves it
+[upstream]
+purl = "pkg:pypi/numpy"
+
+[[source]]
+key = "x86_64-windows"
+url = "https://files.pythonhosted.org/packages/cp314/n/numpy/numpy-{version}-cp314-cp314-win_amd64.whl"
+hash = "sha256-IBRbEXdtL3VwzWE1GxVqUdOjQYIigglbqoGdhycrxxA="
+unpack = false
+
+[pin]
+version = "2.5.5"

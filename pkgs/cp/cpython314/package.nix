@@ -72,6 +72,9 @@ let
         sqlite3Dir = "${sources.fetch "sqlite"}/";
         zstdDir = "${pkgs.zstd.src}/";
         zlibNgDir = "${sources.fetch "zlib-ng"}/";
+        # _ctypes, against ours rather than PCbuild's prebuilt externals
+        libffiIncludeDir = "${pkgs.libffi.dev}/include";
+        libffiOutDir = "${pkgs.libffi.dev}/lib/";
       };
       install.DynamicLibrary = "DLLs";
       install.Application = ".";
@@ -84,16 +87,22 @@ let
     phases.after."vcxproj.install" = lib.on msvc [ "cpython.windows-layout" ];
     phases.after."autotools.install" = lib.on (!msvc) [ "cpython.build-details" ];
     tests.run = false; # hours
-    dependencies = lib.on (!msvc) [
-      pkgs.zlib
-      pkgs.xz
-      pkgs.bzip2
-      pkgs.libffi
-      pkgs.openssl
-      pkgs.expat
-      pkgs.sqlite
-      pkgs.mpdecimal
-    ];
+    # msvc: PCbuild compiles the others in from their sources (vcxproj.properties), _ctypes links
+    # libffi-8.dll
+    dependencies =
+      if msvc then
+        [ pkgs.libffi ]
+      else
+        [
+          pkgs.zlib
+          pkgs.xz
+          pkgs.bzip2
+          pkgs.libffi
+          pkgs.openssl
+          pkgs.expat
+          pkgs.sqlite
+          pkgs.mpdecimal
+        ];
     buildDependencies = on (platform.cross && !nativeFreeze) [ buildPkgs.cpython ];
     bin = [ (if msvc then "python" else "python3") ];
     # bin/ is where finish.nu looks; the Windows layout has python.exe at the root

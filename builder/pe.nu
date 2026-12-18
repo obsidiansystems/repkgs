@@ -12,10 +12,19 @@
 
 use core.nu *
 
-# a DLL the OS provides: the toolchain has an import library for it (mingw lib/, SDK um/, ucrtbase under ucrt/)
+# a DLL the OS provides: the toolchain has an import library for it (mingw lib/, SDK um/, ucrtbase under ucrt/).
+# A .drv is a DLL too (winspool.drv, the print spooler's), its import library named by the stem
+# just the same (winspool.lib). Some System32 DLLs have no import library, so are listed:
+# - msvcrt.dll, Windows' own C runtime (a KnownDLL): MSVC links against vcruntime and the UCRT
+#   instead, but upstream binaries built with other toolchains (mingw) import it;
+# - bcryptprimitives.dll, the CNG primitives under bcrypt.dll, which Rust's std imports
+#   directly (raw-dylib) for ProcessPrng, its random numbers, since Rust 1.78.
+# A curated list, not a look at the build machine's System32: a cross build has none, and the
+# answer should not depend on the machine.
+const SYSTEM_DLLS_WITHOUT_IMPORT_LIBRARY = [msvcrt.dll bcryptprimitives.dll]
 def system-dll [sysroot: string, n: string]: nothing -> bool {
-  let stem = ($n | str replace -r '\.dll$' "")
-  $n =~ '^(api-ms-win-|ext-ms-)' or ($"($sysroot)/lib/lib($stem).a" | path exists) or (files $"($sysroot)/sdk/lib/*/{um,ucrt}/*/($stem).lib" | is-not-empty)
+  let stem = ($n | str replace -r '\.(dll|drv)$' "")
+  $n =~ '^(api-ms-win-|ext-ms-)' or $n in $SYSTEM_DLLS_WITHOUT_IMPORT_LIBRARY or ($"($sysroot)/lib/lib($stem).a" | path exists) or (files $"($sysroot)/sdk/lib/*/{um,ucrt}/*/($stem).lib" | is-not-empty)
 }
 
 # lowercased, delay-loaded ones (probed at run time, optional) left out
@@ -63,9 +72,10 @@ export def main [c: record, renv: record]: nothing -> nothing {
   }
   let pes = ($pes0 | where { $in not-in $ours })
   # where each DLL name is: the package's own dirs first, then the dependencies', their recorded
-  # DLL dirs (what *their* DLLs import), the toolchain's runtime
+  # DLL dirs (what *their* DLLs import), the toolchain's runtime. A Python extension module is a
+  # DLL too, and one may import another by name (pywin32's axdebug.pyd imports axscript.pyd)
   let dirs = (($pes | path dirname) ++ ($deps | each {|d| [$"($d)/bin" $"($d)/lib"] } | flatten) ++ ($exports.dllDirs | flatten) ++ $runtime | uniq | where { path exists })
-  let has = ($dirs | each {|d| {d: $d, dlls: (ls -l $d | where name =~ '(?i)\.dll$' | update name { path basename | str lowercase })} })
+  let has = ($dirs | each {|d| {d: $d, dlls: (ls -l $d | where name =~ '(?i)\.(dll|pyd)$' | update name { path basename | str lowercase })} })
   let locate = {|n|
     $has | each {|h| $h.dlls | where name == $n | each {|e| $h.d | path join ($e.target? | default $n) | do $norm $in } } | flatten | get -o 0
   }
