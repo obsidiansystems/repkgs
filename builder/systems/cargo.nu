@@ -48,14 +48,11 @@ export def --env configure [vendor: any, home: string, --git: record = {}, --no-
   # bindgen asks a clang executable for its include dirs: ours, not a bare one found on PATH
   $env.CLANG_PATH = (which cc | get 0.path)
   # cross: the toolchain carries std for the build machine only, the target's is <toolchain>-std
-  # (cargo.tools): one sysroot of symlinks over both
+  # (cargo.tools), its sysroot for the target's units (cargo gives build scripts and proc macros,
+  # built for the build machine, none of the target's rustflags). A store path, which the
+  # per-crate derivations of `cargo.dyndrv` can read
   let sysroot = (if $c.platform.cross and not $no_target_std {
-    let s = $"($c.build)/rust-sysroot"
-    let std = (tool-root $"((exports-of (tool rustc | path dirname -n 2)).name)-std")
-    mkdir $"($s)/lib/rustlib"
-    for d in (ls $"(tool rustc | path dirname -n 2)/lib/rustlib" | get name) { ^ln -s $d $"($s)/lib/rustlib/" }
-    ^ln -s $"($std)/lib/rustlib/($target)" $"($s)/lib/rustlib/"
-    [$"--sysroot=($s)"]
+    [$"--sysroot=(tool-root $"((exports-of (tool rustc | path dirname -n 2)).name)-std")"]
   } else { [] })
   # rustflags in config (RUSTFLAGS from the environment would replace them): panic strings embed
   # source paths, map build tree, cargo home, vendor dir and `git` trees away. Frame pointers like the C side
