@@ -61,7 +61,7 @@ def smoke-test [out: string]: nothing -> nothing {
 # an llvm tool by name, or with --exe a program by its path
 def shim [out: string, name: string, tool: string, args: string, --exe]: nothing -> nothing {
   let cc = (if "native" in $env { [$"($env.native)/bin/cc.exe"] } else { [clang ...(ccflags)] })
-  let program = (if $exe { $tool | str replace -a (char backslash) "/" } else { $"(llvm-bin $tool).exe" })
+  let program = (if $exe { $tool | str replace -a '\' '/' } else { $"(llvm-bin $tool).exe" })
   x ($cc | first) ...($cc | skip 1) -O2 $"-DTOOL=\"($program)\"" $"-DARGS=\"($args | str replace -a '"' '\"')\"" $env.shim -o $"($out)/bin/($name).exe"
 }
 
