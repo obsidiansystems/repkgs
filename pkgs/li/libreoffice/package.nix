@@ -316,11 +316,15 @@ let
         # give them: the cl driver reads options from CL, lld-link from LINK (INCLUDE and LIB are
         # names gbuild uses for its own make variables)
         let roots = ($c.deps | each {|d| [($d.dev? | default "") $d.root] } | flatten | where { $in != "" } | uniq | str replace -a '\' '/')
-        # and their programs (xsltproc, xmllint): they run here as they are
-        $env.PATH = ($env.PATH | append ($roots | each { $"($in)/bin" } | where { path exists }))
+        # and their programs (xsltproc) and DLLs, ahead of the build tools': what gbuild builds and runs
+        # here (gencoll_rule, saxparser) finds them on PATH, and a windows-gnu tool of the same
+        # library (icu's genbrk) has its own DLLs beside it
+        $env.PATH = ($env.PATH | prepend ($roots | each { $"($in)/bin" } | where { path exists }))
         # the builder's %INCLUDE% (for llvm-rc) would land in gbuild's $(INCLUDE), in the midl rules
         hide-env -i INCLUDE
-        $env.CL = ($roots | each { $"($in)/include" } | where { path exists } | each { $"/imsvc($in)" } | str join " ")
+        # boost: no auto-linking by #pragma to Boost's versioned library names, which its system
+        # layout does not have; and its DLLs
+        $env.CL = ($roots | each { $"($in)/include" } | where { path exists } | each { $"/imsvc($in)" } | append [/DBOOST_ALL_NO_LIB /DBOOST_ALL_DYN_LINK] | str join " ")
         # cpython314 keeps its import libraries in libs/; Python.h names them itself
         $env.LINK = ($roots | each { $"($in)/lib" } | append $"($py)/libs" | where { path exists } | each { $"/libpath:($in)" } | str join " ")
         # pkg-config in the cl driver's and lld-link's spelling (/I, /libpath:, <name>.lib)
