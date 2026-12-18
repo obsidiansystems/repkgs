@@ -266,27 +266,34 @@ package {
   };
   env.LO_EXTERNALS = builtins.toJSON (map sources.fetch (without system externals));
   phases.before."autotools.configure" = [ "libreoffice.tarballs" ];
-  phases.replace."autotools.install" = [ "libreoffice.install" ];
+  phases.replace."autotools.install" = [
+    "libreoffice.install"
+  ]
+  ++ on (!windows) [ "libreoffice.pythonhome" ];
   # --enable-python=system asks distutils for the headers and library, which Python 3.12 dropped;
   # it takes them from the environment instead
-  phases.replace."autotools.configure" = if windows then [ "autotools.configure" ] else [
-    {
-      name = "configure";
-      run = ''
-        $env.PYTHON_CFLAGS = (^pkg-config --cflags python3-embed | str trim)
-        $env.PYTHON_LIBS = (^pkg-config --libs python3-embed | str trim)
-        # it runs `$PYTHON meson`, which wants the script: ours is .meson behind its launcher
-        $env.MESON = (which meson | get 0.path | path dirname | path join .meson)
-        # external/xmlsec's autoreconf wants pkg.m4, and ACLOCAL_PATH has only dependencies'
-        # macros; the build that follows runs in this environment
-        # externals' boost.m4 (liborcus) tries the compiler's default path only after `cd ""`
-        # fails under sh, so it never finds the headers unless told where boost is
-        $env.BOOST_ROOT = ($c.deps | where name == boost | get 0.root)
-        $env.ACLOCAL_PATH = ([$env.ACLOCAL_PATH? (tool pkgconf | path dirname -n 2 | path join share aclocal)] | compact -e | str join ":")
-        autotools configure
-      '';
-    }
-  ];
+  phases.replace."autotools.configure" =
+    if windows then
+      [ "autotools.configure" ]
+    else
+      [
+        {
+          name = "configure";
+          run = ''
+            $env.PYTHON_CFLAGS = (^pkg-config --cflags python3-embed | str trim)
+            $env.PYTHON_LIBS = (^pkg-config --libs python3-embed | str trim)
+            # it runs `$PYTHON meson`, which wants the script: ours is .meson behind its launcher
+            $env.MESON = (which meson | get 0.path | path dirname | path join .meson)
+            # external/xmlsec's autoreconf wants pkg.m4, and ACLOCAL_PATH has only dependencies'
+            # macros; the build that follows runs in this environment
+            # externals' boost.m4 (liborcus) tries the compiler's default path only after `cd ""`
+            # fails under sh, so it never finds the headers unless told where boost is
+            $env.BOOST_ROOT = ($c.deps | where name == boost | get 0.root)
+            $env.ACLOCAL_PATH = ([$env.ACLOCAL_PATH? (tool pkgconf | path dirname -n 2 | path join share aclocal)] | compact -e | str join ":")
+            autotools configure
+          '';
+        }
+      ];
   tests.run = false; # make check is hours of unit tests
   # gbuild's C objects (oosplash, pyuno's wrapper, clew) come out without DWARF
   debug = false;
