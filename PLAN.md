@@ -14,13 +14,16 @@ lock, read-only `deletePath` and the fetchurl CA bundle on 2026-12-02.
 | obsidiansystems/repkgs | `windows-slop-fixes` | repkgs changes for a Windows build machine, and this file |
 | obsidiansystems/wfvm | `repkgs` | WFVM built from repkgs only (nixpkgs dropped), and configuring a Windows machine in situ |
 | obsidiansystems/Delft3D | `build-with-repkgs` | Delft3D FM patches for building with repkgs (flang, no MPI/PETSc/preCICE/FBC), on the `DIMRset_2027.01` tag. repkgs fetches Deltares' tarball and carries these as patch files, not the fork |
-| nix-windows/example-wfvm-config | `main` | The box's own in-situ WFVM configuration, public as an example. Its working copy is `C:\ProgramData\wfvm-config` on the box (pulls from GitHub); push via a clone with the box as a remote, as the box has no GitHub credentials |
+| nix-windows/example-wfvm-config | `main` | The box's own in-situ WFVM configuration, public as an example. The box runs `main`, always |
+| nix-windows/rdp-pubkey | `main` | RDP logon with SSH keys (LSA package, credential provider, FreeRDP SSPI module); packaged in repkgs, enabled by WFVM's `rdp-pubkey.enable` |
+| obsidiansystems/spreadsheet-python-gpu-plugin | `main` | A demonstration application (Python/PyTorch spreadsheet functions); a flake input of example-wfvm-config, not a repkgs package |
 
-The box's own configuration (WFVM in situ) is a git repo at `C:\ProgramData\wfvm-config` (published as nix-windows/example-wfvm-config), shared:
-both of us, and our agents, are welcome to change it when we change the machine (a nix.conf
-setting, a PATH entry, a service such as jigd), so it stays the record of how the box is set
-up. No remote; commit there directly. Administrators have full control, and system git trusts it
-(`safe.directory`).
+The box's own configuration is example-wfvm-config: every setting on the box goes through it
+(WFVM), none by hand, so the box stays reproducible. Change it on a short-lived branch, dry-run
+on the box (`wfvm-activate.cmd -DryRun`), activate, merge into `main`. Update the box with
+`& "$(nix build github:nix-windows/example-wfvm-config --refresh --print-out-paths)\bin\wfvm-activate.cmd"`
+(not an old branch: a deleted ref falls back to a cached, stale configuration). The box's clone
+is `C:\Users\jcericson\example-wfvm-config`, fetching from GitHub.
 
 ## John from Linux
 
@@ -555,6 +558,23 @@ world rebuild and Quake; each was worked around or patched narrowly, and wants a
   written, or take the same lock to read it.
 - Nix on Windows: build directories (`%TEMP%\nix-build-*`) of failed or killed builds are
   never removed; on the box 23 GB of them piled up over two weeks (2026-12-18).
+- Nix on Windows: `nix-env --delete-generations` fails with "Permission denied" on profile
+  generation links: they are directory symlinks, which need `RemoveDirectory`, not
+  `DeleteFile` (removed by hand with `rmdir` on 2026-12-18).
+- Nix on Windows: `nix build -o <link>` / `nix-build -o` don't register their links in
+  `gcroots\auto` (it is empty on the box), so result links don't protect their outputs from
+  the GC; and `state\temproots` keeps a file per finished process (1285 on the box).
+- repkgs' Windows sshd: `ssh -N` (no command, port forwarding only) still starts the default
+  shell (a PowerShell banner appears).
+- repkgs' LibreOffice: document signing and signature verification (xmlsec + NSS on Linux,
+  xmlsec CNG on Windows) build and link but are untested end to end; wants a check that signs
+  a document with a throwaway certificate and verifies it.
+- tig: packaged for POSIX only; native Windows needs its process, pipe and terminal code
+  ported (details in its commit, `3ffea5e`).
+- Unmerged, to decide: repkgs `aws-crt-s3` (aws-c-* for Windows, S3 auth in Windows Nix; also
+  bumps the Nix pin) with nix `windows-utf8-acp` (non-ASCII file names, `44f5443c1a`); repkgs
+  `ssh-uac`; the old `msvc-libs` WIP branch (superseded, deletable); repkgs `rdp-pubkey`
+  (`5a270ef`) stays while example-wfvm-config's lock pins it.
 - Nix: `nix-env`/buildenv calls two links to the same file a collision (DLL links in
   profiles); entries resolving to the same file should be one.
 - Nix: with floating CA, `nix copy` of a closure gives a cache only of the runtime closure's
