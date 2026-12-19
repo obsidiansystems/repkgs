@@ -13,6 +13,9 @@ export def --env gyp []: nothing -> nothing {
   let bin = $"($env.NIX_BUILD_TOP)/llvm-bin"
   mkdir $bin
   ^cp $env.CLANG_CL $"($bin)/clang-cl.exe"
+  # clang-cl is jig, which reads its conf from etc/jig.json beside the bin dir it runs from
+  mkdir $"($env.NIX_BUILD_TOP)/etc"
+  ^cp $"($env.CLANG_CL | path dirname | path dirname)/etc/jig.json" $"($env.NIX_BUILD_TOP)/etc/jig.json"
   ^cp $env.LLD_LINK $"($bin)/lld-link.exe"
   ^cp $env.LLVM_LIB $"($bin)/llvm-lib.exe"
   # gyp's rules assemble with ml64.exe: LLVM's, under that name, on PATH below
